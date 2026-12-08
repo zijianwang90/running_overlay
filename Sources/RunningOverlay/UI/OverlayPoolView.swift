@@ -6,7 +6,6 @@ struct OverlayPoolView: View {
     @EnvironmentObject private var componentDrafts: ComponentDraftLibrary
     @State private var activeCategory: OverlayCategory = .metrics
     @State private var alert: ComponentAlert?
-    @State private var showsAIGuide = false
 
     private struct ComponentAlert {
         var title: String
@@ -46,27 +45,7 @@ struct OverlayPoolView: View {
                 }
 
                 if activeCategory == .components {
-                    HStack(spacing: EditorTheme.space4) {
-                        Button {
-                            showsAIGuide = true
-                        } label: {
-                            Label("Create with AI…", systemImage: "sparkles")
-                                .font(EditorTheme.captionFont)
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(EditorTheme.accentBlue)
-                        .help("Design a component with Claude, Codex or another AI")
-                        Button {
-                            importComponent()
-                        } label: {
-                            Label("Import Component…", systemImage: "square.and.arrow.down")
-                                .font(EditorTheme.captionFont)
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(EditorTheme.textSecondary)
-                        .help("Import a .rocomponent package (folder or ZIP) or component JSON file")
-                        Spacer()
-                    }
+                    aiStudioCard
                 }
 
                 ScrollView {
@@ -139,10 +118,6 @@ struct OverlayPoolView: View {
             .padding(.vertical, EditorTheme.space3)
         }
         .background(EditorTheme.panelBackground)
-        .sheet(isPresented: $showsAIGuide) {
-            ComponentAIGuideSheet()
-                .environmentObject(componentDrafts)
-        }
         .alert(
             alert?.title ?? "Component",
             isPresented: Binding(
@@ -158,6 +133,97 @@ struct OverlayPoolView: View {
         }
     }
 
+    /// Compact status and onboarding entry for the built-in MCP server so
+    /// users can see connection status and open the setup guide without using
+    /// a terminal first.
+    private var aiStudioCard: some View {
+        let state = componentDrafts.mcpConnectionState
+        let badgeColor: Color
+        let badgeText: String
+        let detailText: String
+        switch state {
+        case .connected(let clientName, let lastAction):
+            badgeColor = EditorTheme.successGreen
+            badgeText = "Connected · \(clientName)"
+            detailText = lastAction
+        case .recentlyActive(let clientName, let lastAction, let updatedAt):
+            badgeColor = EditorTheme.accentBlue
+            badgeText = "Recent · \(clientName)"
+            detailText = "\(lastAction) · \(updatedAt.formatted(.relative(presentation: .named)))"
+        case .ready:
+            badgeColor = EditorTheme.textMuted
+            badgeText = "MCP Ready"
+            detailText = "Connect Claude Code, Codex, Claude Desktop, or Cursor for live component authoring."
+        }
+
+        return VStack(alignment: .leading, spacing: EditorTheme.space2) {
+            HStack(spacing: EditorTheme.space2) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(EditorTheme.accentBlue)
+                Text("AI Component Studio")
+                    .font(EditorTheme.bodyStrongFont)
+                    .foregroundStyle(EditorTheme.textPrimary)
+                Spacer(minLength: 4)
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(badgeColor)
+                        .frame(width: 6, height: 6)
+                    Text(badgeText)
+                        .font(EditorTheme.captionFont)
+                        .foregroundStyle(EditorTheme.textSecondary)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule()
+                        .fill(EditorTheme.panelHeader)
+                )
+            }
+
+            Text(detailText)
+                .font(EditorTheme.captionFont)
+                .foregroundStyle(EditorTheme.textMuted)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: EditorTheme.space2) {
+                Button {
+                    componentDrafts.showingAIStudio = true
+                } label: {
+                    Label("MCP Guide & Setup…", systemImage: "book.pages")
+                        .font(EditorTheme.captionFont)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(EditorTheme.accentBlue)
+                .help("Open the MCP setup guide, live diagnostics, and starter prompts")
+
+                Button {
+                    importComponent()
+                } label: {
+                    Label("Import…", systemImage: "square.and.arrow.down")
+                        .font(EditorTheme.captionFont)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Import a .rocomponent package (folder or ZIP) or component JSON file")
+
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: EditorTheme.panelRadius, style: .continuous)
+                .fill(EditorTheme.surfaceControl)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: EditorTheme.panelRadius, style: .continuous)
+                .stroke(EditorTheme.borderSubtle, lineWidth: 1)
+        )
+    }
+
     /// Drafts saved by an AI client or by hand, shown live from the drafts
     /// folder. The section stays out of the way until a draft exists.
     @ViewBuilder
@@ -165,6 +231,11 @@ struct OverlayPoolView: View {
         if !componentDrafts.drafts.isEmpty {
             HStack {
                 componentSectionHeader("Drafts")
+                if componentDrafts.autoAddNewDrafts {
+                    Text("Auto-place on")
+                        .font(EditorTheme.captionFont)
+                        .foregroundStyle(EditorTheme.successGreen)
+                }
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([componentDrafts.store.directory])
                 } label: {
@@ -185,18 +256,25 @@ struct OverlayPoolView: View {
 
     private func draftTile(_ draft: ComponentDraft) -> some View {
         let isValid = draft.reference != nil
+        let isOnCanvas = isValid && componentDrafts.isDraftOnCanvas(draft, in: project)
         let errorCount: Int
         if case let .invalid(diagnostics) = draft.status {
             errorCount = max(diagnostics.count, 1)
         } else {
             errorCount = 0
         }
+        let hint: String
+        if !isValid {
+            hint = errorCount == 1 ? "1 error" : "\(errorCount) errors"
+        } else if isOnCanvas {
+            hint = "live on canvas · \(draft.modified.formatted(.relative(presentation: .named)))"
+        } else {
+            hint = "draft · \(draft.modified.formatted(.relative(presentation: .named)))"
+        }
         return OverlayComponentAddTile(
             displayName: draft.displayName,
-            hint: isValid
-                ? "draft · \(draft.modified.formatted(.relative(presentation: .named)))"
-                : (errorCount == 1 ? "1 error" : "\(errorCount) errors"),
-            systemImage: isValid ? "sparkles" : "exclamationmark.triangle"
+            hint: hint,
+            systemImage: isValid ? (isOnCanvas ? "dot.radiowaves.left.and.right" : "sparkles") : "exclamationmark.triangle"
         ) {
             if isValid {
                 project.addComponentFromDraft(draft)

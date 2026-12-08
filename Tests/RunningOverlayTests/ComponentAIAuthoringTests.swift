@@ -338,15 +338,112 @@ struct ComponentAIAuthoringTests {
             == "codex mcp add running-overlay -- \"\(path)\" --mcp")
         #expect(ComponentAIClient.other.connectCommand(executablePath: path) == nil)
 
-        let desktop = try #require(ComponentAIClient.claudeDesktop.connectCommand(executablePath: path))
-        let config = try #require(try JSONSerialization.jsonObject(with: Data(desktop.utf8)) as? [String: Any])
-        let server = (config["mcpServers"] as? [String: Any])?["running-overlay"] as? [String: Any]
-        #expect(server?["command"] as? String == path)
-        #expect(server?["args"] as? [String] == ["--mcp"])
+        for jsonClient in [ComponentAIClient.claudeDesktop, ComponentAIClient.cursor] {
+            let raw = try #require(jsonClient.connectCommand(executablePath: path))
+            let config = try #require(try JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any])
+            let server = (config["mcpServers"] as? [String: Any])?["running-overlay"] as? [String: Any]
+            #expect(server?["command"] as? String == path)
+            #expect(server?["args"] as? [String] == ["--mcp"])
+        }
 
         let prompt = ComponentAIClient.authoringPrompt()
         #expect(prompt.contains("ros.component/0.1"))
         #expect(prompt.contains("# Specification"))
+        #expect(ComponentAIClient.starterPrompts.count == 3)
+    }
+
+    @Test func mcpActivityTelemetryTracksConnectionToolsAndDisconnectWithoutPollutingDrafts() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
+        let server = ComponentAuthoringMCPServer(store: store, recordActivity: true, processID: 4242)
+
+        _ = try call(server, "initialize", params: [
+            "protocolVersion": "2025-06-18",
+            "clientInfo": ["name": "claude-code", "version": "1.2.3"]
+        ])
+        let connected = try #require(store.mcpActivity())
+        #expect(connected.state == .connected)
+        #expect(connected.pid == 4242)
+        #expect(connected.clientName == "claude-code")
+        #expect(connected.clientVersion == "1.2.3")
+        #expect(connected.lastAction == "Connected")
+        #expect(store.drafts().isEmpty)
+
+        _ = try tool(server, "save_draft", ["name": "Live Ring", "component": try Self.metricCard()])
+        let saved = try #require(store.mcpActivity())
+        #expect(saved.lastTool == "save_draft")
+        #expect(saved.lastDraftName == "live-ring")
+        #expect(store.drafts().map(\.id) == ["live-ring"])
+
+        let project = ProjectDocument()
+        let liveLibrary = ComponentDraftLibrary(store: store, processAliveCheck: { $0 == 4242 })
+        liveLibrary.start(project: project, interval: 3600)
+        defer { liveLibrary.stop() }
+        if case let .connected(clientName, _) = liveLibrary.mcpConnectionState {
+            #expect(clientName == "claude-code")
+        } else {
+            Issue.record("Expected connected MCP state while helper PID is alive")
+        }
+
+        server.recordDisconnect()
+        liveLibrary.refresh()
+        if case let .recentlyActive(clientName, lastAction, _) = liveLibrary.mcpConnectionState {
+            #expect(clientName == "claude-code")
+            #expect(lastAction == "Session ended")
+        } else {
+            Issue.record("Expected recentlyActive MCP state right after disconnect")
+        }
+    }
+
+    @Test func selfTestVerifiesHandshakeToolsAndValidation() {
+        let result = ComponentAuthoringMCPServer.runSelfTest()
+        #expect(result.passed)
+        #expect(result.toolCount == ComponentAuthoringMCPServer.tools.count)
+        #expect(result.skiaPreviewAvailable == ComponentAuthoringMCPServer.isSkiaPreviewAvailable)
+        #if canImport(CSkiaBridge)
+        #expect(result.previewPixelSize != nil)
+        #endif
+    }
+
+    @Test func autoAddNewDraftsPlacesOnlyNewDraftsAfterBaseline() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
+        _ = try store.save(name: "existing", data: Data(try Self.metricCard().utf8))
+
+        let project = ProjectDocument()
+        let library = ComponentDraftLibrary(store: store, autoReloadPlacedDrafts: true, autoAddNewDrafts: true)
+        library.start(project: project, interval: 3600)
+        defer { library.stop() }
+
+        // Pre-existing draft from baseline scan is not auto-placed.
+        #expect(project.overlayLayout.elements.isEmpty)
+
+        let secondJSON = try Self.metricCard().replacingOccurrences(
+            of: "\"examples.metric-card\"",
+            with: "\"examples.auto-placed-card\""
+        )
+        let created = try store.save(name: "auto-card", data: Data(secondJSON.utf8))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(5)],
+            ofItemAtPath: created.url.path
+        )
+        library.refresh()
+
+        #expect(project.overlayLayout.elements.count == 1)
+        #expect(project.overlayLayout.elements.first?.component?.reference.id == "examples.auto-placed-card")
+        #expect(library.isDraftOnCanvas(created, in: project))
+
+        // Re-saving the same draft updates in place instead of adding a duplicate.
+        let updatedJSON = secondJSON.replacingOccurrences(of: "\"1.0.0\"", with: "\"1.1.0\"")
+        let updated = try store.save(name: "auto-card", data: Data(updatedJSON.utf8))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(10)],
+            ofItemAtPath: updated.url.path
+        )
+        library.refresh()
+
+        #expect(project.overlayLayout.elements.count == 1)
+        #expect(project.overlayLayout.elements.first?.component?.reference.version == "1.1.0")
     }
 
     @Test func syntheticFixtureCoversTheAdvertisedSchedule() {
