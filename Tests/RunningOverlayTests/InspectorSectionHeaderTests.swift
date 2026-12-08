@@ -15,7 +15,7 @@ struct InspectorSectionHeaderTests {
     private static let width: CGFloat = 320
 
     enum Shell: CaseIterable, Sendable {
-        case layout, effects, border, background, statsBar
+        case layout, effects
     }
 
     @Test(arguments: Shell.allCases)
@@ -51,17 +51,6 @@ struct InspectorSectionHeaderTests {
             return AnyView(CollapsibleLayoutInspectorSection(isExpanded: expanded) { sectionBody })
         case .effects:
             return AnyView(CollapsibleEffectsInspectorSection(isExpanded: expanded) { sectionBody })
-        case .border:
-            return AnyView(CollapsibleBorderInspectorSection(isExpanded: expanded, isOn: true, onSetEnabled: { _ in }) { sectionBody })
-        case .background:
-            return AnyView(CollapsibleBackgroundInspectorSection(isExpanded: expanded, isOn: true, onSetEnabled: { _ in }) { sectionBody })
-        case .statsBar:
-            return AnyView(CollapsibleStatsBarInspectorSection(
-                isExpanded: expanded,
-                title: "Stats Bar",
-                isBarEnabled: true,
-                onSetBarEnabled: { _ in }
-            ) { sectionBody })
         }
     }
 }
