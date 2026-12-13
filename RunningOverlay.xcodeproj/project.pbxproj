@@ -126,6 +126,7 @@
 		7C006B80FEEA0C8C7631C5FD /* MediaBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48DB45C477FB52D74EE4588E /* MediaBrowserView.swift */; };
 		AEDD4586963DB2B393A46B7F /* MediaPoolSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD77F05084B1ECD616559C05 /* MediaPoolSelection.swift */; };
 		E92231D55BE399F84CA6FCC4 /* OverlayComponentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7ECDEB4600523C5A768AEF1 /* OverlayComponentDetailView.swift */; };
+		7785DA94BC921D6A40186517 /* OverlayComponentThumbnailCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE7B75471C2F5F853DC2B47E /* OverlayComponentThumbnailCache.swift */; };
 		1D7229E1BC4BDBDD471C1671 /* OverlayElementContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E666AC1E03E824CE0E818D3A /* OverlayElementContextMenu.swift */; };
 		2D284C805E7ECBE6371B7F2E /* OverlayFeatheredBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = F757CFF33BF4A545CA2E4513 /* OverlayFeatheredBackground.swift */; };
 		1B47267EED1E6ADE217F6590 /* OverlayFont+SwiftUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = B021E6498D0079CAC3666712 /* OverlayFont+SwiftUI.swift */; };
@@ -323,6 +324,7 @@
 		48DB45C477FB52D74EE4588E /* MediaBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MediaBrowserView.swift"; sourceTree = SOURCE_ROOT; };
 		FD77F05084B1ECD616559C05 /* MediaPoolSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MediaPoolSelection.swift"; sourceTree = SOURCE_ROOT; };
 		D7ECDEB4600523C5A768AEF1 /* OverlayComponentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/OverlayComponentDetailView.swift"; sourceTree = SOURCE_ROOT; };
+		FE7B75471C2F5F853DC2B47E /* OverlayComponentThumbnailCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/OverlayComponentThumbnailCache.swift"; sourceTree = SOURCE_ROOT; };
 		E666AC1E03E824CE0E818D3A /* OverlayElementContextMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/OverlayElementContextMenu.swift"; sourceTree = SOURCE_ROOT; };
 		F757CFF33BF4A545CA2E4513 /* OverlayFeatheredBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/OverlayFeatheredBackground.swift"; sourceTree = SOURCE_ROOT; };
 		B021E6498D0079CAC3666712 /* OverlayFont+SwiftUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/OverlayFont+SwiftUI.swift"; sourceTree = SOURCE_ROOT; };
@@ -522,6 +524,7 @@
 			48DB45C477FB52D74EE4588E /* MediaBrowserView.swift */,
 			FD77F05084B1ECD616559C05 /* MediaPoolSelection.swift */,
 			D7ECDEB4600523C5A768AEF1 /* OverlayComponentDetailView.swift */,
+			FE7B75471C2F5F853DC2B47E /* OverlayComponentThumbnailCache.swift */,
 			E666AC1E03E824CE0E818D3A /* OverlayElementContextMenu.swift */,
 			F757CFF33BF4A545CA2E4513 /* OverlayFeatheredBackground.swift */,
 			B021E6498D0079CAC3666712 /* OverlayFont+SwiftUI.swift */,
@@ -774,6 +777,7 @@
 			7C006B80FEEA0C8C7631C5FD /* MediaBrowserView.swift in Sources */,
 			AEDD4586963DB2B393A46B7F /* MediaPoolSelection.swift in Sources */,
 			E92231D55BE399F84CA6FCC4 /* OverlayComponentDetailView.swift in Sources */,
+			7785DA94BC921D6A40186517 /* OverlayComponentThumbnailCache.swift in Sources */,
 			1D7229E1BC4BDBDD471C1671 /* OverlayElementContextMenu.swift in Sources */,
 			2D284C805E7ECBE6371B7F2E /* OverlayFeatheredBackground.swift in Sources */,
 			1B47267EED1E6ADE217F6590 /* OverlayFont+SwiftUI.swift in Sources */,

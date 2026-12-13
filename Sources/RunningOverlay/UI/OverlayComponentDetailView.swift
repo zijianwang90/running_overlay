@@ -1,32 +1,120 @@
 import AppKit
 import SwiftUI
 
+/// Organizes visible component parameters into progressive Inspector groups:
+/// top-level presets first, primary content/appearance sections next, host
+/// layout additions, and a single collapsed Advanced group at the bottom.
+struct OverlayComponentInspectorSections: Equatable {
+    struct Section: Equatable {
+        let title: String
+        let parameters: [OverlayComponentParam]
+    }
+
+    static let defaultCollapsedSections: Set<String> = ["Advanced", "Component"]
+    private static let presetParameterIDs: Set<String> = ["stylePreset", "layoutPreset"]
+
+    let presetParameters: [OverlayComponentParam]
+    let primarySections: [Section]
+    let layoutParameters: [OverlayComponentParam]
+    let advancedParameters: [OverlayComponentParam]
+
+    static func organize(
+        visibleParameters: [OverlayComponentParam],
+        language: String = OverlayComponentInstance.hostLanguage
+    ) -> OverlayComponentInspectorSections {
+        var preset: [OverlayComponentParam] = []
+        var layout: [OverlayComponentParam] = []
+        var advanced: [OverlayComponentParam] = []
+        var sectionOrder: [String] = []
+        var sectionBuckets: [String: [OverlayComponentParam]] = [:]
+
+        for parameter in visibleParameters {
+            if presetParameterIDs.contains(parameter.id) {
+                preset.append(parameter)
+            } else if parameter.isAdvanced {
+                advanced.append(parameter)
+            } else if isLayoutSection(parameter) {
+                layout.append(parameter)
+            } else {
+                let title = sectionTitle(for: parameter, language: language)
+                if sectionBuckets[title] == nil {
+                    sectionOrder.append(title)
+                }
+                sectionBuckets[title, default: []].append(parameter)
+            }
+        }
+
+        let primary = sectionOrder.compactMap { title -> Section? in
+            guard let params = sectionBuckets[title], !params.isEmpty else { return nil }
+            return Section(title: title, parameters: params)
+        }
+        return OverlayComponentInspectorSections(
+            presetParameters: preset,
+            primarySections: primary,
+            layoutParameters: layout,
+            advancedParameters: advanced
+        )
+    }
+
+    private static func sectionTitle(for parameter: OverlayComponentParam, language: String) -> String {
+        if let section = parameter.section {
+            return section.resolve(language: language)
+        }
+        return "Parameters"
+    }
+
+    private static func isLayoutSection(_ parameter: OverlayComponentParam) -> Bool {
+        guard let section = parameter.section else { return false }
+        return section.values.values.contains { value in
+            let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return name.caseInsensitiveCompare("Layout") == .orderedSame || name == "布局"
+        }
+    }
+}
+
 /// Inspector detail panel for declarative overlay components.
 ///
-/// Controls are generated from the definition's typed params. Section order
-/// follows first appearance; parameters without a section fall under
-/// "Parameters" (or "Advanced" when marked advanced).
+/// Controls are generated from the definition's typed params and organized
+/// progressively: Preset, primary sections, Layout, Effects, Advanced
+/// (collapsed by default), Component info (collapsed by default), and an AI
+/// customization shortcut.
 struct OverlayComponentDetailView: View {
     @EnvironmentObject private var project: ProjectDocument
+    @EnvironmentObject private var componentDrafts: ComponentDraftLibrary
     let elementID: OverlayElement.ID
 
-    @State private var collapsedSections: Set<String> = []
+    @State private var collapsedSections: Set<String> = OverlayComponentInspectorSections.defaultCollapsedSections
 
     var body: some View {
         if let element = project.selectedOverlay(elementID),
            let instance = element.component,
            let definition = OverlayComponentRegistry.definition(for: instance.reference) {
             let visible = visibleParameters(element: element, definition: definition)
+            let organized = OverlayComponentInspectorSections.organize(visibleParameters: visible)
             ScrollView {
                 VStack(spacing: NumericTokens.sectionGap) {
+                    if !organized.presetParameters.isEmpty {
+                        section("Preset") {
+                            ForEach(organized.presetParameters, id: \.id) { parameter in
+                                parameterControl(parameter, element: element, definition: definition)
+                            }
+                        }
+                    }
+                    if definition.usesHostWeather {
+                        section("Weather") {
+                            componentWeatherRows(element: element, instance: instance)
+                        }
+                    }
+                    ForEach(organized.primarySections, id: \.title) { group in
+                        section(group.title) {
+                            ForEach(group.parameters, id: \.id) { parameter in
+                                parameterControl(parameter, element: element, definition: definition)
+                            }
+                        }
+                    }
                     section("Layout") {
                         OverlayLayoutInspectorRows(elementID: elementID)
-                        // Component size fields join the host Layout section
-                        // rather than repeating its header.
-                        ForEach(
-                            visible.filter(isLayoutSection),
-                            id: \.id
-                        ) { parameter in
+                        ForEach(organized.layoutParameters, id: \.id) { parameter in
                             parameterControl(parameter, element: element, definition: definition)
                         }
                     }
@@ -38,21 +126,27 @@ struct OverlayComponentDetailView: View {
                         element: element,
                         showsFadeOutControls: false
                     )
-                    section("Component") {
-                        componentInfo(element: element, instance: instance, definition: definition)
-                    }
-                    if definition.usesHostWeather {
-                        section("Weather") {
-                            componentWeatherRows(element: element, instance: instance)
-                        }
-                    }
-                    ForEach(sectionNames(for: visible), id: \.self) { name in
-                        section(name) {
-                            ForEach(visible.filter { sectionName(for: $0) == name }, id: \.id) { parameter in
+                    if !organized.advancedParameters.isEmpty {
+                        section("Advanced") {
+                            ForEach(organized.advancedParameters, id: \.id) { parameter in
                                 parameterControl(parameter, element: element, definition: definition)
                             }
                         }
                     }
+                    section("Component") {
+                        componentInfo(element: element, instance: instance, definition: definition)
+                    }
+                    Button {
+                        componentDrafts.showingAIStudio = true
+                    } label: {
+                        Label("Customize with AI…", systemImage: "sparkles")
+                            .font(EditorTheme.bodyStrongFont)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.horizontal, NumericTokens.panelPaddingX)
+                    .help("Open AI Component Studio to fork and customize this component via MCP")
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
                 .padding(.bottom, NumericTokens.sectionGap)
@@ -89,33 +183,6 @@ struct OverlayComponentDetailView: View {
             )
         ) {
             body
-        }
-    }
-
-    private func sectionName(for parameter: OverlayComponentParam) -> String {
-        if let section = parameter.section {
-            return section.resolve(language: OverlayComponentInstance.hostLanguage)
-        }
-        return parameter.isAdvanced ? "Advanced" : "Parameters"
-    }
-
-    private func sectionNames(for parameters: [OverlayComponentParam]) -> [String] {
-        var names: [String] = []
-        for parameter in parameters where !isLayoutSection(parameter) {
-            let name = sectionName(for: parameter)
-            if !names.contains(name) { names.append(name) }
-        }
-        return names
-    }
-
-    /// `Layout` is host state: position, scale and opacity already own that
-    /// section, so component parameters that declare it render inside the
-    /// same block instead of adding a second header.
-    private func isLayoutSection(_ parameter: OverlayComponentParam) -> Bool {
-        guard let section = parameter.section else { return false }
-        return section.values.values.contains { value in
-            let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            return name.caseInsensitiveCompare("Layout") == .orderedSame || name == "布局"
         }
     }
 
