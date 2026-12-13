@@ -27,6 +27,27 @@ drawn by the app's renderer from a synthetic 12-minute interval workout
 cooldown 660–720 s) with a fictional route and fixed sample weather. It never
 reads the user's projects or activities and never reaches the network.
 
+### Start from a built-in
+
+1. Call `list_builtin_components` for the 14 definition IDs or
+   `list_component_presets` for the 21 metric presets and their parameters.
+   `get_builtin_component` accepts either ID. For example,
+   `{"id":"studio.numeric#pace"}` returns Numeric with Pace as its default.
+2. For an editable copy, call `fork_component` with
+   `{"id":"studio.numeric#pace","name":"My Pace"}`. This creates a draft,
+   returns its JSON with a fresh user ID, and leaves existing drafts untouched.
+   Use a name containing ASCII letters or digits. Keep the returned ID and
+   use `save_draft` with the same name for subsequent edits.
+3. Validate the edited JSON and preview it before saving changes.
+   `render_component_states` takes `component`, optional `params`, and an
+   optional `times` array of 1–6 activity seconds in 0–720. Defaults are
+   30, 150, 302, 330 and 690 to cover warmup, work, a post-work summary,
+   recovery and cooldown. `render_component_variants` takes `component`,
+   1–6 `variants` (parameter objects such as `[{},{"showBackground":true}]`
+   for Numeric), and optional `elapsedSeconds` (default 150). Both tools
+   return an ordered PNG and caption per sample. Batch `scale` defaults
+   to 1 and accepts 0.5–2. PNG tools require a Skia build.
+
 `save_draft` writes `<name>.json` into the drafts folder
 (`Application Support/RunningOverlay/ComponentDrafts`, inside the app
 container in sandboxed builds). Invalid documents and ids in the reserved

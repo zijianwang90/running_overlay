@@ -156,7 +156,7 @@ final class ComponentAuthoringMCPServer {
     Running Overlay Studio overlay components are declarative JSON documents \
     (spec ros.component/0.1) drawn over running videos. Before authoring, call \
     get_authoring_guide (workflow, then spec for exact vocabulary) and start \
-    from an example. Iterate with validate_component and render_component \
+    from list_builtin_components or list_examples. Iterate with validate_component and render_component \
     until the preview matches the request, then save_draft. Saved drafts \
     appear live in the app under Overlay Pool > Components > Drafts, and \
     instances already placed update when the draft is saved again. Previews \
@@ -193,6 +193,34 @@ final class ComponentAuthoringMCPServer {
             readOnly: true
         ),
         tool(
+            "list_builtin_components",
+            title: "List built-in components",
+            description: "Lists distinct bundled definitions. Use get_builtin_component to read or fork_component to copy.",
+            properties: [:], readOnly: true
+        ),
+        tool(
+            "list_component_presets",
+            title: "List component presets",
+            description: "Lists metric presets with initial parameter values and IDs usable for reading and forking.",
+            properties: [:], readOnly: true
+        ),
+        tool(
+            "get_builtin_component",
+            title: "Read built-in component",
+            description: "Returns component JSON. For a preset, applies its values as parameter defaults.",
+            properties: ["id": builtinID], required: ["id"], readOnly: true
+        ),
+        tool(
+            "fork_component",
+            title: "Copy built-in to a new draft",
+            description: "Creates a new draft with a fresh user ID and returns its editable JSON. Never replaces a draft.",
+            properties: [
+                "id": builtinID,
+                "name": ["type": "string", "description": "New display and file name, including ASCII letters or digits."]
+            ],
+            required: ["id", "name"], readOnly: false
+        ),
+        tool(
             "list_metrics",
             title: "List metrics",
             description: "Lists metric ids accepted by metric(id, unit...) and metric parameters.",
@@ -214,11 +242,33 @@ final class ComponentAuthoringMCPServer {
             properties: [
                 "component": componentProperty,
                 "params": ["type": "object", "description": "Optional parameter overrides by parameter id."],
-                "elapsedSeconds": ["type": "number", "minimum": 0, "description": "Activity elapsed seconds to sample. Defaults to 150 (first work rep)."],
+                "elapsedSeconds": previewTime,
                 "scale": ["type": "number", "minimum": 0.5, "maximum": 4, "description": "Pixels per design unit. Defaults to 2."]
             ],
             required: ["component"],
             readOnly: true
+        ),
+        tool(
+            "render_component_states",
+            title: "Preview workout states",
+            description: "Returns ordered PNGs at 1–6 activity times. Defaults to warmup, work, summary, rest and cooldown.",
+            properties: [
+                "component": componentProperty, "params": ["type": "object"],
+                "times": ["type": "array", "minItems": 1, "maxItems": 6, "items": previewTime],
+                "scale": batchScale
+            ],
+            required: ["component"], readOnly: true
+        ),
+        tool(
+            "render_component_variants",
+            title: "Compare parameter variants",
+            description: "Returns ordered PNGs for 1–6 parameter override objects at one activity time (default 150 s).",
+            properties: [
+                "component": componentProperty, "elapsedSeconds": previewTime,
+                "variants": ["type": "array", "minItems": 1, "maxItems": 6, "items": ["type": "object"]],
+                "scale": batchScale
+            ],
+            required: ["component", "variants"], readOnly: true
         ),
         tool(
             "save_draft",
@@ -248,6 +298,12 @@ final class ComponentAuthoringMCPServer {
         )
     ]
 
+    private static let builtinID: JSONObject = [
+        "type": "string", "description": "ID from list_builtin_components or list_component_presets."
+    ]
+    private static let previewTime: JSONObject = ["type": "number", "minimum": 0, "maximum": 720]
+    private static let batchScale: JSONObject = ["type": "number", "minimum": 0.5, "maximum": 2, "default": 1]
+
     private static let componentProperty: JSONObject = [
         "description": "The component document, as a JSON object or a JSON string.",
         "type": ["object", "string"]
@@ -271,7 +327,7 @@ final class ComponentAuthoringMCPServer {
             "annotations": [
                 "readOnlyHint": readOnly,
                 "destructiveHint": false,
-                "idempotentHint": true,
+                "idempotentHint": name != "fork_component",
                 "openWorldHint": false
             ]
         ]
@@ -299,6 +355,21 @@ final class ComponentAuthoringMCPServer {
                     return Self.failure("Unknown example '\(name)'. Call list_examples.")
                 }
                 return Self.text(json)
+            case "list_builtin_components":
+                let entries = try OverlayComponentLibrary.uniqueResources.map { item in
+                    let reference = try OverlayComponentLibrary.reference(for: item)
+                    let name = OverlayComponentRegistry.definition(for: reference)?.name.resolve()
+                    return ["id": reference.id, "name": name ?? reference.id]
+                }
+                return Self.text(Self.serialize(entries))
+            case "list_component_presets":
+                let presets = try OverlayComponentLibraryItem.all.filter { !$0.parameters.isEmpty }.map { item -> JSONObject in
+                    let params = try JSONSerialization.jsonObject(with: JSONEncoder().encode(item.parameters))
+                    return ["id": item.id, "name": item.displayName, "params": params]
+                }
+                return Self.text(Self.serialize(presets))
+            case "get_builtin_component", "fork_component":
+                return try builtin(arguments, fork: name == "fork_component")
             case "list_metrics":
                 return Self.text(OverlayMetric.allCases
                     .map { "- \($0.rawValue): \($0.displayName)" }
@@ -307,7 +378,11 @@ final class ComponentAuthoringMCPServer {
                 let reference = try reference(from: arguments)
                 return Self.text(summary(of: reference, heading: "Valid"))
             case "render_component":
-                return try render(arguments)
+                return try render(arguments, mode: .single)
+            case "render_component_states":
+                return try render(arguments, mode: .states)
+            case "render_component_variants":
+                return try render(arguments, mode: .variants)
             case "save_draft":
                 let draft = try store.save(
                     name: arguments["name"] as? String ?? "",
@@ -352,47 +427,99 @@ final class ComponentAuthoringMCPServer {
         }
     }
 
-    private func render(_ arguments: JSONObject) throws -> JSONObject {
+    private func builtin(_ arguments: JSONObject, fork: Bool) throws -> JSONObject {
+        let id = arguments["id"] as? String ?? ""
+        let preset = OverlayComponentLibraryItem.all.first { $0.id == id && !$0.parameters.isEmpty }
+        let item = preset ?? OverlayComponentLibrary.uniqueResources.first { item in
+            item.id.split(separator: "#").first == Substring(id)
+        }
+        guard let item, let data = OverlayComponentLibrary.data(for: item),
+              var document = try JSONSerialization.jsonObject(with: data) as? JSONObject else {
+            return Self.failure("Unknown built-in ID. Call list_builtin_components or list_component_presets.")
+        }
+        if let preset, var params = document["params"] as? [JSONObject] {
+            for index in params.indices {
+                guard let key = params[index]["id"] as? String, let value = preset.parameters[key] else { continue }
+                params[index]["default"] = try JSONSerialization.jsonObject(
+                    with: JSONEncoder().encode(value), options: .fragmentsAllowed
+                )
+            }
+            document["params"] = params
+        }
+        if fork {
+            let name = arguments["name"] as? String ?? ""
+            document["id"] = "user.\(UUID().uuidString.lowercased())"
+            document["name"] = name
+            document["version"] = "1.0.0"
+            try store.save(name: name, data: JSONSerialization.data(withJSONObject: document), replaceExisting: false)
+        }
+        return Self.text(Self.serialize(document))
+    }
+
+    private enum PreviewMode { case single, states, variants }
+
+    private func render(_ arguments: JSONObject, mode: PreviewMode) throws -> JSONObject {
+        let scale = try Self.number(
+            arguments["scale"], default: mode == .single ? 2 : 1, range: mode == .single ? 0.5...4 : 0.5...2
+        )
+        let samples: [(time: Double, params: JSONObject)]
+        switch mode {
+        case .single:
+            let time = try Self.number(arguments["elapsedSeconds"], default: Self.defaultPreviewTime, range: 0...720)
+            guard let params = (arguments["params"] ?? JSONObject()) as? JSONObject else {
+                return Self.failure("Pass a params object.")
+            }
+            samples = [(time, params)]
+        case .variants:
+            guard let overrides = arguments["variants"] as? [JSONObject], (1...6).contains(overrides.count) else {
+                return Self.failure("Pass 1–6 parameter objects in variants.")
+            }
+            let time = try Self.number(arguments["elapsedSeconds"], default: Self.defaultPreviewTime, range: 0...720)
+            samples = overrides.map { (time, $0) }
+        case .states:
+            guard let times = (arguments["times"] ?? [30, 150, 302, 330, 690]) as? [Any],
+                  (1...6).contains(times.count), let params = (arguments["params"] ?? JSONObject()) as? JSONObject else {
+                return Self.failure("Pass 1–6 times and an optional params object.")
+            }
+            samples = try times.map { (try Self.number($0, default: Self.defaultPreviewTime, range: 0...720), params) }
+        }
         #if canImport(CSkiaBridge)
         let reference = try reference(from: arguments)
         guard let definition = OverlayComponentRegistry.definition(for: reference) else {
             throw ComponentCLIError.unresolvedDefinition
         }
-        var parameters: [String: OverlayJSONValue] = [:]
-        if let raw = arguments["params"] as? JSONObject, !raw.isEmpty {
-            let data = try JSONSerialization.data(withJSONObject: raw)
-            do {
-                parameters = try JSONDecoder().decode([String: OverlayJSONValue].self, from: data)
-            } catch {
-                throw ComponentCLIError.invalidParameters(error.localizedDescription)
-            }
-            parameters = try ComponentCommandRunner.validatedParameters(parameters, definition: definition)
+        let activity = ComponentAuthoringFixture.workout()
+        var content: [JSONObject] = []
+        for (index, sample) in samples.enumerated() {
+            let data = try JSONSerialization.data(withJSONObject: sample.params)
+            let overrides = try JSONDecoder().decode([String: OverlayJSONValue].self, from: data)
+            let parameters = try ComponentCommandRunner.validatedParameters(overrides, definition: definition)
+            let rendered = try ComponentCommandRunner.renderPNG(
+                reference: reference, parameters: parameters, activity: activity,
+                elapsedTime: sample.time, weather: ComponentAuthoringFixture.weather, scale: scale
+            )
+            let label = mode == .variants ? "Variant" : "State"
+            let prefix = mode == .single ? "Rendered" : "\(label) \(index + 1):"
+            var lines = [
+                "\(prefix) \(reference.id) at \(sample.time) s: \(Int(rendered.size.width))x\(Int(rendered.size.height)) px (scale \(scale))."
+            ]
+            lines += rendered.diagnostics.map { "warning: \($0)" }
+            content.append(["type": "image", "data": rendered.png.base64EncodedString(), "mimeType": "image/png"])
+            content.append(["type": "text", "text": lines.joined(separator: "\n")])
         }
-        let elapsed = (arguments["elapsedSeconds"] as? NSNumber)?.doubleValue ?? Self.defaultPreviewTime
-        let scale = min(max((arguments["scale"] as? NSNumber)?.doubleValue ?? 2, 0.5), 4)
-        let rendered = try ComponentCommandRunner.renderPNG(
-            reference: reference,
-            parameters: parameters,
-            activity: ComponentAuthoringFixture.workout(),
-            elapsedTime: elapsed,
-            weather: ComponentAuthoringFixture.weather,
-            scale: scale
-        )
-        var lines = [
-            "Rendered \(reference.id) at \(Int(elapsed)) s: \(Int(rendered.size.width))x\(Int(rendered.size.height)) px (scale \(scale))."
-        ]
-        lines += rendered.diagnostics.map { "warning: \($0)" }
-        return [
-            "content": [
-                ["type": "image", "data": rendered.png.base64EncodedString(), "mimeType": "image/png"],
-                ["type": "text", "text": lines.joined(separator: "\n")]
-            ],
-            "isError": false
-        ]
+        return ["content": content, "isError": false]
         #else
-        _ = arguments
         return Self.failure("Rendering needs a Skia build of Running Overlay Studio; validate_component still works.")
         #endif
+    }
+
+    private static func number(_ value: Any?, default fallback: Double, range: ClosedRange<Double>) throws -> Double {
+        guard let value else { return fallback }
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              range.contains(number.doubleValue) else {
+            throw ComponentCLIError.invalidParameters("Expected a number in \(range).")
+        }
+        return number.doubleValue
     }
 
     private func componentData(from arguments: JSONObject) throws -> Data {

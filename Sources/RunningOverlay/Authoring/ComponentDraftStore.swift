@@ -91,11 +91,10 @@ struct ComponentDraftStore {
         return result
     }
 
-    /// Validates and writes `data` as `<slug>.json`, replacing an earlier
-    /// draft of the same name. Invalid documents are rejected with their
-    /// diagnostics and nothing is written.
+    /// Forks reserve a new name. Ordinary saves replace a draft atomically.
+    /// Validate before writing so failed edits leave existing drafts intact.
     @discardableResult
-    func save(name: String, data: Data) throws -> ComponentDraft {
+    func save(name: String, data: Data, replaceExisting: Bool = true) throws -> ComponentDraft {
         let slug = Self.slug(name)
         guard !slug.isEmpty else { throw ComponentDraftError.invalidName(name) }
         guard data.count <= Self.maximumDocumentBytes else { throw ComponentDraftError.tooLarge }
@@ -105,7 +104,19 @@ struct ComponentDraftStore {
         }
         try ensureDirectory()
         let url = directory.appendingPathComponent(slug).appendingPathExtension(Self.fileExtension)
-        try data.write(to: url, options: .atomic)
+        if replaceExisting {
+            try data.write(to: url, options: .atomic)
+        } else {
+            let package = directory.appendingPathComponent(slug).appendingPathExtension(Self.packageExtension)
+            guard !FileManager.default.fileExists(atPath: package.path) else {
+                throw ComponentDraftError.alreadyExists(slug)
+            }
+            do {
+                try data.write(to: url, options: .withoutOverwriting)
+            } catch CocoaError.fileWriteFileExists {
+                throw ComponentDraftError.alreadyExists(slug)
+            }
+        }
         let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
             .contentModificationDate ?? Date()
         return ComponentDraft(
@@ -207,6 +218,7 @@ struct ComponentDraftStore {
 
 enum ComponentDraftError: LocalizedError, Equatable {
     case invalidName(String)
+    case alreadyExists(String)
     case tooLarge
     case outsideDraftsFolder
     case reservedID(String)
@@ -216,6 +228,8 @@ enum ComponentDraftError: LocalizedError, Equatable {
         switch self {
         case .invalidName(let name):
             "Draft name '\(name)' has no letters or digits."
+        case .alreadyExists(let name):
+            "Draft '\(name)' already exists. Choose another name or edit it with get_draft and save_draft."
         case .tooLarge:
             "Component JSON must not exceed 1 MiB."
         case .outsideDraftsFolder:

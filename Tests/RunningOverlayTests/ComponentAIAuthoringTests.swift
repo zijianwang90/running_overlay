@@ -204,8 +204,10 @@ struct ComponentAIAuthoringTests {
         let names = ((list["result"] as? [String: Any])?["tools"] as? [[String: Any]])?
             .compactMap { $0["name"] as? String }
         #expect(names == [
-            "get_authoring_guide", "list_examples", "get_example", "list_metrics",
-            "validate_component", "render_component", "save_draft", "list_drafts", "get_draft"
+            "get_authoring_guide", "list_examples", "get_example",
+            "list_builtin_components", "list_component_presets", "get_builtin_component", "fork_component",
+            "list_metrics", "validate_component", "render_component", "render_component_states",
+            "render_component_variants", "save_draft", "list_drafts", "get_draft"
         ])
     }
 
@@ -253,6 +255,69 @@ struct ComponentAIAuthoringTests {
         #expect(try tool(server, "validate_component", [:]).isError)
     }
 
+    @Test func catalogRoundTripsAllDefinitionsAndPresets() throws {
+        let server = ComponentAuthoringMCPServer(store: try Self.temporaryStore())
+        defer { Self.removing(server.store) }
+
+        for (name, count) in [("list_builtin_components", 14), ("list_component_presets", 21)] {
+            let response = try tool(server, name, [:])
+            let json = try #require(response.content.first?["text"] as? String)
+            let entries = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])
+            #expect(entries.count == count)
+            for entry in entries {
+                let id = try #require(entry["id"] as? String)
+                let result = try tool(server, "get_builtin_component", ["id": id])
+                let text = try #require(result.content.first?["text"] as? String)
+                let reference = try OverlayComponentReference(definitionData: Data(text.utf8), source: .imported)
+                #expect(reference.id == String(id.prefix { $0 != "#" }))
+                if let params = entry["params"] as? [String: String] {
+                    let definition = try #require(OverlayComponentRegistry.definition(for: reference))
+                    #expect(definition.parameter(named: "metricId")?.defaultValue.string == params["metricId"])
+                }
+            }
+        }
+        for id in ["../numeric", "studio.running-gauge", "studio.numeric#missing"] {
+            #expect(try tool(server, "get_builtin_component", ["id": id]).isError)
+        }
+        #expect(server.store.drafts().isEmpty)
+    }
+
+    @Test func forkCreatesEditablePresetWithoutReplacingDrafts() throws {
+        let server = ComponentAuthoringMCPServer(store: try Self.temporaryStore())
+        defer { Self.removing(server.store) }
+        let args = ["id": "studio.numeric#pace", "name": "My Pace"]
+        let result = try tool(server, "fork_component", args)
+        #expect(!result.isError)
+        let draft = try #require(server.store.draft(named: "my-pace"))
+        let reference = try #require(draft.reference)
+        #expect(reference.id.hasPrefix("user."))
+        #expect(draft.displayName == "My Pace")
+        let definition = try #require(OverlayComponentRegistry.definition(for: reference))
+        #expect(definition.parameter(named: "metricId")?.defaultValue.string == "pace")
+        let json = try #require(result.content.first?["text"] as? String)
+        let returned = try OverlayComponentReference(definitionData: Data(json.utf8), source: .imported)
+        #expect(returned.digest == reference.digest)
+        #expect(try tool(server, "fork_component", ["id": "studio.route-map", "name": "my-pace"]).isError)
+        #expect(try tool(server, "fork_component", ["id": "../secret", "name": "new"]).isError)
+        #expect(server.store.drafts() == [draft])
+
+        let package = server.store.directory.appendingPathComponent("custom.rocomponent")
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: false)
+        #expect(try tool(server, "fork_component", ["id": "studio.route-map", "name": "Custom"]).isError)
+        #expect(!FileManager.default.fileExists(atPath: server.store.directory.appendingPathComponent("custom.json").path))
+    }
+
+    @Test func batchPreviewsRejectInvalidInputs() throws {
+        let server = ComponentAuthoringMCPServer(store: try Self.temporaryStore())
+        defer { Self.removing(server.store) }
+        for times: [Any] in [[], [true], [-1], [721], [1, 2, 3, 4, 5, 6, 7]] {
+            let result = try tool(server, "render_component_states", ["component": try Self.metricCard(), "times": times])
+            #expect(result.isError)
+            #expect((result.content.first?["text"] as? String)?.contains("Skia build") == false)
+        }
+        #expect(try tool(server, "render_component_variants", ["variants": []]).isError)
+    }
+
     @Test func draftToolsWriteIntoTheSharedFolder() throws {
         let store = try Self.temporaryStore()
         defer { Self.removing(store) }
@@ -276,6 +341,31 @@ struct ComponentAIAuthoringTests {
     }
 
     #if canImport(CSkiaBridge)
+    @Test func batchPreviewsReturnOrderedDistinctPNGs() throws {
+        let server = ComponentAuthoringMCPServer(store: try Self.temporaryStore())
+        defer { Self.removing(server.store) }
+        let states = try tool(server, "render_component_states", [
+            "component": try Self.metricCard(), "times": [320, 150]
+        ])
+        let variants = try tool(server, "render_component_variants", [
+            "component": try Self.metricCard(), "variants": [["title": "A"], ["title": "B"]]
+        ])
+        for result in [states, variants] {
+            #expect(!result.isError)
+            let images = result.content.compactMap { $0["data"] as? String }
+            #expect(Set(images).count == 2)
+            #expect(result.content.count == 4)
+        }
+        let labels = states.content.compactMap { $0["text"] as? String }
+        #expect(labels.first?.contains("320.0 s") == true)
+        #expect(labels.last?.contains("150.0 s") == true)
+        let defaults = try tool(server, "render_component_states", ["component": try Self.metricCard()])
+        #expect(defaults.content.count == 10)
+        #expect(try tool(server, "render_component_variants", [
+            "component": try Self.metricCard(), "variants": [["unknown": 1]]
+        ]).isError)
+    }
+
     @Test func renderReturnsAPNGFromSyntheticData() throws {
         let server = ComponentAuthoringMCPServer(store: try Self.temporaryStore())
         defer { Self.removing(server.store) }

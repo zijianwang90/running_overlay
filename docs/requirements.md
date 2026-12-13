@@ -378,6 +378,7 @@ Current implementation status:
 - Inspector segmented controls use native macOS segmented pickers for keyboard/focus and accessibility behavior.
 - This includes segmented controls in Overlay Pool and generated component Inspectors.
 - Overlay Pool › Components offers **Create with AI…**, a sheet that guides users through authoring a component with Claude Code, Codex, Claude Desktop (local MCP server `RunningOverlay --mcp`) or any chat app (copied prompt, pasted JSON). AI previews use only synthetic activity and weather data; user projects and activities are never shared (ADR 0016).
+- MCP clients can inspect bundled definitions and metric presets, fork them as new drafts without overwriting existing drafts, and compare synthetic workout states or parameter variants.
 - Components saved as drafts by an AI client appear under Overlay Pool › Components › **Drafts** without a restart. Clicking a draft adds it; saving the same draft again updates placed instances in place as one undoable change. Invalid drafts show their validation errors.
 - Clicking an add tile creates the overlay and opens its detail editor.
 - Selected overlay elements expose current value, normalized position, scale, preset, font family, font weight, font size, foreground color, background opacity, shadow opacity, and shadow radius controls in the Inspector detail state.
