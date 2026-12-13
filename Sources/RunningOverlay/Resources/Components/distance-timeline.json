@@ -15,6 +15,42 @@
   "size": "content",
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
       "type": "number",
       "default": 28,
       "id": "valueFontSize",
@@ -103,7 +139,7 @@
     },
     {
       "type": "string",
-      "default": "Helvetica Neue",
+      "default": "system",
       "id": "labelFontFamily",
       "label": {
         "en": "labelFontFamily",
@@ -226,7 +262,7 @@
     },
     {
       "type": "string",
-      "default": "Helvetica Neue",
+      "default": "system",
       "id": "axisLabelFontFamily",
       "label": {
         "en": "axisLabelFontFamily",
@@ -450,11 +486,12 @@
       "section": {
         "en": "Appearance",
         "zh-Hans": "外观"
-      }
+      },
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "type": "color",
-      "default": "#000000",
+      "default": "#0C121D",
       "id": "backgroundColor",
       "label": {
         "en": "Background Color",
@@ -463,11 +500,12 @@
       "section": {
         "en": "Appearance",
         "zh-Hans": "外观"
-      }
+      },
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "type": "number",
-      "default": 0.7,
+      "default": 0.65,
       "id": "backgroundOpacity",
       "label": {
         "en": "Background Opacity",
@@ -478,7 +516,8 @@
         "zh-Hans": "外观"
       },
       "min": 0,
-      "max": 1
+      "max": 1,
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "type": "bool",
@@ -508,7 +547,7 @@
     },
     {
       "type": "number",
-      "default": 0.18,
+      "default": 0.14,
       "id": "borderOpacity",
       "label": {
         "en": "Border Opacity",
@@ -538,7 +577,7 @@
     },
     {
       "type": "number",
-      "default": 9,
+      "default": 12,
       "id": "backgroundRadius",
       "label": {
         "en": "Corner Radius",
@@ -549,7 +588,8 @@
         "zh-Hans": "外观"
       },
       "min": 0,
-      "max": 80
+      "max": 80,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     },
     {
       "type": "number",
@@ -607,7 +647,7 @@
     },
     {
       "type": "color",
-      "default": "#34C759",
+      "default": "#FF8A1E",
       "id": "fillColor",
       "label": {
         "en": "fillColor",
@@ -688,7 +728,7 @@
     },
     {
       "type": "color",
-      "default": "#34C759",
+      "default": "#FF8A1E",
       "id": "currentMarkerColor",
       "label": {
         "en": "currentMarkerColor",
@@ -932,9 +972,9 @@
       "markerDistanceLabelPlacement": "=markerDistanceLabelPlacement",
       "markerDistanceLabelOffset": "=markerDistanceLabelOffset",
       "currentMarkerSizeMultiplier": "=currentMarkerSizeMultiplier",
-      "backgroundEnabled": "=backgroundEnabled ? 1 : 0",
-      "backgroundColor": "=backgroundColor",
-      "backgroundOpacity": "=backgroundOpacity",
+      "backgroundEnabled": "=stylePreset == \"contrast\" ? 1 : (stylePreset == \"minimal\" ? 0 : (backgroundEnabled ? 1 : 0))",
+      "backgroundColor": "=stylePreset == \"contrast\" ? \"#06090F\" : backgroundColor",
+      "backgroundOpacity": "=stylePreset == \"contrast\" ? 0.96 : backgroundOpacity",
       "borderEnabled": "=borderEnabled ? 1 : 0",
       "borderColor": "=borderColor",
       "borderOpacity": "=borderOpacity",

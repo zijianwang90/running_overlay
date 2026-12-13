@@ -15,6 +15,42 @@
   "size": "content",
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Trace (Minimal)",
+            "zh-Hans": "纯路线（极简）"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
       "id": "shape",
       "type": "enum",
       "label": {
@@ -70,7 +106,8 @@
           "value": "satellite",
           "label": "satellite"
         }
-      ]
+      ],
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundRadius",
@@ -100,7 +137,8 @@
       },
       "default": 1,
       "min": 0,
-      "max": 1
+      "max": 1,
+      "when": "=stylePreset == \"broadcast\" && backgroundStyle != \"none\""
     },
     {
       "id": "startMarkerStyle",
@@ -232,7 +270,7 @@
         "en": "Route Map",
         "zh-Hans": "Route Map"
       },
-      "default": "#FF8A1F"
+      "default": "#FF8A1E"
     },
     {
       "id": "glowEnabled",
@@ -260,7 +298,8 @@
       },
       "default": 0.72,
       "min": 0,
-      "max": 1
+      "max": 1,
+      "when": "=stylePreset == \"broadcast\" && backgroundStyle != \"none\""
     },
     {
       "id": "borderEnabled",
@@ -286,7 +325,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.18,
+      "default": 0.14,
       "min": 0,
       "max": 1
     },
@@ -310,7 +349,7 @@
         "en": "fontFamily",
         "zh-Hans": "fontFamily"
       },
-      "default": "Helvetica Neue",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -571,7 +610,7 @@
         "=mapHeight"
       ],
       "shape": "=shape",
-      "backgroundStyle": "=backgroundStyle",
+      "backgroundStyle": "=stylePreset == \"minimal\" ? \"none\" : (stylePreset == \"contrast\" ? \"dark\" : backgroundStyle)",
       "cornerRadius": "=backgroundRadius",
       "backgroundOpacity": "=backgroundOpacity",
       "startMarkerStyle": "=startMarkerStyle",
@@ -581,8 +620,8 @@
       "endMarkerColor": "=endMarkerColor",
       "runnerMarkerColor": "=runnerMarkerColor",
       "glowEnabled": "=glowEnabled ? 1 : 0",
-      "mapOpacity": "=mapOpacity",
-      "borderEnabled": "=borderEnabled ? 1 : 0",
+      "mapOpacity": "=stylePreset == \"contrast\" ? 0.92 : mapOpacity",
+      "borderEnabled": "=stylePreset == \"minimal\" ? 0 : (borderEnabled ? 1 : 0)",
       "borderOpacity": "=borderOpacity",
       "foregroundColor": "=foregroundColor",
       "fontFamily": "=fontFamily",
