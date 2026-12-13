@@ -18,7 +18,7 @@
 ./scripts/visual-test.sh
 ```
 
-CI builds the release app bundle, and app-bundle packaging runs
+Full CI builds the release app bundle, and app-bundle packaging runs
 `scripts/validate-packaged-resources.swift` as a
 regression gate. It verifies Foundation resource lookup and readable template
 JSON inside the packaged app, covering resource-directory layout errors that
@@ -164,14 +164,25 @@ contain local source paths.
 ## Native Skia Build Coverage
 
 The `skia-product` CI check aggregates parallel jobs using the pinned m159
-Graphite SDK. The built-in template suite runs separately from the rest of the
-SwiftPM tests; together they run the full suite. Visual regression, an ad-hoc signed
+Graphite SDK. Full validation runs the built-in template suite separately.
+On PRs only, it defers three timing probes (`timeEachModule`,
+`timeDistanceTimeline`, `resolutionScaling`) to main and manual runs. The Easy Run
+numeric text comparison renders the first and last of 120 frames on PRs,
+preserving the comparison at 59.5 seconds. Tests with pixel comparisons and
+export assertions stay enabled. Authoring-only changes run
+`ComponentAIAuthoringTests` with Skia alongside the SDK-free
+suite. The MCP test decodes a metric card PNG and checks for visible pixels.
+This smoke test does not establish visual fidelity. UI-only and docs-only
+changes skip Skia. See [scope tests](../scripts/tests/test_skia_ci_scope.py)
+for examples.
+
+In full validation, visual regression, an ad-hoc signed
 native Xcode Release archive and an ad-hoc SwiftPM bundle are included in the check.
 Both packaging paths
 validate the SDK manifest and bundled dependency paths/notices. SDK build caches
 are scoped to source recipe, builder, architecture and Xcode version.
-When checks are selected, the aggregate fails if any job fails, is cancelled,
-or is skipped; explicitly out-of-scope PRs report an intentional skip instead.
+The aggregate requires selected jobs to succeed and all other Skia jobs
+to be skipped. Failures, cancellations and unexpected skips fail the check.
 See the [merge guidance](contributing.md#skia-ci-and-merge-guidance) for scope,
 manual dispatch and when to wait. Parallel macOS jobs reduce elapsed time but
 use more runner minutes and depend on runner availability. `scripts/check.sh`
