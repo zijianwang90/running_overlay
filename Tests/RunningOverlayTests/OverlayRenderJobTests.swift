@@ -219,7 +219,7 @@ struct OverlayRenderJobTests {
 
     @Test func spanCacheKeyIsDeterministicAndSensitiveToItsInputs() throws {
         let activityHash = try OverlayRenderContentHash.activity(sampleActivity())
-        let template = simpleTextTemplate()
+        let template = try simpleTextTemplate()
         let templateHash = try OverlayRenderContentHash.template(template)
         let output = sampleOutput()
         let span = OverlayRenderSpan(name: "first", activityElapsedStart: 1, duration: 2)
@@ -259,7 +259,7 @@ struct OverlayRenderJobTests {
     }
 
     @Test func spanCacheKeyIgnoresTemplateNameAndTimestamps() throws {
-        let original = simpleTextTemplate()
+        let original = try simpleTextTemplate()
         let originalHash = try OverlayRenderContentHash.template(original)
 
         var renamed = original
@@ -282,15 +282,15 @@ struct OverlayRenderJobTests {
 
     @Test func templateManifestSortsAndDeduplicatesElementTypes() throws {
         let template = OverlayTemplate(name: "Mixed", elements: [
-            makeElement(.pace),
-            makeElement(.heartRate),
-            makeElement(.pace),
-            makeElement(.distance),
-            makeElement(.heartRate)
+            try makeElement(.pace),
+            try makeElement(.heartRate),
+            try makeElement(.pace),
+            try makeElement(.distance),
+            try makeElement(.heartRate)
         ])
 
         let manifest = try OverlayTemplateManifest(template: template)
-        #expect(manifest.elementTypes == ["distance", "heartRate", "pace"])
+        #expect(manifest.elementTypes == ["component"])
         #expect(manifest.templateID == template.id)
         #expect(manifest.name == "Mixed")
         #expect(manifest.rendererVersion == OverlayRendererVersion.current)
@@ -345,7 +345,7 @@ struct OverlayRenderJobTests {
             sampleActivity(),
             to: jobDirectory.appendingPathComponent("activity.json")
         )
-        let template = simpleTextTemplate()
+        let template = try simpleTextTemplate()
         let templateEncoder = JSONEncoder()
         templateEncoder.outputFormatting = [.sortedKeys]
         try templateEncoder.encode(template).write(
@@ -480,38 +480,14 @@ struct OverlayRenderJobTests {
         )
     }
 
-    /// A minimal visible text element, avoiding map/weather inputs.
-    private func simpleTextTemplate() -> OverlayTemplate {
-        var style = OverlayStyle.default
-        style.decor.textContent = "FINISH"
-        style.decor.textFont = .system(family: "Menlo")
-        style.decor.textSize = 40
-        style.decor.textAlignment = .center
-        style.decor.textLineHeight = 1.2
-        style.decor.textLetterSpacing = 0
-        style.decor.textFillMode = .solid(color: .white)
-        style.decor.textStrokeWidth = 0
-        style.decor.textStrokeColor = .white
-        style.decor.textAutoFit = false
-        style.decor.width = 240
-        style.decor.height = 80
-
-        let element = OverlayElement(
-            type: .decorText,
-            position: CGPoint(x: 0.5, y: 0.5),
-            scale: 1,
-            style: style
-        )
-        return OverlayTemplate(name: "Tiny Text", elements: [OverlayTemplateElement(element: element)])
+    private func simpleTextTemplate() throws -> OverlayTemplate {
+        try OverlayTemplate(name: "Tiny Text", elements: [makeElement(.elapsedTime)])
     }
 
-    private func makeElement(_ type: OverlayElementType) -> OverlayTemplateElement {
-        OverlayTemplateElement(
-            type: type,
-            positionX: 0.5,
-            positionY: 0.5,
-            scale: 1,
-            style: .default
-        )
+    private func makeElement(_ metric: OverlayMetric) throws -> OverlayTemplateElement {
+        let element = try #require(OverlayComponentLibrary.numericElement(
+            metric, position: CGPoint(x: 0.5, y: 0.5), scale: 1
+        ))
+        return OverlayTemplateElement(element: element)
     }
 }

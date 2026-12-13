@@ -159,7 +159,7 @@ struct PluginMetalRenderSessionTests {
         let (_, activity, layout) = try fixture()
         let first = OverlayTemplate(name: "Time", layout: layout)
         var second = OverlayTemplate(name: "Heart Rate", layout: layout)
-        second.elements[0].type = .heartRate
+        second.elements[0].componentParameters["metricId"] = .string("heartRate")
         let package = try PluginDataPackageService.make(activity: activity, templates: [first, second], canvasWidth: 640, canvasHeight: 360)
         let device = try #require(MTLCreateSystemDefaultDevice())
         let firstSession = try PluginMetalRenderSession(package: package, templateID: first.id, device: device, commandQueue: #require(device.makeCommandQueue()))
@@ -196,12 +196,10 @@ struct PluginMetalRenderSessionTests {
 
     private func fixture() throws -> (PluginDataPackage, ActivityTimeline, OverlayLayout) {
         let activity = SkiaFullCompositionGoldenTests.workout()
-        var style = OverlayStyle.default
-        style.fontName = "Menlo"
-        style.fontSize = 70
-        let template = OverlayTemplate(name: "Session Metrics", elements: [
-            OverlayTemplateElement(type: .elapsedTime, positionX: 0.1, positionY: 0.25, scale: 1, style: style)
-        ])
+        let time = try #require(OverlayComponentLibrary.numericElement(
+            .elapsedTime, position: CGPoint(x: 0.1, y: 0.25), scale: 1
+        ))
+        let template = OverlayTemplate(name: "Session Metrics", elements: [OverlayTemplateElement(element: time)])
         let package = try PluginDataPackageService.make(activity: activity, templates: [template], canvasWidth: 640, canvasHeight: 360)
         return (package, activity, template.layout)
     }

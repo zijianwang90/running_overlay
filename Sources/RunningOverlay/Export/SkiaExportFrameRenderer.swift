@@ -16,12 +16,14 @@ enum OverlayExportRendererFactory {
         size: CGSize,
         layout: OverlayLayout,
         activity: ActivityTimeline,
-        mapSnapshots: [MapSnapshotRequest: NSImage]
+        mapSnapshots: [MapSnapshotRequest: NSImage],
+        weatherPayload: WeatherPayload? = nil
     ) throws -> (any OverlayExportPixelBufferRenderer)? {
         guard backend == .skia else { return nil }
         #if canImport(CSkiaBridge)
         return try SkiaExportFrameRenderer(
-            size: size, layout: layout, activity: activity, mapSnapshots: mapSnapshots
+            size: size, layout: layout, activity: activity, mapSnapshots: mapSnapshots,
+            weatherPayload: weatherPayload
         )
         #else
         throw OverlayRendererBackendError.unavailable(.skia)
@@ -40,7 +42,8 @@ private final class SkiaExportFrameRenderer: OverlayExportPixelBufferRenderer, @
         size: CGSize,
         layout: OverlayLayout,
         activity: ActivityTimeline,
-        mapSnapshots: [MapSnapshotRequest: NSImage]
+        mapSnapshots: [MapSnapshotRequest: NSImage],
+        weatherPayload: WeatherPayload? = nil
     ) throws {
         guard let device = MTLCreateSystemDefaultDevice(),
               let queue = device.makeCommandQueue() else {
@@ -49,7 +52,8 @@ private final class SkiaExportFrameRenderer: OverlayExportPixelBufferRenderer, @
         self.size = size
         session = try SkiaMetalRenderSession(
             size: size, layout: layout, activity: activity,
-            device: device, commandQueue: queue, mapSnapshots: mapSnapshots
+            device: device, commandQueue: queue, mapSnapshots: mapSnapshots,
+            weatherPayload: weatherPayload
         )
     }
 

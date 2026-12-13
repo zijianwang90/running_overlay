@@ -88,9 +88,16 @@ enum PluginDataPackageService {
     static func validateFrameCapabilities(_ template: OverlayTemplate) throws {
         guard template.assets.isEmpty,
               template.elements.contains(where: \.isVisible),
-              template.elements.allSatisfy({ $0.type.isNumericOverlay || $0.type == .decorSolidColor }) else {
+              template.elements.allSatisfy({ element in
+                  guard element.type == .component,
+                        let reference = element.componentReference,
+                        reference.source == .bundled,
+                        reference.definition == nil, reference.assets == nil,
+                        ["studio.numeric", "studio.decor-shape"].contains(reference.id) else { return false }
+                  return OverlayComponentRegistry.definition(for: reference) != nil
+              }) else {
             throw PluginCoreError.invalidPackage(
-                "the frame spike supports numeric overlays and solid-color decor only; maps, weather and user resources need preparation"
+                "the frame spike supports bundled numeric and shape components only; maps, weather and user resources need preparation"
             )
         }
     }

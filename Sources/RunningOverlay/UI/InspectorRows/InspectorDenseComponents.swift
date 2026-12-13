@@ -688,7 +688,6 @@ enum NumericTokens {
     static let labelColumnWidth: CGFloat = 104
     static let controlHeight: CGFloat = 22
     static let segmentedVisibleHeight: CGFloat = 22
-    static let detailHeaderHeight: CGFloat = 40
     static let iconButtonSize: CGFloat = 24
     static let valueFieldWidth: CGFloat = 46
     static let swatchSize: CGFloat = 18
@@ -702,4 +701,28 @@ enum NumericTokens {
     static let captionFont = Font.system(size: 11, weight: .regular)
     static let numericFont = Font.system(size: 12, weight: .regular).monospacedDigit()
     static let valueFieldFont = Font.system(size: 11, weight: .regular)
+}
+
+extension Color {
+    init(numericOverlay color: OverlayColor) {
+        self.init(red: color.red, green: color.green, blue: color.blue, opacity: color.alpha)
+    }
+}
+
+extension Double {
+    func quantizedNumeric(to step: Double) -> Double {
+        guard step > 0 else { return self }
+        return (self / step).rounded() * step
+    }
+}
+
+/// Swatch and font shortcuts shared by native overlay Inspectors.
+@MainActor
+enum InspectorPresets {
+    static var fontPresets: [String] { FontLibraryManager.shared.effectiveFavorites }
+    static let colorPresets: [(name: String, color: OverlayColor)] = [
+        ("White", .white), ("Black", .black), ("Red", .red), ("Orange", .orange),
+        ("Yellow", .yellow), ("Green", .green), ("Blue", .blue), ("Cyan", .cyan),
+        ("Purple", .purple), ("Pink", .pink)
+    ]
 }

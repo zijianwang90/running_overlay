@@ -117,9 +117,14 @@ Current overlay element types:
 
 | Category | Types |
 |---|---|
-| Metrics | heartRate, heartRateZone, pace, avgPace, lapPace, distance, elapsedTime, realTime, elevation, cadence, power, calories, verticalOscillation, groundContactTime, strideLength, verticalRatio, groundContactBalance, temperature, grade |
-| Charts | distanceTimeline, elevationChart, runningGauge, intervalHUDBar, intervalTimeline, intervalCountdown, intervalWorkSummary, zoneEdgeBar |
-| Route | routeMap |
+| Created from Overlay Pool | `component` only. Metrics presets seed `studio.numeric`; Visuals tiles create the matching bundled `studio.*` component. |
+| Removed without migration (dropped on load) | 21 numeric metric types (ADR 0014); runningGauge, intervalCountdown, intervalWorkSummary, decorSolidColor, decorIcon, decorText, distanceTimeline, elevationChart, intervalHUDBar, intervalTimeline, zoneEdgeBar, routeMap, weatherWidget (ADR 0015). The seven ported visual cases remain on `OverlayElementType` as render seeds for their host-drawn components. |
+
+Component definitions own visual composition and generated Inspector params.
+Shared host services own activity analysis and display-only preparation, such
+as elevation sampling/smoothing and strip width allocation. Native modules and
+components reuse those services during parity verification; moving analysis
+into JSON expressions is not a prerequisite for porting a renderer.
 
 ### Overlay Renderer
 
@@ -134,7 +139,7 @@ Responsibilities:
   persistent serial context accepting a borrowed full-frame Metal texture.
   The session completes GPU work and detaches the surface before returning.
   The local FxPlug diagnostic compiles these same sources without the editor
-  shell; see [ADR 0015](adr/0015-fxplug-diagnostic-carrier.md) for its limits.
+  shell; see [ADR 0019](adr/0019-fxplug-diagnostic-carrier.md) for its limits.
 - Use Skia Metal as the product renderer for preview and export. A dual-backend
   m159 SDK defaults to Graphite; Ganesh remains a backend fallback/diagnostic
   selection behind the same `skb_*` C bridge. SDK-free builds are developer/CI
@@ -188,7 +193,7 @@ Responsibilities:
 - Run declarative `OverlayRenderJob`s (`--render-job`) and write Export for
   Editor packages (alpha movies, `manifest.json`, FCPXML) through
   `OverlayRenderService`. That service drives the same exporter and keeps a
-  content-addressed span cache (ADR 0013).
+  content-addressed span cache (ADR 0017).
 
 ## 4. Timing Model
 
@@ -197,7 +202,7 @@ self-contained activity/template transport and rational media-source anchors.
 It has no app/UI/editor SDK dependencies. Studio resolves domain models and
 its developer frame probe calls the existing Skia PNG path; rendering has not
 yet been extracted from the app. Source-following Effect time is distinct
-from project/template time. See [ADR 0014](adr/0014-native-editor-plugin-contracts.md)
+from project/template time. See [ADR 0018](adr/0018-native-editor-plugin-contracts.md)
 and the [native-plugin guide](development/native-editor-plugins.md) for limits
 and remaining host gates. No installable native effect ships in this slice.
 

@@ -44,6 +44,7 @@ final class SkiaMetalRenderSession: @unchecked Sendable {
         device: any MTLDevice,
         commandQueue: any MTLCommandQueue,
         mapSnapshots: [MapSnapshotRequest: NSImage] = [:],
+        weatherPayload: WeatherPayload? = nil,
         gpuBackend: SkiaGPUBackendKind = .selected
     ) throws {
         guard size.width.isFinite, size.height.isFinite,
@@ -61,6 +62,7 @@ final class SkiaMetalRenderSession: @unchecked Sendable {
         self.renderer = renderer
         self.layout = layout
         self.activity = activity
+        renderer.weatherPayload = weatherPayload
         renderer.preloadAssets(layout: layout, activity: activity, mapSnapshots: mapSnapshots)
     }
 

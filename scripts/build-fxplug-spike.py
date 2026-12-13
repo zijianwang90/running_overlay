@@ -27,7 +27,7 @@ def plist(path, value):
 
 def shared_sources():
     sources = list((ROOT / "Sources/OverlayPluginCore").glob("*.swift"))
-    for directory in ["FitData", "Overlay", "Render/Skia"]:
+    for directory in ["FitData", "Overlay", "Components", "Render/Skia"]:
         sources += list((ROOT / "Sources/RunningOverlay" / directory).rglob("*.swift"))
     for file in [
         "App/RunningOverlayResources.swift", "App/PresetFonts.swift", "Project/FontLibraryManager.swift",

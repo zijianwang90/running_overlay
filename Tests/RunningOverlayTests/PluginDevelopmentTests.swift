@@ -9,8 +9,8 @@ import Testing
 struct PluginDevelopmentTests {
     @Test func packagePreservesActivitySubsecondsAndTemplateSelection() throws {
         let activity = try activity()
-        let first = template(.heartRate)
-        let second = template(.elapsedTime)
+        let first = try template(.heartRate)
+        let second = try template(.elapsedTime)
         let package = try PluginDataPackageService.make(activity: activity, templates: [first, second], canvasWidth: 640, canvasHeight: 360)
         let input = try PluginDataPackageService.resolve(PluginDataPackageCodec.decode(PluginDataPackageCodec.encode(package)), templateID: second.id)
         #expect(input.activity == activity)
@@ -40,14 +40,27 @@ struct PluginDevelopmentTests {
         #expect(try Data(contentsOf: url) == Data("original".utf8))
     }
 
-    @Test(arguments: [OverlayElementType.routeMap, .weatherWidget, .decorIcon])
-    func frameSpikeRejectsUnpreparedResources(_ type: OverlayElementType) {
-        #expect(throws: PluginCoreError.self) { try PluginDataPackageService.validateFrameCapabilities(template(type)) }
+    @Test(arguments: ["studio.route-map", "studio.weather-widget", "studio.decor-icon"])
+    func frameSpikeRejectsUnpreparedResources(_ type: String) throws {
+        let unsupported = try componentTemplate(type)
+        #expect(throws: PluginCoreError.self) { try PluginDataPackageService.validateFrameCapabilities(unsupported) }
     }
 
-    @Test func frameSpikeDoesNotDropHiddenUnsupportedElements() {
-        var unsupported = template(.routeMap)
+    @Test func frameSpikeOnlyAcceptsBundledDefinitionsWithoutEmbeddedResources() throws {
+        var shape = try componentTemplate("studio.decor-shape")
+        try PluginDataPackageService.validateFrameCapabilities(shape)
+        shape.elements[0].componentReference?.definition = .object([:])
+        #expect(throws: PluginCoreError.self) { try PluginDataPackageService.validateFrameCapabilities(shape) }
+
+        var numeric = try template(.pace)
+        numeric.elements[0].componentReference?.source = .project
+        #expect(throws: PluginCoreError.self) { try PluginDataPackageService.validateFrameCapabilities(numeric) }
+    }
+
+    @Test func frameSpikeDoesNotDropHiddenUnsupportedElements() throws {
+        var unsupported = try componentTemplate("studio.route-map")
         unsupported.elements[0].isVisible = false
+        unsupported.elements += try template(.pace).elements
         #expect(throws: PluginCoreError.self) { try PluginDataPackageService.validateFrameCapabilities(unsupported) }
     }
 
@@ -216,11 +229,17 @@ struct PluginDevelopmentTests {
         return activity
     }
 
-    private func template(_ type: OverlayElementType) -> OverlayTemplate {
-        var style = OverlayStyle.default
-        style.fontName = "Menlo"
-        style.fontSize = 60
-        return OverlayTemplate(name: type.rawValue, elements: [OverlayTemplateElement(type: type, positionX: 0.1, positionY: 0.2, scale: 1, style: style)])
+    private func template(_ metric: OverlayMetric) throws -> OverlayTemplate {
+        try componentTemplate("studio.numeric#\(metric.rawValue)")
+    }
+
+    private func componentTemplate(_ id: String) throws -> OverlayTemplate {
+        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == id })
+        let reference = try OverlayComponentLibrary.reference(for: item)
+        return OverlayTemplate(name: id, elements: [
+            OverlayTemplateElement(type: .component, positionX: 0.1, positionY: 0.2, scale: 1,
+                                   style: .default, componentReference: reference, componentParameters: item.parameters)
+        ])
     }
 
     private func directory() throws -> URL {

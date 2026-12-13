@@ -7,7 +7,7 @@ slice of Layer 2: shared data/time contracts, package preparation, a Skia
 frame probe and a locally registered FxPlug diagnostic. No production
 FCP/Resolve effect ships yet. FCP comes first, Resolve next, Premiere is
 deferred, and CapCut retains alpha movie interchange. See
-[ADR 0014](../adr/0014-native-editor-plugin-contracts.md).
+[ADR 0018](../adr/0018-native-editor-plugin-contracts.md).
 
 ```sh
 swift build --target OverlayPluginCore
@@ -46,7 +46,7 @@ source video, media URL, bookmark or credential is copied.
 
 ## Probe A Frame
 
-Use a numeric template or solid-color decor for this first spike. Built-in
+Use bundled studio.numeric or studio.decor-shape components for this first spike. Built-in
 presets containing route maps are transportable but fail frame rendering
 explicitly until resource preparation is implemented. Fonts are not embedded.
 The snapshot does not yet carry application preferences such as heart-rate
@@ -130,7 +130,7 @@ normal speed after a blade and a three-second timeline gap. It remained
 source-relative after the effect parameters were saved and FCP restarted. This
 does not establish retiming, reverse playback, freeze frames, multicam,
 compound clips or frame-rate mismatch behavior. See
-[ADR 0015](../adr/0015-fxplug-diagnostic-carrier.md) for the source boundary,
+[ADR 0019](../adr/0019-fxplug-diagnostic-carrier.md) for the source boundary,
 cache and distribution limits.
 
 ## FCP Gates

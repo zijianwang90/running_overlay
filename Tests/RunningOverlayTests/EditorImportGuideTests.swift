@@ -169,7 +169,9 @@ struct EditorImportGuideTests {
                 ])
             ]),
             mediaItems: [mediaItem],
-            overlayLayout: OverlayLayout(elements: [makeDecorElement()]),
+            overlayLayout: OverlayLayout(elements: [try #require(OverlayComponentLibrary.numericElement(
+                .elapsedTime, position: CGPoint(x: 0.5, y: 0.5), scale: 1
+            ))]),
             templateName: "Morning Run",
             projectName: "Morning Run",
             mode: .perClip,
@@ -248,27 +250,5 @@ struct EditorImportGuideTests {
         settings.exportCodec = .proRes4444
         settings.bitrateMbps = 4
         return settings
-    }
-
-    private func makeDecorElement() -> OverlayElement {
-        var style = OverlayStyle.default
-        style.decor.textContent = "FINISH"
-        style.decor.textFont = .system(family: "Menlo")
-        style.decor.textSize = 24
-        style.decor.textAlignment = .center
-        style.decor.textLineHeight = 1.2
-        style.decor.textLetterSpacing = 0
-        style.decor.textFillMode = .solid(color: .white)
-        style.decor.textStrokeWidth = 0
-        style.decor.textStrokeColor = .white
-        style.decor.textAutoFit = false
-        style.decor.width = 160
-        style.decor.height = 60
-        return OverlayElement(
-            type: .decorText,
-            position: CGPoint(x: 0.5, y: 0.5),
-            scale: 1,
-            style: style
-        )
     }
 }
