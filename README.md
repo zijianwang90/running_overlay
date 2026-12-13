@@ -43,8 +43,10 @@ files for Final Cut Pro, DaVinci Resolve, Premiere Pro, or another editor.
 - Native macOS SwiftUI editor with timeline-based video alignment.
 - FIT and GPX metrics including pace, heart rate, distance, elevation, cadence,
   power, calories, temperature, grade, and running dynamics when available.
-- Route maps, distance/elevation charts, interval HUDs and timelines, running
-  gauges, weather widgets, zone bars, and configurable numeric overlays.
+- Built-in components for numeric metrics, maps, charts, interval workouts,
+  weather, zone bars, independent stats strips and decorations.
+- [Create or import a component](docs/overlay-components/authoring.md), adjust
+  its generated Inspector controls, or try the [public examples](docs/overlay-components/README.md#documents).
 - Reusable built-in and user-authored overlay templates.
 - Shared preview/export rendering for consistent visual output.
 - Transparent MOV export using H.265 with alpha or ProRes 4444.

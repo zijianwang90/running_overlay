@@ -1704,11 +1704,10 @@ enum OverlayComponentSkiaRenderer {
 
             if vertical {
                 let anchorY = zoneRect.maxY - zoneRect.height * marker.fraction
-                let anchorX = startSide
-                    ? barRect.minX - markerExtent / 2 - gap
-                    : barRect.maxX + markerExtent / 2 + gap
-                var totalWidth = arrowSize.width
-                if showsValue { totalWidth += pillSize.width + stackSpacing }
+                let totalWidth = arrowSize.width + (showsValue ? pillSize.width + stackSpacing : 0)
+                // Preserve the native anchor until a wide value would cross the bar.
+                let offset = max(markerExtent / 2 + gap, totalWidth / 2)
+                let anchorX = startSide ? barRect.minX - offset : barRect.maxX + offset
                 var left = anchorX - totalWidth / 2
                 if showsValue && startSide {
                     drawPill(CGRect(

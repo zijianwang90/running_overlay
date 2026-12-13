@@ -476,6 +476,12 @@
     "thresholdScale": {
       "value": "=clamp(thresholdMarkerSizeScale, 0.1, 4)"
     },
+    "pillWidth": {
+      "value": "=max(84 / S, fontSize * (isHR ? 5 : 8) + 12 / S)"
+    },
+    "verticalValuePad": {
+      "value": "=max(thickness * 0.35, 3 / S) + max(thickness * 0.9, 8 / S) * markerScale + pillWidth"
+    },
     "currentPad": {
       "value": "=max(thickness * 0.9, 8 / S) * markerScale + (markerShowsValue ? (max(fontSize * S, 9) + 6) / S : 0) + (markerShowsValue ? 5 / S : 3 / S)"
     },
@@ -489,7 +495,7 @@
       "value": "=glowEnabled ? 24 : 8"
     },
     "sizeW": {
-      "value": "=isHorizontal ? length : thickness + markerPad"
+      "value": "=isHorizontal ? length : thickness + (markerEnabled && markerShowsValue ? max(markerPad, verticalValuePad) : markerPad)"
     },
     "sizeH": {
       "value": "=isHorizontal ? thickness + markerPad : length"
@@ -507,7 +513,7 @@
       "value": "=isHorizontal ? thickness : length"
     },
     "barX": {
-      "value": "=inkMargin + (isHorizontal ? 0 : (markerSide == \"leading\" ? sizeW - thickness : 0))"
+      "value": "=inkMargin + (isHorizontal ? 0 : (markerSide != \"trailing\" ? sizeW - thickness : 0))"
     },
     "barY": {
       "value": "=inkMargin + (isHorizontal ? (markerSide == \"above\" ? sizeH - thickness : 0) : 0)"

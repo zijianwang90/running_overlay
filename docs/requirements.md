@@ -1,6 +1,6 @@
 # Running Overlay Studio Product Requirements
 
-Last updated: 2026-07-16 (GPX activity import support)
+Last updated: 2026-12-13 (component controls)
 
 ## 1. Product Summary
 
@@ -393,7 +393,7 @@ Current implementation status:
 - Lock on keeps the element visible but prevents Preview-canvas selection and dragging.
 - Added-overlay rows and Preview overlays share one context menu: `Duplicate`, `Copy Properties`, `Paste Properties`, `Hide`/`Show`, `Lock`/`Unlock`, and `Delete`.
 - `Duplicate` (also Edit > Duplicate Overlay, Command-D, for the selected overlay) inserts a visible, unlocked copy with the same type, scale, opacity, and style, offset 24 output pixels down and right, stacked directly above the original, and selects it. It registers one undo point.
-- Property paste is limited to the same overlay category (for example, distance timeline -> distance timeline only, or component -> component only).
+- Property paste requires matching overlay categories. Components share one category. Paste copies scale, opacity, visibility, lock state and host style while preserving position, definition and parameter overrides.
 - Running Gauge, Heart Rate Pill and Lap Splits are authoring examples only. Projects referencing their retired bundled IDs have no migration.
 - Selecting a running gauge component can still change its data layout through the `layoutPreset` parameter; region parameters are generated per layout. There is no longer a named style preset stored on the overlay element.
 - Space starts/stops playhead playback, and the overlay values update as playhead time changes.
@@ -402,15 +402,14 @@ Current implementation status:
 - Timeline ruler click/drag immediately updates the current playhead, including during playback, and playback continues from the selected time.
 - Timeline ruler hover data appears above the time scale, not under the cursor, with an arrow pointing to the hovered ruler position.
 - A muted red playhead with a small downward-pointing triangle inside the ruler band is shown on timeline tracks. The vertical line starts from inside the ruler and extends down through the visible tracks; neither the line nor the triangle is allowed to extend above the ruler.
-- The Distance Timeline overlay renders a configurable compact progress module with minimal, dense, sport, splits, glass, neon, lower-third, and route presets.
+- Distance Timeline, Elevation Chart and Route Map expose Minimal, Broadcast (default) and Contrast through `stylePreset`.
 - Distance Timeline Value can show either `current / total unit` or only `current unit`; existing projects default to showing total distance.
 - Metrics for a free-standing strip are provided by the bundled `studio.stats-bar` component; Distance Timeline, Elevation Chart and Route Map must not draw attached stats bars.
-- Activity metric dropdowns for composite overlays must use the shared activity metric catalog so new numeric activity metrics can surface consistently in Distance Timeline custom values, Running Gauge regions, and Interval HUD Bar metric rows.
-- Distance Timeline presets can control value/label/percent content, background, border, padding, track height, ticks, current marker, glow, fade amount, media slot for applicable presets, route elevation underlay, and GPS sampled route geometry for the route preset.
-- Distance Timeline media slots support system icons plus embedded static or animated SVG assets. Embedded SVG assets must persist through overlay templates and render deterministically in preview and export.
+- Composite metric pickers use the shared activity metric catalog, including Running Gauge regions and Interval HUD Bar metric rows.
+- Distance Timeline exposes value and label controls, background, border, padding, track, ticks, marker, axis labels, fade and media slot settings. A media mode alone does not embed an asset.
 - The live elevation chart overlay renders as a compact line chart with a playhead marker.
 - The Running Gauge component renders a circular dashboard with a configurable dial background, optional outer ring, optional tick marks (count + major-every), optional progress ring (with mode: distance target / elapsed time / HR zone / power zone / pace intensity / custom), optional divider lines, and per-region data text. The active layout preset (one of seven) determines which regions are rendered, and each region independently binds a metric (Distance / Pace / Elapsed Time / Real Time / Heart Rate / Power / Cadence / Elevation / Calories), label visibility, unit visibility, value font scale/weight, and value color. Preview and export share the same `RunningGaugeLayoutEngine` region-frame and divider-segment helpers.
-- The Zone Edge Bar overlay renders a thin HR/pace zone strip using Project Settings heart-rate/pace zones and threshold values. It supports Top/Bottom/Left/Right edge placement with signed edge-position adjustment, or free horizontal/vertical placement, active-zone emphasis, current-value marker, optional marker value, threshold `T` marker, bar-local border, bar-local glow, and shared Effects shadow. Vertical bars render Z1 at the bottom and the highest visible zone at the top.
+- The Zone Edge Bar overlay renders a thin HR/pace zone strip using Project Settings heart-rate/pace zones and threshold values. It supports free horizontal or vertical placement, marker side selection, active-zone emphasis, current-value marker, optional marker value, threshold `T` marker, bar-local border, bar-local glow, and shared Effects shadow. Vertical bars render Z1 at the bottom and the highest visible zone at the top.
 - Overlay preview and export share the same render layout model for sampled values, normalized positions, base element dimensions, font sizes, padding, progress, and chart samples.
 - Running gauge parameters are stored on the component instance and render consistently in preview, calibration PNGs, and transparent video export.
 - Preview overlay placement and drag behavior are based on the actual fitted project canvas inside the preview panel, avoiding offset drift when split panes resize the preview area.

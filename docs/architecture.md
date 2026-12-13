@@ -1,6 +1,6 @@
 # Running Overlay Studio Architecture Notes
 
-Last updated: 2026-07-16
+Last updated: 2026-12-13
 
 ## 1. Architecture Goal
 
@@ -23,14 +23,19 @@ flowchart LR
   MediaItems --> MatchActions
   MatchActions --> Timeline["Timeline tracks and clips"]
 
-  ActivityTimeline --> OverlayEngine["Overlay data sampler"]
+  Pool["Overlay Pool or template"] --> Document["ProjectDocument"]
+  Inspector["Generated Inspector"] --> Document
+  Document --> Layout["Overlay layout and component instances"]
+  Library["Bundled or embedded definitions"] --> Registry["Component registry"]
+  Registry --> Resolver["Component resolver"]
+  Layout --> Resolver
+  ActivityTimeline --> Data["Activity data at sample time"]
+  Data --> Resolver
+  Resolver --> Renderer["Shared Skia drawing"]
   Timeline --> Preview["Preview compositor"]
-  OverlayEngine --> Preview
-  OverlayLayout["Overlay layout"] --> Preview
-
-  Timeline --> Exporter["Batch overlay exporter"]
-  ActivityTimeline --> Exporter
-  OverlayLayout --> Exporter
+  Renderer --> Preview
+  Timeline --> Exporter["Export coordinator"]
+  Renderer --> Exporter
   Exporter --> OverlayFiles["Transparent MOV overlay files"]
 ```
 
@@ -108,7 +113,8 @@ Responsibilities:
 - Store overlay element type, position, scale, and style.
 - Bind overlay elements to sampled activity data.
 - Provide renderable overlay state for preview and export.
-- Keep Inspector controls model-backed; omit or disable controls such as visibility, lock, animation, generic opacity, and metric reassignment until those fields exist in the project schema.
+- Persist visibility and lock state. Hidden elements skip preview and export.
+  Locking prevents canvas selection and dragging while preserving visibility.
 - Provide addable overlay definitions to the left Overlay Pool; the right Inspector manages added overlays and edits selected overlay details.
 - Provide reusable overlay layouts through Templates Pool. Applying a template replaces the current overlay layout through `ProjectDocument` so replacement is explicit and undoable.
 - Support bundled authored built-in templates, starting with `Easy Run` loaded from `Resources/Templates/EasyRun.rotemplate`.
@@ -120,19 +126,18 @@ Current overlay element types:
 | Created from Overlay Pool | `component` only. Metrics presets seed `studio.numeric`; Visuals tiles create the matching bundled `studio.*` component. |
 | Removed without migration (dropped on load) | 21 numeric metric types (ADR 0014); runningGauge, intervalCountdown, intervalWorkSummary, decorSolidColor, decorIcon, decorText, distanceTimeline, elevationChart, intervalHUDBar, intervalTimeline, zoneEdgeBar, routeMap, weatherWidget (ADR 0015). The seven ported visual cases remain on `OverlayElementType` as render seeds for their host-drawn components. |
 
-Component definitions own visual composition and generated Inspector params.
-Shared host services own activity analysis and display-only preparation, such
-as elevation sampling/smoothing and strip width allocation. Native modules and
-components reuse those services during parity verification; moving analysis
-into JSON expressions is not a prerequisite for porting a renderer.
+The [component runtime](development/component-runtime.md) resolves the
+definition, instance overrides and sampled host data. The host owns activity
+analysis, placement and whole-element effects. Components own composition
+and parameter declarations. Host-drawn nodes reuse Swift layout and drawing
+code, including elevation smoothing and route snapshot preparation.
 
 ### Overlay Renderer
 
 Responsibilities:
 
-- Build layout and style for every overlay element through
-  `OverlayRenderModel`; renderers consume that model and do not re-derive
-  geometry.
+- Measure component nodes in `OverlayComponentSkiaRenderer`. Host-drawn
+  charts and maps use shared `OverlayRenderModel` layout helpers.
 - Draw all supported elements through one `SkiaEasyRunRenderer` in
   `layout.elements` order. Preview and export call the same renderer.
 - Export and plugin frame adapters now share `SkiaMetalRenderSession`, a

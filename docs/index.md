@@ -26,6 +26,9 @@ entries in `project-log.md`.
 | Numeric overlays | `docs/adr/0014-remove-native-numeric-overlays.md`, `docs/overlay-components/` (`studio.numeric`), `docs/requirements.md` |
 | Ported visual overlays | `docs/adr/0015-remove-native-visual-overlays.md`, `docs/overlay-components/`, matching module doc under `docs/overlay-modules/` |
 | Featured overlays | `docs/overlay-modules/README.md`, matching module and design directory |
+| Trace a component from Inspector to pixels | [Component runtime](development/component-runtime.md) |
+| Add a preset, parameter, definition or node | [Component development](development/component-development.md) |
+| Reproduce the synthetic export baseline | [Performance](development/performance.md) |
 | Overlay component format | `docs/adr/0013-declarative-overlay-components.md`, `docs/adr/0014-remove-native-numeric-overlays.md`, `docs/adr/0015-remove-native-visual-overlays.md`, `docs/overlay-components/` |
 | AI component authoring (MCP server, drafts) | `docs/adr/0016-ai-component-authoring-mcp.md`, `docs/overlay-components/authoring.md` |
 | Preview | `docs/architecture.md#preview`, `docs/design/panels/preview/` |

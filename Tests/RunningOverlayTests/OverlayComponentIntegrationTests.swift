@@ -1184,7 +1184,7 @@ struct OverlayComponentIntegrationTests {
             """
             {
               "spec": "ros.component/0.1",
-              "id": "test.baseline.\(crossAlign)",
+              "id": "test.baseline.\(crossAlign.lowercased())",
               "version": "1.0.0",
               "name": "Baseline",
               "license": "MIT",
@@ -1230,7 +1230,8 @@ struct OverlayComponentIntegrationTests {
                 style: style,
                 component: OverlayComponentInstance(reference: reference)
             )
-            let size = CGSize(width: 400, height: 120)
+            // The pixel threshold below assumes the 1× design canvas.
+            let size = OverlayRenderContext.referenceCanvasSize
             let renderer = try #require(SkiaEasyRunRenderer(size: size))
             let (pixels, rowBytes) = try #require(renderer.render(
                 layout: OverlayLayout(elements: [element]),

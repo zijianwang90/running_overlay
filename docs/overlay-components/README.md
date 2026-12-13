@@ -19,6 +19,20 @@ This directory defines how an overlay can be described as data instead of
 Swift code, so the community, the maintainer and AI tooling can all author
 overlays against the same contract.
 
+## Overlay Pool
+
+| Location | Bundled definitions |
+|---|---|
+| Metrics | Numeric, with one preset per metric |
+| Visuals → Route & Progress | Distance Timeline, Elevation Chart, Route Map |
+| Visuals → Training | Interval Countdown, Interval Work Summary, Interval HUD Bar, Interval Timeline, Zone Edge Bar |
+| Visuals → Information | Stats Bar, Weather Widget |
+| Components → Basics | Shape, Text, Symbol |
+
+The [library](../../Sources/RunningOverlay/Components/OverlayComponentLibrary.swift)
+maps these tiles to [bundled resources](../../Sources/RunningOverlay/Resources/Components/).
+The examples below are separate files that you can import.
+
 ## Documents
 
 | Document | Purpose |
@@ -27,6 +41,9 @@ overlays against the same contract.
 | [AI Authoring Skill](skills/overlay-component-authoring/SKILL.md) | Portable protocol-driven authoring workflow and evaluation prompts. |
 | [Spec v0.1](spec-v0.1.md) | Normative format: package, data contract, expressions, nodes, params, persistence, limits, security. |
 | [JSON Schema](schema/ros-component-0.1.schema.json) | Machine-readable validation for editors and future import tooling. |
+| [Metric Card](examples/metric-card.rocomponent.json) | Content-sized card with a selectable metric, title and accent. |
+| [Component runtime](../development/component-runtime.md) | Trace a saved instance through sampling and drawing. |
+| [Component development](../development/component-development.md) | Add a tile, parameter or capability to the app. |
 | [Running Gauge](examples/running-gauge.rocomponent.json) | Circular dial with metric regions. |
 | [Heart Rate Pill](examples/hr-pill.rocomponent.json) | Minimal scalar + series example with params and Inspector controls. |
 | [Lap Splits](examples/lap-splits.rocomponent.json) | List + `repeat` example using lap structure. |
@@ -104,8 +121,8 @@ export.
 - Compute intervals, zones, route projection or weather. Those stay in the
   host and are exposed as data.
 - Use general auto layout (wrapping, grid, proportional flex), SVG, bundled
-  fonts or nested `repeat`. Only one-dimensional stacks with spacers and
-  stretch, and content-sized components, are available.
+  fonts or nested `repeat`. Use stacks, spacers, equal-width columns
+  and content sizing for layout.
 - Design arbitrary Inspector UI.
 
 ## Authoring Loop
@@ -117,7 +134,8 @@ Rendering accepts `--component-activity` (FIT/GPX), `--component-at` (activity
 elapsed seconds), `--component-params` (a JSON object file),
 `--component-weather` (an authored host weather snapshot) and
 `--component-output`. The public fixture supplies metrics, series and laps.
-Run `./scripts/component-gallery.sh` for the four reproducible examples.
+Run `./scripts/component-gallery.sh` for Metric Card, Heart Rate Pill, Lap
+Splits and Weather Card. Running Gauge is a separate authoring example.
 
 ## Governance
 
@@ -136,6 +154,10 @@ Run `./scripts/component-gallery.sh` for the four reproducible examples.
   `textEffect`.
 
 ## Implementation Milestones
+
+The table records migration history. Some original parity suites and native
+controls have since been removed. For current checks see
+[Component regression checks](../testing.md#component-regression-checks).
 
 | Milestone | Content | Exit gate |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Running Overlay Studio Roadmap
 
-Last updated: 2026-11-05
+Last updated: 2026-12-13
 
 ## Native Editor Integration (2026-11-05)
 
@@ -117,31 +117,15 @@ Remaining future improvements:
 
 ## Milestone 5: Overlay Designer
 
-Status: in progress
+The [component library](overlay-components/README.md) now supplies all
+addable overlays. Metrics presets share `studio.numeric`. Visuals and Basics
+use bundled definitions. Imported and duplicated definitions travel with
+projects. The generated Inspector edits instances, and preview and export
+share the Skia drawing path. Running Gauge is an authoring example.
 
-- Add overlay elements.
-- Preview overlay rendering.
-- Drag and scale controls.
-- Initial font controls.
-- Live data binding.
-
-Completed so far:
-
-- Add overlay elements from the Inspector library.
-- Live value formatting from activity data at the playhead.
-- Drag overlay elements in the preview.
-- Inspector font family, font weight, font size, scale, color, and background opacity controls.
-- Text overlay built-in style picker with Minimal, Pill Badge, Metric Card, Big Number, Sport Watch, and Split Label presets.
-- Inspector normalized X/Y position entry, shadow controls, and arrow-key nudging.
-- Playhead playback and ruler seeking.
-- Distance Timeline module rewrite with preset-aware rendering, dense Inspector controls, media-slot groundwork, border/background controls, ticks, marker, glow, fade, and route elevation underlay.
-- Elevation line chart rendering.
-- Running Gauge composite circular dashboard rendering.
-- Project Layer Data FPS setting for throttled overlay value updates.
-- Shared preview/export rendering for text style presets.
-- Shared preview/export rendering for Running Gauge presets.
-- Extended numeric overlay types: vertical oscillation, ground contact time, stride length, vertical ratio, ground contact balance, temperature, grade.
-- Retired the early Lap List, Lap Card, and Lap Live prototypes so the next interval-training UI can be built around the Interval HUD Bar design.
+The [runtime guide](development/component-runtime.md) explains the remaining
+native render models. Use the [synthetic export](development/performance.md)
+to check performance during cleanup.
 
 Pending:
 

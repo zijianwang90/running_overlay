@@ -36,7 +36,7 @@ struct OverlayComponentZoneEdgeBarTests {
         #expect(!result.nodes.isEmpty)
     }
 
-    @Test func defaultInkMarginKeepsTightBoundsUntilGlowIsEnabled() throws {
+    @Test func boundsReserveSpaceForGlowAndVerticalValues() throws {
         let package = try OverlayComponentLoader.load(data: Self.data())
         let start = Date(timeIntervalSince1970: 1_735_689_600)
         let activity = ActivityTimeline(
@@ -62,16 +62,31 @@ struct OverlayComponentZoneEdgeBarTests {
         let compact = resolver.resolve(parameters: [:], data: data)
         let glowing = resolver.resolve(parameters: ["glowEnabled": .boolean(true)], data: data)
 
-        func frameHeight(_ nodes: [OverlayComponentResolvedNode]) -> Double? {
+        func frame(_ nodes: [OverlayComponentResolvedNode]) -> CGRect? {
             for node in nodes {
-                if case .rect(let frame, _, _, _, _) = node { return frame.height }
+                if case .rect(let frame, _, _, _, _) = node { return frame }
             }
             return nil
         }
-        let compactH = try #require(frameHeight(compact.nodes))
-        let glowingH = try #require(frameHeight(glowing.nodes))
+        let compactH = try #require(frame(compact.nodes)).height
+        let glowingH = try #require(frame(glowing.nodes)).height
         #expect(compactH < 80)
         #expect(glowingH > compactH + 20)
+
+        func verticalFrame(_ overrides: [String: OverlayComponentValue]) throws -> CGRect {
+            var parameters = overrides
+            parameters["orientation"] = .string("vertical")
+            let result = resolver.resolve(parameters: parameters, data: data)
+            return try #require(frame(result.nodes))
+        }
+        let withValue = try verticalFrame([:])
+        let withoutValue = try verticalFrame(["markerShowsValue": .boolean(false)])
+        let largeText = try verticalFrame(["fontSize": .number(24)])
+        #expect(withValue.width >= 84)
+        #expect(withoutValue.width < withValue.width)
+        #expect(largeText.width > withValue.width)
+        #expect(withValue.height == withoutValue.height)
+        #expect(largeText.height == withValue.height)
     }
 }
 
@@ -197,6 +212,39 @@ struct OverlayComponentZoneEdgeBarParityTests {
         ]
     }
 
+    @Test(arguments: ["leading", "trailing", "above"])
+    func largeVerticalPaceFitsInsideComponent(side: String) throws {
+        try OverlayPreferenceFixtures.withDefaults {
+            let reference = try OverlayComponentReference(
+                definitionData: OverlayComponentZoneEdgeBarTests.data(), source: .bundled
+            )
+            let canvas = OverlayRenderContext.referenceCanvasSize
+            let context = OverlayRenderContext(canvasSize: canvas, activity: Self.activity(), elapsedTime: 90)
+            let element = OverlayElement(
+                type: .component, position: CGPoint(x: 0.25, y: 0.25), scale: 1,
+                style: Self.style(metric: .pace, orientation: .vertical),
+                component: OverlayComponentInstance(reference: reference, parameters: [
+                    "orientation": .string("vertical"), "markerSide": .string(side),
+                    "metric": .string("pace"), "fontFamily": .string("Menlo"),
+                    "fontSize": .number(48), "length": .number(360),
+                    "thresholdMarkerEnabled": .boolean(false)
+                ])
+            )
+            let frame = try #require(OverlayComponentSkiaRenderer.frame(for: element, renderContext: context))
+            // Compare with transparent pixels so clipping on either side is detectable
+            // independently of the native renderer's fixed marker allowance.
+            let result = try NativeComponentParityHarness.compare(
+                label: "vertical-pace-large-\(side)", native: .empty,
+                component: OverlayLayout(elements: [element]), activity: context.activity,
+                elapsedTime: context.elapsedTime, size: canvas
+            )
+            let ink = try #require(result.changedBounds)
+            #expect(Double(ink.minX) > frame.minX)
+            #expect(Double(ink.maxX) < frame.maxX - 1)
+            #expect(ink.maxX - ink.minX > 300)
+        }
+    }
+
     @Test func zoneEdgeBarMatchesNative() throws {
         try OverlayPreferenceFixtures.withDefaults {
             let reference = try OverlayComponentReference(
@@ -211,6 +259,9 @@ struct OverlayComponentZoneEdgeBarParityTests {
                 ("hr-edge-top", Self.style(placement: .edge, edge: .top), 1, 90),
                 ("pace-free-above", Self.style(metric: .pace), 1, 90),
                 ("vertical-free-trailing", Self.style(orientation: .vertical), 1, 90),
+                ("vertical-pace", Self.style(metric: .pace, orientation: .vertical), 1, 90),
+                ("vertical-small", Self.style(orientation: .vertical), 0.5, 90),
+                ("vertical-no-value", Self.style(orientation: .vertical, markerShowsValue: false), 1, 90),
                 ("vertical-edge-left", Self.style(placement: .edge, edge: .left), 1, 90),
                 ("vertical-edge-right", Self.style(placement: .edge, edge: .right), 1, 90),
                 ("wide", Self.style(activeWidthShare: 0.3, activeHeightScale: 1.6,
@@ -233,7 +284,7 @@ struct OverlayComponentZoneEdgeBarParityTests {
                 )
                 let layout = OverlayRenderModel.zoneEdgeBarLayout(for: native, in: context)
                 let margin = (style.zoneEdgeBar.glowEnabled ? 24.0 : 8.0) * elementScale
-                let component = OverlayElement(
+                var component = OverlayElement(
                     type: .component,
                     position: CGPoint(
                         x: (layout.rect.minX - margin) / canvas.width,
@@ -253,8 +304,17 @@ struct OverlayComponentZoneEdgeBarParityTests {
                 let frame = try #require(
                     OverlayComponentSkiaRenderer.frame(for: component, renderContext: context)
                 )
-                #expect(abs(frame.width - (layout.rect.width + margin * 2)) < 0.5,
-                        "\(label) width")
+                let nativeWidth = layout.rect.width + margin * 2
+                if layout.orientation == .vertical && style.zoneEdgeBar.markerShowsValue {
+                    // The native renderer paints the pill outside its layout rect.
+                    // Align the bars, keeping the component's extra width on the value side.
+                    #expect(frame.width > nativeWidth, "\(label) reserves pill width")
+                    if layout.markerSide == .leading {
+                        component.position.x -= (frame.width - nativeWidth) / canvas.width
+                    }
+                } else {
+                    #expect(abs(frame.width - nativeWidth) < 0.5, "\(label) width")
+                }
                 #expect(abs(frame.height - (layout.rect.height + margin * 2)) < 0.5,
                         "\(label) height")
                 let ratio = label == "scaled" ? 0.005 : 0.0035

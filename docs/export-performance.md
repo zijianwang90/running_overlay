@@ -1,8 +1,9 @@
 # Export Performance Optimization
 
-This project tracks the first export-performance branch for Running Overlay Studio.
-The goal is to make export speed measurable first, then reduce repeated work
-without changing visual output or export timing.
+Use the [synthetic Release baseline](development/performance.md) for current
+component comparisons. The earlier optimization rounds below describe the
+workloads and backends used at the time. Keep the renderer, sample cadence,
+codec and output dimensions fixed when comparing changes.
 
 ## Current Export Path
 
