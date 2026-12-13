@@ -14,6 +14,29 @@ struct InspectorSectionHeaderTests {
     private static let bodyHeight: CGFloat = 100
     private static let width: CGFloat = 320
 
+    @Test
+    func clipHeaderMatchesPreviewHeightIncludingDivider() throws {
+        let clip = TimelineClip(
+            mediaItemID: nil, title: "Example clip.mp4", startTime: 0,
+            duration: 5, alignmentOffset: 0, cameraGroupID: "Camera A"
+        )
+        let detail = ImageRenderer(
+            content: ClipDetailHeader(clip: clip)
+                .environmentObject(ProjectDocument())
+                .frame(width: Self.width)
+        )
+        let preview = ImageRenderer(
+            content: EditorPanelHeader(title: "Preview") { EmptyView() }
+                .frame(width: Self.width)
+        )
+        detail.scale = 1
+        preview.scale = 1
+        let detailHeight = try #require(detail.cgImage?.height)
+        let previewHeight = try #require(preview.cgImage?.height)
+        #expect(detailHeight == previewHeight)
+        #expect(detailHeight == Int(EditorTheme.panelHeaderHeight))
+    }
+
     enum Shell: CaseIterable, Sendable {
         case layout, effects, border, background, statsBar
     }
