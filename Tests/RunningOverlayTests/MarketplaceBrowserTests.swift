@@ -2,9 +2,10 @@ import Foundation
 import Testing
 @testable import RunningOverlay
 
-/// Marketplace M3: the trusted-origin client, catalog cache, browsing logic
-/// and the window's store. A fake transport serves a temporary copy of the
-/// reference catalog, so nothing touches the network.
+/// Marketplace M3 and M4: the trusted-origin client, catalog cache, browsing
+/// logic, template inventories and application, and the window's store. A
+/// fake transport serves a temporary copy of the reference catalog, so
+/// nothing touches the network.
 struct MarketplaceBrowserTests {
     static let origin = MarketplaceOrigin.trusted
     static let cardID = MarketplaceLibraryTests.cardID
@@ -182,7 +183,7 @@ struct MarketplaceBrowserTests {
         #expect(discover.first?.listings.map(\.id) == [Self.templateID, Self.cardID])
     }
 
-    @Test func availabilityExplainsNewerAppsAndTemplates() async throws {
+    @Test func availabilityExplainsNewerApps() async throws {
         let fixture = try fixture()
         let snapshot = try await fixture.remote().fetchCatalog()
         var card = try #require(snapshot.index.listings.first { $0.id == Self.cardID })
@@ -191,7 +192,112 @@ struct MarketplaceBrowserTests {
         #expect(MarketplaceBrowser.availability(of: card, appVersion: nil) == .available)
         card.compatibility.minAppVersion = "2.1.0"
         #expect(MarketplaceBrowser.availability(of: card, appVersion: "1.4.0") == .requiresApp("2.1.0"))
-        #expect(MarketplaceBrowser.availability(of: template, appVersion: "9.0.0") == .templatesNotYetSupported)
+        #expect(MarketplaceBrowser.availability(of: template, appVersion: "9.0.0") == .available)
+    }
+
+    // MARK: - Templates (M4)
+
+    @Test func templateInventoryShowsSourcesAndOnlyMissingDownloads() async throws {
+        let fixture = try fixture()
+        let remote = fixture.remote()
+        let index = try await remote.fetchCatalog().index
+        let template = try #require(index.listings.first { $0.id == Self.templateID })
+        let card = try #require(index.listings.first { $0.id == Self.cardID })
+
+        func status(_ inventory: MarketplaceBrowser.TemplateInventory, _ id: String) -> MarketplaceBrowser.TemplateInventory.Status? {
+            inventory.entries.first { $0.dependency.id == id }?.status
+        }
+        let fresh = MarketplaceBrowser.inventory(of: template, index: index, installed: [])
+        #expect(status(fresh, "studio.numeric") == .bundled)
+        #expect(status(fresh, "community.friend.distance-dot") == .embedded)
+        #expect(status(fresh, Self.cardID) == .download(card.artifact.size))
+        #expect(fresh.entries.first { $0.dependency.id == Self.cardID }?.name == card.name)
+        #expect(fresh.downloads.map(\.dependency.id) == [Self.cardID])
+        #expect(fresh.totalDownloadBytes == card.artifact.size + template.artifact.size)
+        #expect(fresh.isComplete)
+
+        try await MarketplaceStore.performInstall(id: Self.cardID, version: "1.0.0", index: index, library: fixture.library, remote: remote)
+        let withCard = MarketplaceBrowser.inventory(of: template, index: index, installed: try fixture.library.items())
+        #expect(status(withCard, Self.cardID) == .installed)
+        #expect(withCard.downloads.isEmpty)
+        #expect(withCard.totalDownloadBytes == template.artifact.size)
+
+        try await MarketplaceStore.performInstall(id: Self.templateID, version: "1.0.0", index: index, library: fixture.library, remote: remote)
+        #expect(MarketplaceBrowser.inventory(of: template, index: index, installed: try fixture.library.items()).totalDownloadBytes == 0)
+
+        var delisted = index
+        delisted.listings.removeAll { $0.id == Self.cardID }
+        let missing = MarketplaceBrowser.inventory(of: template, index: delisted, installed: [])
+        #expect(status(missing, Self.cardID) == .unavailable)
+        #expect(!missing.isComplete)
+    }
+
+    @MainActor
+    @Test func appliedTemplateIsOneUndoPointAndKeepsWorkingAfterUninstall() async throws {
+        let fixture = try fixture()
+        let store = MarketplaceStore(library: fixture.library, remote: fixture.remote(), cache: fixture.cache)
+        await store.refresh()
+        try await MarketplaceStore.performInstall(
+            id: Self.templateID, version: "1.0.0", index: try #require(store.snapshot?.index), library: fixture.library, remote: store.remote
+        )
+        store.reloadLibrary()
+        let item = try #require(store.installedItem(id: Self.templateID, version: "1.0.0"))
+        let expected = try fixture.library.template(id: Self.templateID, version: "1.0.0")
+
+        let templatesURL = fixture.library.root.deletingLastPathComponent().appendingPathComponent("OverlayTemplates.json")
+        let project = ProjectDocument(overlayTemplateStore: OverlayTemplateStore(fileURL: templatesURL))
+        project.addOverlayElement(.elevationChart)
+        let before = project.overlayLayout
+
+        store.applyTemplate(item, project: project)
+        #expect(store.notice == nil)
+        #expect(project.overlayLayout.elements.count == expected.elements.count)
+        let marketplaceReferences = project.overlayLayout.elements.compactMap { $0.component?.reference }.filter { $0.distribution != nil }
+        #expect(!marketplaceReferences.isEmpty)
+        #expect(Set(marketplaceReferences.map(\.distribution?.listingId)) == [Self.cardID])
+        #expect(project.overlayTemplates.map(\.name) == [expected.name])
+
+        project.undo()
+        #expect(project.overlayLayout == before)
+
+        store.applyTemplate(item, project: project)
+        store.addTemplateToMyTemplates(item, project: project)
+        #expect(project.overlayTemplates.count == 1)
+
+        store.uninstall(item)
+        #expect(try fixture.library.items().isEmpty)
+
+        let reopened = ProjectDocument(overlayTemplateStore: OverlayTemplateStore(fileURL: templatesURL))
+        let saved = try #require(reopened.overlayTemplates.first)
+        reopened.applyOverlayTemplate(saved.id)
+        #expect(reopened.overlayLayout.elements.count == expected.elements.count)
+        let offlineReference = try #require(
+            reopened.overlayLayout.elements.compactMap { $0.component?.reference }.first { $0.distribution != nil }
+        )
+        #expect(offlineReference.distribution?.listingId == Self.cardID)
+        #expect(offlineReference.source == .imported)
+    }
+
+    @MainActor
+    @Test func marketplaceTemplateKeepsLocalNameAndIdentityConflictRules() async throws {
+        let fixture = try fixture()
+        let remote = fixture.remote()
+        try await MarketplaceStore.performInstall(
+            id: Self.templateID, version: "1.0.0", index: try await remote.fetchCatalog().index, library: fixture.library, remote: remote
+        )
+        let template = try fixture.library.template(id: Self.templateID, version: "1.0.0")
+        let templatesURL = fixture.library.root.deletingLastPathComponent().appendingPathComponent("OverlayTemplates.json")
+        let project = ProjectDocument(overlayTemplateStore: OverlayTemplateStore(fileURL: templatesURL))
+        project.addOverlayElement(.elevationChart)
+        project.saveOverlayTemplate(named: template.name)
+        var clash = try #require(project.overlayTemplates.first)
+        clash.id = template.id
+        project.overlayTemplates[0] = clash
+
+        let added = project.addMarketplaceOverlayTemplate(template)
+        #expect(added.name == "\(template.name) Copy")
+        #expect(added.id != template.id)
+        #expect(project.overlayTemplates.count == 2)
     }
 
     // MARK: - Store

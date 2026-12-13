@@ -1,13 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// The in-app Marketplace module (ADR 0020, Marketplace M3): Discover,
-/// Components and My Library over the verified catalog, with local search
-/// and filters, version details and explicit installation.
+/// The in-app Marketplace module (ADR 0020, Marketplaces M3 and M4):
+/// Discover, Components, Templates and My Library over the verified catalog,
+/// with local search and filters, version details, explicit installation
+/// and template application.
 struct MarketplaceView: View {
     enum Section: Hashable {
         case discover
         case components
+        case templates
         case library
     }
 
@@ -24,6 +26,7 @@ struct MarketplaceView: View {
             List(selection: $section) {
                 Label("Discover", systemImage: "sparkles").tag(Section.discover)
                 Label("Components", systemImage: "square.stack.3d.up").tag(Section.components)
+                Label("Templates", systemImage: "rectangle.3.group").tag(Section.templates)
                 Label("My Library", systemImage: "tray.full")
                     .badge(store.updates.count)
                     .tag(Section.library)
@@ -45,7 +48,7 @@ struct MarketplaceView: View {
                 ContentUnavailableView("Select an Item", systemImage: "square.grid.2x2", description: Text("Details, versions and installation appear here."))
             }
         }
-        .searchable(text: $query.text, placement: .toolbar, prompt: "Search components and activities")
+        .searchable(text: $query.text, placement: .toolbar, prompt: "Search components, templates and activities")
         .onAppear { store.open() }
         .onChange(of: section) { selectedID = nil }
         .alert(item: $store.notice) { notice in
@@ -150,14 +153,16 @@ struct MarketplaceView: View {
         case .discover:
             grid(MarketplaceBrowser.filter(store.latestListings, query: query, taxonomy: taxonomy))
         case .components:
-            grid(MarketplaceBrowser.filter(store.latestListings, query: componentQuery, taxonomy: taxonomy))
+            grid(MarketplaceBrowser.filter(store.latestListings, query: query(of: .component), taxonomy: taxonomy))
+        case .templates:
+            grid(MarketplaceBrowser.filter(store.latestListings, query: query(of: .template), taxonomy: taxonomy))
         }
     }
 
-    private var componentQuery: MarketplaceBrowser.Query {
-        var components = query
-        components.type = .component
-        return components
+    private func query(of type: MarketplaceListingManifest.Kind) -> MarketplaceBrowser.Query {
+        var typed = query
+        typed.type = type
+        return typed
     }
 
     @ViewBuilder
@@ -227,7 +232,7 @@ struct MarketplaceView: View {
             return !MarketplaceBrowser.filter([listing], query: query, taxonomy: taxonomy).isEmpty
         }
         if store.installedItems.isEmpty {
-            ContentUnavailableView("Nothing Installed", systemImage: "tray", description: Text("Components you install appear here and can be added to any project."))
+            ContentUnavailableView("Nothing Installed", systemImage: "tray", description: Text("Components and templates you install appear here and can be used in any project."))
         } else {
             let updates = Dictionary(store.updates.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             List(items, id: \.key, selection: $selectedID) { item in
@@ -339,6 +344,8 @@ private struct MarketplaceLibraryRow: View {
             Spacer()
             if item.type == .component {
                 Button("Add to Project") { store.addToProject(item, project: project) }
+            } else {
+                MarketplaceTemplateActions(item: item, prominent: false)
             }
             if item.explicit {
                 Button("Uninstall", role: .destructive) { store.uninstall(item) }
@@ -355,6 +362,7 @@ private struct MarketplaceListingDetail: View {
     @EnvironmentObject private var project: ProjectDocument
     let listingID: String
     @State private var selectedVersion: String?
+    @State private var confirmingInstall: MarketplaceIndex.Listing?
 
     var body: some View {
         let versions = store.snapshot.map { MarketplaceBrowser.versions(of: listingID, in: $0.index) } ?? []
@@ -370,6 +378,7 @@ private struct MarketplaceListingDetail: View {
                         .foregroundStyle(EditorTheme.textSecondary)
                         .textSelection(.enabled)
                     facts(listing)
+                    inventorySection(listing)
                     versionList(versions, selected: listing.version)
                 }
                 .padding(EditorTheme.space4)
@@ -401,6 +410,8 @@ private struct MarketplaceListingDetail: View {
                 if item.type == .component {
                     Button("Add to Project") { store.addToProject(item, project: project) }
                         .buttonStyle(.borderedProminent)
+                } else {
+                    MarketplaceTemplateActions(item: item, prominent: true)
                 }
                 if item.explicit {
                     Button("Uninstall", role: .destructive) { store.uninstall(item) }
@@ -414,6 +425,8 @@ private struct MarketplaceListingDetail: View {
                     if store.installingKey == key {
                         ProgressView().controlSize(.small)
                         Text("Installing…").font(EditorTheme.captionFont)
+                    } else if listing.type == .template {
+                        installAllButton(listing)
                     } else {
                         Button("Install") { store.install(listing) }
                             .buttonStyle(.borderedProminent)
@@ -422,17 +435,97 @@ private struct MarketplaceListingDetail: View {
                 case .requiresApp(let version):
                     Label("Requires Running Overlay Studio \(version) or later", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(EditorTheme.warningYellow)
-                case .templatesNotYetSupported:
-                    Label("Template installation arrives in a later update. Its components can be installed now.", systemImage: "info.circle")
-                        .foregroundStyle(EditorTheme.textSecondary)
                 }
             }
         }
         .font(EditorTheme.bodyFont)
+        .confirmationDialog(
+            confirmingInstall.map { "Install \($0.name)?" } ?? "",
+            isPresented: Binding(get: { confirmingInstall != nil }, set: { if !$0 { confirmingInstall = nil } }),
+            presenting: confirmingInstall
+        ) { listing in
+            Button("Install All") { store.install(listing) }
+        } message: { listing in
+            Text(installSummary(listing))
+        }
         if store.refreshError != nil, store.installedItem(id: listing.id, version: listing.version) == nil {
             Text("Installing needs a connection to the Marketplace.")
                 .font(EditorTheme.captionFont)
                 .foregroundStyle(EditorTheme.textMuted)
+        }
+    }
+
+    @ViewBuilder
+    private func installAllButton(_ listing: MarketplaceIndex.Listing) -> some View {
+        if let inventory = store.inventory(of: listing), inventory.isComplete {
+            Button("Install All…") { confirmingInstall = listing }
+                .buttonStyle(.borderedProminent)
+                .disabled(store.installingKey != nil)
+            Text(Self.bytes(inventory.totalDownloadBytes))
+                .font(EditorTheme.captionFont)
+                .foregroundStyle(EditorTheme.textMuted)
+        } else {
+            Label("A component this template needs is not in the catalog.", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(EditorTheme.warningYellow)
+        }
+    }
+
+    private func installSummary(_ listing: MarketplaceIndex.Listing) -> String {
+        guard let inventory = store.inventory(of: listing) else { return "" }
+        let downloads = inventory.downloads.map { "\($0.name) \($0.dependency.version)" }
+        var lines = ["Downloads the template\(downloads.isEmpty ? "" : " and \(downloads.count) component(s): \(downloads.joined(separator: ", "))") — \(Self.bytes(inventory.totalDownloadBytes)) in total."]
+        let ready = inventory.entries.filter { $0.status != .unavailable && !inventory.downloads.contains($0) }
+        if !ready.isEmpty {
+            lines.append("Already available: \(ready.map { "\($0.name) (\(Self.label($0.status)))" }.joined(separator: ", ")).")
+        }
+        lines.append("Installing does not change your project. Apply the template afterwards.")
+        return lines.joined(separator: "\n\n")
+    }
+
+    static func label(_ status: MarketplaceBrowser.TemplateInventory.Status) -> String {
+        switch status {
+        case .bundled: "bundled with the app"
+        case .embedded: "embedded in the template"
+        case .installed: "installed"
+        case .download(let size): "download, \(bytes(size))"
+        case .unavailable: "not in the catalog"
+        }
+    }
+
+    static func bytes(_ count: Int) -> String {
+        ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .file)
+    }
+
+    @ViewBuilder
+    private func inventorySection(_ listing: MarketplaceIndex.Listing) -> some View {
+        if let inventory = store.inventory(of: listing), !inventory.entries.isEmpty {
+            VStack(alignment: .leading, spacing: EditorTheme.space2) {
+                Text("Components").font(EditorTheme.sectionTitleFont)
+                ForEach(inventory.entries) { entry in
+                    HStack(alignment: .firstTextBaseline, spacing: EditorTheme.space2) {
+                        Image(systemName: Self.symbol(entry.status))
+                            .foregroundStyle(entry.status == .unavailable ? EditorTheme.warningYellow : EditorTheme.textMuted)
+                            .frame(width: 16)
+                        Text("\(entry.name) \(entry.dependency.version)")
+                            .font(EditorTheme.captionFont)
+                            .foregroundStyle(EditorTheme.textSecondary)
+                        Spacer()
+                        Text(Self.label(entry.status))
+                            .font(EditorTheme.captionFont)
+                            .foregroundStyle(EditorTheme.textMuted)
+                    }
+                }
+            }
+        }
+    }
+
+    private static func symbol(_ status: MarketplaceBrowser.TemplateInventory.Status) -> String {
+        switch status {
+        case .bundled: "app.badge.checkmark"
+        case .embedded: "doc.badge.gearshape"
+        case .installed: "checkmark.circle"
+        case .download: "arrow.down.circle"
+        case .unavailable: "exclamationmark.triangle"
         }
     }
 
@@ -449,9 +542,6 @@ private struct MarketplaceListingDetail: View {
             }
             if let template = listing.template {
                 fact("Layout", "\(template.componentInstanceCount) component instance(s)\(template.aspectRatio.map { " · \($0)" } ?? "")")
-            }
-            if let dependencies = listing.dependencies, !dependencies.isEmpty {
-                fact("Uses", dependencies.map { "\($0.id) \($0.version)" }.joined(separator: ", "))
             }
             if let remix = listing.remixOf {
                 fact("Remix of", "\(remix.id) \(remix.version)")
@@ -524,6 +614,8 @@ private struct MarketplaceDelistedDetail: View {
             HStack {
                 if item.type == .component {
                     Button("Add to Project") { store.addToProject(item, project: project) }
+                } else {
+                    MarketplaceTemplateActions(item: item, prominent: false)
                 }
                 if item.explicit {
                     Button("Uninstall", role: .destructive) { store.uninstall(item) }
@@ -533,6 +625,44 @@ private struct MarketplaceDelistedDetail: View {
         }
         .padding(EditorTheme.space4)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Apply and save actions for an installed template. Applying replaces the
+/// overlay layout, so a non-empty layout asks first; either way it is one
+/// undo point.
+private struct MarketplaceTemplateActions: View {
+    @EnvironmentObject private var store: MarketplaceStore
+    @EnvironmentObject private var project: ProjectDocument
+    let item: MarketplaceLibrary.Item
+    let prominent: Bool
+    @State private var confirmingApply = false
+
+    var body: some View {
+        Group {
+            if prominent {
+                applyButton.buttonStyle(.borderedProminent)
+            } else {
+                applyButton
+            }
+            Button("Add to My Templates") { store.addTemplateToMyTemplates(item, project: project) }
+                .help("Save a copy to the Template pool without changing the project")
+        }
+        .confirmationDialog("Replace the current overlay layout?", isPresented: $confirmingApply) {
+            Button("Apply Template") { store.applyTemplate(item, project: project) }
+        } message: {
+            Text("The template replaces every overlay in this project. You can undo this.")
+        }
+    }
+
+    private var applyButton: some View {
+        Button("Apply to Project") {
+            if project.overlayLayout.elements.isEmpty {
+                store.applyTemplate(item, project: project)
+            } else {
+                confirmingApply = true
+            }
+        }
     }
 }
 

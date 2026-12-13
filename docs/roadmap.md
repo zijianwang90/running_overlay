@@ -19,10 +19,10 @@ independent of the app and component engine milestone numbers.
 | M6 | Additional activity data, units and compatibility checks across sports |
 
 [ADR 0020](adr/0020-marketplace-distribution.md) (accepted) preserves local
-rendering. M1–M3 are implemented: the in-app Marketplace window browses and
-installs components from the trusted catalog, alongside explicit file
-imports; draft reload is isolated from same-id installed components.
-Template installation is next (M4).
+rendering. M1–M4 are implemented: the in-app Marketplace window browses and
+installs components and templates from the trusted catalog and applies
+templates offline, alongside explicit file imports; draft reload is isolated
+from same-id installed components. Guided publishing is next (M5).
 
 ## Native Editor Integration (2026-11-05)
 
