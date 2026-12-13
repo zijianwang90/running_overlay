@@ -1,0 +1,387 @@
+{
+  "createdAt": 0,
+  "elements": [
+    {
+      "component": {
+        "assets": {
+          "assets/badge.png": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAWElEQVR42mP4XyX1Hys+UoEdk6iegZaGg+QYaGk4pgVUNhzVAhoYjrCARoZDLKCh4bgtoGLSZaCl4ZgW0CDTMdDScIQFNCwuGEbLotGyaLQsGi2LBkFZBAAov4XbOEeaQQAAAABJRU5ErkJggg=="
+        },
+        "definition": {
+          "author": "Example Studio",
+          "bindings": {
+            "elapsed": {
+              "signal": "activity.elapsed"
+            },
+            "hr": {
+              "signal": "activity.heartRate"
+            }
+          },
+          "description": {
+            "en": "Elapsed activity time with an optional heart-rate reading."
+          },
+          "id": "community.example.elapsed-card",
+          "license": "MIT",
+          "name": {
+            "en": "Elapsed Card"
+          },
+          "nodes": [
+            {
+              "fill": "#0B1220CC",
+              "frame": [
+                0,
+                0,
+                260,
+                80
+              ],
+              "radius": 16,
+              "type": "rect"
+            },
+            {
+              "asset": "assets/badge.png",
+              "frame": [
+                16,
+                28,
+                24,
+                24
+              ],
+              "type": "image"
+            },
+            {
+              "color": "#FFFFFF",
+              "font": {
+                "family": "system-rounded",
+                "size": 36,
+                "weight": "bold"
+              },
+              "frame": [
+                52,
+                8,
+                200,
+                44
+              ],
+              "text": "=format(elapsed, \"duration\")",
+              "type": "text",
+              "verticalAlign": "center"
+            },
+            {
+              "color": "=accent",
+              "font": {
+                "family": "system",
+                "size": 13,
+                "weight": "semibold"
+              },
+              "frame": [
+                52,
+                52,
+                200,
+                20
+              ],
+              "if": "=showHeartRate",
+              "text": "=concat(format(hr, \"integer\"), \" BPM\")",
+              "type": "text"
+            }
+          ],
+          "params": [
+            {
+              "default": "#FF7A1A",
+              "id": "accent",
+              "label": {
+                "en": "Accent"
+              },
+              "section": {
+                "en": "Style"
+              },
+              "type": "color"
+            },
+            {
+              "default": true,
+              "id": "showHeartRate",
+              "label": {
+                "en": "Show Heart Rate"
+              },
+              "section": {
+                "en": "Content"
+              },
+              "type": "bool"
+            }
+          ],
+          "size": [
+            260,
+            80
+          ],
+          "spec": "ros.component/0.1",
+          "version": "1.0.0"
+        },
+        "digest": "sha256:890a6440f771d03e2e2bd84fe53a4f69d20f18f10b9edfb7e28724907d4f6e45",
+        "id": "community.example.elapsed-card",
+        "source": "imported",
+        "version": "1.0.0"
+      },
+      "isLocked": false,
+      "isVisible": true,
+      "opacity": 1,
+      "positionX": 0.03,
+      "positionY": 0.05,
+      "scale": 1,
+      "style": {},
+      "type": "component"
+    },
+    {
+      "component": {
+        "assets": {
+          "assets/badge.png": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAWElEQVR42mP4XyX1Hys+UoEdk6iegZaGg+QYaGk4pgVUNhzVAhoYjrCARoZDLKCh4bgtoGLSZaCl4ZgW0CDTMdDScIQFNCwuGEbLotGyaLQsGi2LBkFZBAAov4XbOEeaQQAAAABJRU5ErkJggg=="
+        },
+        "definition": {
+          "author": "Example Studio",
+          "bindings": {
+            "elapsed": {
+              "signal": "activity.elapsed"
+            },
+            "hr": {
+              "signal": "activity.heartRate"
+            }
+          },
+          "description": {
+            "en": "Elapsed activity time with an optional heart-rate reading."
+          },
+          "id": "community.example.elapsed-card",
+          "license": "MIT",
+          "name": {
+            "en": "Elapsed Card"
+          },
+          "nodes": [
+            {
+              "fill": "#0B1220CC",
+              "frame": [
+                0,
+                0,
+                260,
+                80
+              ],
+              "radius": 16,
+              "type": "rect"
+            },
+            {
+              "asset": "assets/badge.png",
+              "frame": [
+                16,
+                28,
+                24,
+                24
+              ],
+              "type": "image"
+            },
+            {
+              "color": "#FFFFFF",
+              "font": {
+                "family": "system-rounded",
+                "size": 36,
+                "weight": "bold"
+              },
+              "frame": [
+                52,
+                8,
+                200,
+                44
+              ],
+              "text": "=format(elapsed, \"duration\")",
+              "type": "text",
+              "verticalAlign": "center"
+            },
+            {
+              "color": "=accent",
+              "font": {
+                "family": "system",
+                "size": 13,
+                "weight": "semibold"
+              },
+              "frame": [
+                52,
+                52,
+                200,
+                20
+              ],
+              "if": "=showHeartRate",
+              "text": "=concat(format(hr, \"integer\"), \" BPM\")",
+              "type": "text"
+            }
+          ],
+          "params": [
+            {
+              "default": "#FF7A1A",
+              "id": "accent",
+              "label": {
+                "en": "Accent"
+              },
+              "section": {
+                "en": "Style"
+              },
+              "type": "color"
+            },
+            {
+              "default": true,
+              "id": "showHeartRate",
+              "label": {
+                "en": "Show Heart Rate"
+              },
+              "section": {
+                "en": "Content"
+              },
+              "type": "bool"
+            }
+          ],
+          "size": [
+            260,
+            80
+          ],
+          "spec": "ros.component/0.1",
+          "version": "1.0.0"
+        },
+        "digest": "sha256:890a6440f771d03e2e2bd84fe53a4f69d20f18f10b9edfb7e28724907d4f6e45",
+        "id": "community.example.elapsed-card",
+        "source": "imported",
+        "version": "1.0.0"
+      },
+      "isLocked": false,
+      "isVisible": true,
+      "opacity": 1,
+      "params": {
+        "accent": "#20A0C8",
+        "showHeartRate": false
+      },
+      "positionX": 0.03,
+      "positionY": 0.82,
+      "scale": 1,
+      "style": {},
+      "type": "component"
+    },
+    {
+      "component": {
+        "digest": "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
+        "id": "studio.numeric",
+        "source": "bundled",
+        "version": "1.0.0"
+      },
+      "isLocked": false,
+      "isVisible": true,
+      "opacity": 1,
+      "params": {
+        "backgroundColor": "#00000080",
+        "backgroundRadius": 0,
+        "iconAlign": "center",
+        "iconColor": "#FFFFFFFF",
+        "iconFollowsZone": false,
+        "iconName": "",
+        "iconPosition": "leading",
+        "iconSize": 22,
+        "iconSpacing": 8,
+        "labelColor": "#40D161FF",
+        "labelFollowsZone": false,
+        "labelFont": "PT Mono",
+        "labelPosition": "top",
+        "labelSize": 12,
+        "labelSpacing": 8,
+        "labelText": "",
+        "labelWeight": "medium",
+        "metricId": "heartRate",
+        "minHeight": 0,
+        "minWidth": 0,
+        "paddingX": 13.333333333333334,
+        "paddingY": 8,
+        "showBackground": false,
+        "showIcon": true,
+        "showLabel": false,
+        "showUnit": true,
+        "unitAlign": "end",
+        "unitColor": "#FFFFFFFF",
+        "unitFollowsZone": false,
+        "unitFont": "PT Mono",
+        "unitPosition": "trailing",
+        "unitSize": 20,
+        "unitSpacing": 8,
+        "unitWeight": "medium",
+        "valueColor": "#FFFFFFFF",
+        "valueFollowsZone": false,
+        "valueFont": "Monaco",
+        "valueSize": 34
+      },
+      "positionX": 0.72,
+      "positionY": 0.05,
+      "scale": 0.75,
+      "style": {},
+      "type": "component"
+    },
+    {
+      "component": {
+        "definition": {
+          "author": "Friend Studio",
+          "bindings": {
+            "distance": {
+              "signal": "activity.distance"
+            }
+          },
+          "id": "community.friend.distance-dot",
+          "license": "CC0-1.0",
+          "name": {
+            "en": "Distance Dot"
+          },
+          "nodes": [
+            {
+              "center": [
+                24,
+                24
+              ],
+              "fill": "#20A0C8",
+              "radius": 10,
+              "type": "circle"
+            },
+            {
+              "color": "#FFFFFF",
+              "font": {
+                "family": "system",
+                "size": 20,
+                "weight": "semibold"
+              },
+              "frame": [
+                44,
+                8,
+                112,
+                32
+              ],
+              "text": "=concat(format(distance, \"distance:km\"), \" km\")",
+              "type": "text",
+              "verticalAlign": "center"
+            }
+          ],
+          "params": [],
+          "size": [
+            160,
+            48
+          ],
+          "spec": "ros.component/0.1",
+          "version": "1.2.0"
+        },
+        "digest": "sha256:8e1bb92bbfc6af29ae6221e1c0f32e9be795215c41ed970f6218ba63cd505c2a",
+        "id": "community.friend.distance-dot",
+        "source": "project",
+        "version": "1.2.0"
+      },
+      "isLocked": false,
+      "isVisible": true,
+      "opacity": 1,
+      "positionX": 0.72,
+      "positionY": 0.85,
+      "scale": 1,
+      "style": {},
+      "type": "component"
+    }
+  ],
+  "id": "7E57A11E-0000-4000-8000-000000000001",
+  "name": "Open Water",
+  "referenceResolution": {
+    "height": 1080,
+    "width": 1920
+  },
+  "schemaVersion": 2,
+  "updatedAt": 0
+}

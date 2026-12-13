@@ -1,0 +1,35 @@
+name: Validate catalog
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: content
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.VALIDATOR_REPOSITORY }}
+          ref: ${{ vars.VALIDATOR_REF }}
+          path: validator
+          persist-credentials: false
+      - name: Build validator
+        run: swift build --package-path validator -c release
+      - name: Fetch published index
+        run: |
+          if [[ -n "${{ vars.MARKETPLACE_ORIGIN }}" ]]; then
+            curl -fsSL "${{ vars.MARKETPLACE_ORIGIN }}/catalog/index.json" -o previous-index.json || rm -f previous-index.json
+          fi
+      - name: Validate
+        run: |
+          app="$(swift build --package-path validator -c release --show-bin-path)/RunningOverlay"
+          args=(--marketplace-build content --marketplace-output "$RUNNER_TEMP/index.json")
+          [[ -s previous-index.json ]] && args+=(--marketplace-previous previous-index.json)
+          "$app" "${args[@]}"

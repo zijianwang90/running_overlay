@@ -1,0 +1,61 @@
+name: Publish catalog
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketplace-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: content
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.VALIDATOR_REPOSITORY }}
+          ref: ${{ vars.VALIDATOR_REF }}
+          path: validator
+          persist-credentials: false
+      - name: Build validator
+        run: swift build --package-path validator -c release
+      - name: Build index against the live catalog
+        run: |
+          app="$(swift build --package-path validator -c release --show-bin-path)/RunningOverlay"
+          args=(--marketplace-build content --marketplace-output site/catalog/index.json)
+          if curl -fsSL "${{ vars.MARKETPLACE_ORIGIN }}/catalog/index.json" -o previous-index.json; then
+            args+=(--marketplace-previous previous-index.json)
+          fi
+          "$app" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Stage site
+        run: |
+          cp content/catalog/activities.json site/catalog/
+          [[ -f content/catalog/featured.json ]] && cp content/catalog/featured.json site/catalog/
+          cp -R content/components content/templates site/ 2>/dev/null || true
+          echo "Revision: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          shasum -a 256 site/catalog/index.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: marketplace-production
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

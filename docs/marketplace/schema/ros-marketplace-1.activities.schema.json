@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:running-overlay:marketplace:1:activities",
+  "title": "ros.marketplace/1 activity taxonomy",
+  "description": "catalog/activities.json. Activity IDs are open discovery tags, not host capabilities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "type", "activities"],
+  "properties": {
+    "schema": { "const": "ros.marketplace/1" },
+    "type": { "const": "activities" },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 }
+        }
+      }
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "aliases": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 80 } },
+          "groups": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/slug" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+  }
+}

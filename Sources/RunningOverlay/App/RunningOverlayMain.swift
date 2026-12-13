@@ -10,6 +10,9 @@ enum RunningOverlayMain {
             exit(ComponentAuthoringMCPServer.runStdio())
         }
         do {
+            if let command = try MarketplaceCLICommand.parse() {
+                exit(MarketplaceCommandRunner.run(command))
+            }
             if let command = try ComponentCLICommand.parse() {
                 exit(ComponentCommandRunner.run(command))
             }

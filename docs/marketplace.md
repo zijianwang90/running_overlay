@@ -1,7 +1,8 @@
 # Component and template Marketplace
 
-**Planned · 2026-12-13** · [M1 implementation handoff](#m1-implementation-handoff)
-· [Roadmap](roadmap.md) · [Proposed ADR 0020](adr/0020-marketplace-distribution.md)
+**M1 implemented offline · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
+· [M1 handoff](#m1-implementation-handoff) · [Roadmap](roadmap.md)
+· [Proposed ADR 0020](adr/0020-marketplace-distribution.md)
 
 A creator can share a single instrument or an entire overlay layout. Someone
 else can install the layout with all its dependencies, adapt it to another
@@ -63,6 +64,17 @@ Distinguish a missing stream from a gap at one sample. A tag alone never
 promises a sensor, file parser or unit.
 
 ## M1 implementation handoff
+
+**Status** — Implemented offline: the [protocol](marketplace/protocol.md),
+JSON Schemas, `--marketplace-*` commands, the
+[reference catalog](marketplace/reference-catalog/README.md) with its golden
+index, the content repository guide, PR checklist and workflows. Repository
+owner, serving origin, release permissions and a hosted staging publish are
+still [pending](marketplace/reference-catalog/PUBLISHING.md#pending-external-setup).
+M1 decisions: release hashes cover sorted per-file hashes instead of an
+archive; the validator is the app binary so it reuses the component loader
+and template decoder; data requirements must cover every directly bound
+signal; templates may not embed user assets yet.
 
 **Goal** — From a local directory of reviewed contributions, generate a
 deterministic static catalog containing a component and a template that uses

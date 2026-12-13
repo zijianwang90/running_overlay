@@ -1,0 +1,12 @@
+{
+  "schema": "ros.marketplace/1",
+  "type": "featured",
+  "collections": [
+    {
+      "id": "getting-started",
+      "name": "Getting started",
+      "description": "A reusable card and a complete open-water layout built from it.",
+      "items": ["community.example.open-water", "community.example.elapsed-card"]
+    }
+  ]
+}
