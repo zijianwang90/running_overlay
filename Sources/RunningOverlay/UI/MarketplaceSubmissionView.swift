@@ -244,7 +244,10 @@ struct MarketplaceSubmissionView: View {
         let appVersion = MarketplaceBrowser.hostAppVersion
         var draft: MarketplaceSubmission?
         if kind == .component, let reference = componentCandidates.first(where: { $0.0.id == selection })?.1 {
-            draft = MarketplaceSubmissionBuilder.draft(component: reference, creator: creator, library: store.library, appVersion: appVersion)
+            draft = MarketplaceSubmissionBuilder.draft(
+                component: reference, creator: creator, library: store.library, appVersion: appVersion,
+                registry: MarketplaceRemixRegistry(library: store.library)
+            )
         } else if kind == .template, let template = templateCandidates.first(where: { $0.0.id == selection })?.1 {
             draft = MarketplaceSubmissionBuilder.draft(template: template, creator: creator, appVersion: appVersion)
         }

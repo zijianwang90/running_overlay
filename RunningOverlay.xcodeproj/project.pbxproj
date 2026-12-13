@@ -64,6 +64,7 @@
 		6BC93F253446E3780D8DFAFC /* MarketplaceInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49317C115C658908D44773A2 /* MarketplaceInstaller.swift */; };
 		2FB21F9628B5CAF1E2177E2C /* MarketplaceLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4984116DE6B934CD12B29D /* MarketplaceLibrary.swift */; };
 		C2B4FC2B8695C5A45E8CC58E /* MarketplaceManifestParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3FE5B27FC81AE78757C4DD0 /* MarketplaceManifestParser.swift */; };
+		8C0AC9119C6AEBAE8C45028E /* MarketplaceRemix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B17DD036B7B6EB2D255E2A /* MarketplaceRemix.swift */; };
 		059E773939526A2FE2207E66 /* MarketplaceRemote.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8815D28D4195E36EAAD0300 /* MarketplaceRemote.swift */; };
 		91A5084D45D9BF5AFE1F3DFB /* MarketplaceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D295B2D14AA3BEF57653AB7 /* MarketplaceStore.swift */; };
 		4E8935430119AE9B44170837 /* MarketplaceSubmission.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E006D7B89433B59BA50F9C8 /* MarketplaceSubmission.swift */; };
@@ -134,6 +135,7 @@
 		D4D9EA12459E9948AEB8C3D8 /* IntervalKindColorsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B329E5D3E300ED44D0E15D95 /* IntervalKindColorsView.swift */; };
 		293A9CF426D6F848BDE2BD2C /* IntervalTimelineOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7099F69CD31D3AF815E16DC4 /* IntervalTimelineOverlayView.swift */; };
 		16BE9082B25E4DC867510C8D /* MainEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201DF00A012914ACC6A5ECF7 /* MainEditorView.swift */; };
+		7D6FB5BBDDCB176E72315542 /* MarketplaceRemixViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01457FAE5530BB17A8EF922E /* MarketplaceRemixViews.swift */; };
 		A51E562A5EE675285BEF3ADF /* MarketplaceSubmissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DF51C511D588ED254B8F07E /* MarketplaceSubmissionView.swift */; };
 		FE10E9B914AB8312D10032F9 /* MarketplaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 783E6FA0231FC30E5222B29B /* MarketplaceView.swift */; };
 		7C006B80FEEA0C8C7631C5FD /* MediaBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48DB45C477FB52D74EE4588E /* MediaBrowserView.swift */; };
@@ -275,6 +277,7 @@
 		49317C115C658908D44773A2 /* MarketplaceInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceInstaller.swift"; sourceTree = SOURCE_ROOT; };
 		5A4984116DE6B934CD12B29D /* MarketplaceLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceLibrary.swift"; sourceTree = SOURCE_ROOT; };
 		C3FE5B27FC81AE78757C4DD0 /* MarketplaceManifestParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceManifestParser.swift"; sourceTree = SOURCE_ROOT; };
+		35B17DD036B7B6EB2D255E2A /* MarketplaceRemix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceRemix.swift"; sourceTree = SOURCE_ROOT; };
 		B8815D28D4195E36EAAD0300 /* MarketplaceRemote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceRemote.swift"; sourceTree = SOURCE_ROOT; };
 		4D295B2D14AA3BEF57653AB7 /* MarketplaceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceStore.swift"; sourceTree = SOURCE_ROOT; };
 		0E006D7B89433B59BA50F9C8 /* MarketplaceSubmission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceSubmission.swift"; sourceTree = SOURCE_ROOT; };
@@ -345,6 +348,7 @@
 		B329E5D3E300ED44D0E15D95 /* IntervalKindColorsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/IntervalKindColorsView.swift"; sourceTree = SOURCE_ROOT; };
 		7099F69CD31D3AF815E16DC4 /* IntervalTimelineOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/IntervalTimelineOverlayView.swift"; sourceTree = SOURCE_ROOT; };
 		201DF00A012914ACC6A5ECF7 /* MainEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MainEditorView.swift"; sourceTree = SOURCE_ROOT; };
+		01457FAE5530BB17A8EF922E /* MarketplaceRemixViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MarketplaceRemixViews.swift"; sourceTree = SOURCE_ROOT; };
 		9DF51C511D588ED254B8F07E /* MarketplaceSubmissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MarketplaceSubmissionView.swift"; sourceTree = SOURCE_ROOT; };
 		783E6FA0231FC30E5222B29B /* MarketplaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MarketplaceView.swift"; sourceTree = SOURCE_ROOT; };
 		48DB45C477FB52D74EE4588E /* MediaBrowserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/UI/MediaBrowserView.swift"; sourceTree = SOURCE_ROOT; };
@@ -488,6 +492,7 @@
 			49317C115C658908D44773A2 /* MarketplaceInstaller.swift */,
 			5A4984116DE6B934CD12B29D /* MarketplaceLibrary.swift */,
 			C3FE5B27FC81AE78757C4DD0 /* MarketplaceManifestParser.swift */,
+			35B17DD036B7B6EB2D255E2A /* MarketplaceRemix.swift */,
 			B8815D28D4195E36EAAD0300 /* MarketplaceRemote.swift */,
 			4D295B2D14AA3BEF57653AB7 /* MarketplaceStore.swift */,
 			0E006D7B89433B59BA50F9C8 /* MarketplaceSubmission.swift */,
@@ -558,6 +563,7 @@
 			B329E5D3E300ED44D0E15D95 /* IntervalKindColorsView.swift */,
 			7099F69CD31D3AF815E16DC4 /* IntervalTimelineOverlayView.swift */,
 			201DF00A012914ACC6A5ECF7 /* MainEditorView.swift */,
+			01457FAE5530BB17A8EF922E /* MarketplaceRemixViews.swift */,
 			9DF51C511D588ED254B8F07E /* MarketplaceSubmissionView.swift */,
 			783E6FA0231FC30E5222B29B /* MarketplaceView.swift */,
 			48DB45C477FB52D74EE4588E /* MediaBrowserView.swift */,
@@ -754,6 +760,7 @@
 			6BC93F253446E3780D8DFAFC /* MarketplaceInstaller.swift in Sources */,
 			2FB21F9628B5CAF1E2177E2C /* MarketplaceLibrary.swift in Sources */,
 			C2B4FC2B8695C5A45E8CC58E /* MarketplaceManifestParser.swift in Sources */,
+			8C0AC9119C6AEBAE8C45028E /* MarketplaceRemix.swift in Sources */,
 			059E773939526A2FE2207E66 /* MarketplaceRemote.swift in Sources */,
 			91A5084D45D9BF5AFE1F3DFB /* MarketplaceStore.swift in Sources */,
 			4E8935430119AE9B44170837 /* MarketplaceSubmission.swift in Sources */,
@@ -824,6 +831,7 @@
 			D4D9EA12459E9948AEB8C3D8 /* IntervalKindColorsView.swift in Sources */,
 			293A9CF426D6F848BDE2BD2C /* IntervalTimelineOverlayView.swift in Sources */,
 			16BE9082B25E4DC867510C8D /* MainEditorView.swift in Sources */,
+			7D6FB5BBDDCB176E72315542 /* MarketplaceRemixViews.swift in Sources */,
 			A51E562A5EE675285BEF3ADF /* MarketplaceSubmissionView.swift in Sources */,
 			FE10E9B914AB8312D10032F9 /* MarketplaceView.swift in Sources */,
 			7C006B80FEEA0C8C7631C5FD /* MediaBrowserView.swift in Sources */,

@@ -12,6 +12,12 @@ proves the build is reproducible.
 
 ## Contributing a release
 
+The easiest path is **Prepare Submission…** in the app's Marketplace window.
+It builds the release directory, validates it with the same builder as CI,
+runs a privacy check and writes `SUBMISSION.md` to paste into the pull
+request. Copy the exported directory into this repository and open a pull
+request. To build a release by hand:
+
 1. Pick your creator ID, a lowercase slug such as `example`. Your listing IDs
    are `community.<creator>.<slug>`.
 2. Add `components/<creator>/<slug>/<version>/` or
@@ -38,6 +44,9 @@ proves the build is reproducible.
 
 Released versions are immutable. To change a release, add a new version
 directory beside it.
+
+Maintainers review every release before it is listed and handle reports as
+described in [REVIEWING.md](REVIEWING.md).
 
 ## Privacy
 

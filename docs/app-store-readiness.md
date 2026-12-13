@@ -88,6 +88,26 @@ same source and resource tree.
 - Tracking/ads: none.
 - User content upload: source videos and FIT/GPX files are not uploaded by the app.
 
+## Community Content (Guideline 1.2)
+
+Marketplace components and templates are user-generated content. The
+mitigations, for App Review notes:
+
+- Human review before listing: every release enters the catalog through a
+  reviewed pull request in the content repository
+  ([REVIEWING.md](marketplace/reference-catalog/REVIEWING.md)); the app only
+  shows the published, hash-verified index.
+- Reporting in the app: **Report a Problem…** on every listing, including
+  delisted installed items, opens the public report form.
+- Removal: maintainers delist a release by removing it from the index; the
+  app stops listing and installing it at the next catalog load.
+- Contact: the report form and the content repository's maintainer contact.
+- Content is design data rendered locally; prompts are shown as untrusted
+  plain text and never executed.
+
+Before submission, confirm the published contact and the report response
+time in REVIEWING.md.
+
 ## App Store Connect Metadata Draft
 
 - Category: Photo & Video.

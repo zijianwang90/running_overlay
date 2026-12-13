@@ -89,17 +89,20 @@ enum MarketplaceSubmissionBuilder {
 
     // MARK: - Drafts
 
-    /// Prefills a component submission. A Marketplace component becomes a
-    /// remix: it gets the author's own ID, records `remixOf` and keeps the
-    /// original license and asset credits.
+    /// Prefills a component submission. A Marketplace component, or a draft
+    /// duplicated from one (found in `registry`), becomes a remix: it gets
+    /// the author's own ID, records `remixOf` and keeps the original license
+    /// and asset credits.
     static func draft(
         component reference: OverlayComponentReference,
         creator: MarketplaceCreator,
         library: MarketplaceLibrary?,
-        appVersion: String?
+        appVersion: String?,
+        registry: MarketplaceRemixRegistry? = nil
     ) -> MarketplaceSubmission {
         let definition = reference.definition?.objectValue ?? [:]
-        let license = definition["license"]?.stringValue ?? "MIT"
+        let recorded = reference.distribution == nil ? registry?.origin(forComponentID: reference.id) : nil
+        let license = recorded?.license ?? definition["license"]?.stringValue ?? "MIT"
         var submission = MarketplaceSubmission(
             source: .component(reference),
             creator: creator,
@@ -110,10 +113,12 @@ enum MarketplaceSubmissionBuilder {
             licenseText: "",
             minAppVersion: minimumAppVersion(appVersion)
         )
-        if let distribution = reference.distribution {
-            submission.remixOf = MarketplaceListingReference(id: distribution.listingId, version: distribution.version)
+        let origin = reference.distribution.map { MarketplaceListingReference(id: $0.listingId, version: $0.version) }
+            ?? recorded?.reference
+        if let origin {
+            submission.remixOf = origin
             if let library,
-               let item = try? library.item(id: distribution.listingId, version: distribution.version),
+               let item = try? library.item(id: origin.id, version: origin.version),
                let release = try? library.loadRelease(item) {
                 submission.credits = release.manifest.credits
                 submission.activities = release.manifest.activities

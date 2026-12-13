@@ -1,6 +1,7 @@
+import AppKit
 import Foundation
 
-/// State behind the in-app Marketplace window (M3, M4). Nothing touches the
+/// State behind the in-app Marketplace window (M3–M5). Nothing touches the
 /// network until the window opens: `open()` shows the last verified catalog
 /// from the cache and then refreshes it from the trusted origin. Installs
 /// download into a temporary directory, then the M2 installer re-verifies,
@@ -199,6 +200,56 @@ final class MarketplaceStore: ObservableObject {
         } catch {
             notice = Notice(title: "Could Not Apply Template", message: Self.explain(error))
         }
+    }
+
+    // MARK: - Files, remixes and reports (M5)
+
+    /// A verified release file: from the library when installed, else from
+    /// the origin with its index hash checked.
+    func releaseFile(_ path: String, of listing: MarketplaceIndex.Listing) async throws -> Data {
+        if let item = installedItem(id: listing.id, version: listing.version),
+           let data = try? library.loadRelease(item).files[path] {
+            return data
+        }
+        return try await remote.releaseFile(path, of: listing)
+    }
+
+    /// Copies an installed component into the drafts folder under a free
+    /// name. With `withAI`, also copies a starter prompt for the author's AI
+    /// client and opens AI Component Studio.
+    @discardableResult
+    func duplicate(_ item: MarketplaceLibrary.Item, drafts: ComponentDraftLibrary, withAI: Bool) -> MarketplaceRemix.Result? {
+        let base = "\(listing(id: item.id, version: item.version)?.name ?? item.id) \(withAI ? "Remix" : "Copy")"
+        let existing = Set(drafts.store.drafts().map(\.id))
+        var name = base
+        var counter = 2
+        while existing.contains(ComponentDraftStore.slug(name)) {
+            name = "\(base) \(counter)"
+            counter += 1
+        }
+        do {
+            let result = try MarketplaceRemix.duplicate(item, name: name, library: library, drafts: drafts.store)
+            drafts.refresh()
+            if withAI {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(MarketplaceRemix.aiPrompt(for: result), forType: .string)
+                drafts.showingAIStudio = true
+            }
+            notice = Notice(
+                title: withAI ? "Remix Draft Ready" : "Draft Created",
+                message: withAI
+                    ? "“\(name)” is in Overlay Pool › Components › Drafts. A starter prompt is on the clipboard; paste it into your AI client and describe the change."
+                    : "“\(name)” is in Overlay Pool › Components › Drafts with a new ID. Submitting it later records it as a remix of \(item.id) \(item.version)."
+            )
+            return result
+        } catch {
+            notice = Notice(title: "Could Not Duplicate", message: Self.explain(error))
+            return nil
+        }
+    }
+
+    func report(id: String, version: String) {
+        NSWorkspace.shared.open(MarketplaceRemix.reportURL(id: id, version: version))
     }
 
     // MARK: - Images

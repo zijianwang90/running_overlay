@@ -128,11 +128,17 @@ of the reference catalog: a component remix with a new ID, a template with
 bundled, marketplace and embedded dependencies, validator failures (missing
 credits and signals, a reused release key), opt-in prompts, privacy findings
 for paths, contacts, keys, coordinates and PNG/JPEG metadata, and export.
+`MarketplaceRemixTests` duplicate an installed component into a temporary
+drafts folder (a loadable `.rocomponent` with a new `user.` id and its
+image), refuse to replace an existing draft, carry the recorded origin into
+a valid remix submission, and check the AI starter prompt and that the
+report URL holds only the public listing ID and version.
 
 ```sh
 ./scripts/test.sh MarketplaceCatalogTests
 ./scripts/test.sh MarketplaceBrowserTests
 ./scripts/test.sh MarketplaceSubmissionTests
+./scripts/test.sh MarketplaceRemixTests
 ./scripts/marketplace-catalog.sh check-reference
 ```
 

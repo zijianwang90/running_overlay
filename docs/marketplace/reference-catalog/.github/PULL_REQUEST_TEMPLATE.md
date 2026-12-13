@@ -3,6 +3,7 @@
 - Listing ID and version:
 - Type: component / template
 - New activity IDs proposed (if any):
+- Prepared with the app: paste `SUBMISSION.md` below, or say "by hand".
 
 ## Checklist
 
@@ -20,4 +21,8 @@
 - [ ] Design quality and accuracy
 - [ ] Rights and attribution
 - [ ] Privacy of text, filenames and images
+- [ ] `SUBMISSION.md` privacy findings resolved (app submissions)
+- [ ] Remixes declare `remixOf` and keep the original license and credits
 - [ ] Taxonomy additions are general and correctly grouped
+
+See [REVIEWING.md](../REVIEWING.md).

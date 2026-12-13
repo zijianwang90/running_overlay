@@ -239,6 +239,7 @@ struct RunningOverlayApp: App {
             MarketplaceView()
                 .environmentObject(marketplace)
                 .environmentObject(project)
+                .environmentObject(componentDrafts)
                 .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1180, height: 760)
