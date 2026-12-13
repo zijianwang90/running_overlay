@@ -313,6 +313,33 @@ struct OverlayComponentIntegrationTests {
     // MARK: - Parameter editing
 
     @MainActor
+    @Test func routeMapParameterDragAndHostOpacityUndoIndependently() throws {
+        let project = ProjectDocument()
+        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.route-map" })
+        let id = try #require(project.addComponentFromLibrary(item))
+        let original = try #require(project.selectedOverlay(id))
+
+        project.setComponentParameter(id, parameterID: "zoom", value: .number(1.5), continuous: true)
+        project.setComponentParameter(id, parameterID: "zoom", value: .number(2), continuous: true)
+        project.finishContinuousEdit()
+        let zoomed = try #require(project.selectedOverlay(id))
+        #expect(zoomed.component?.parameters["zoom"] == .number(2))
+        #expect(zoomed.style == original.style)
+
+        project.setOverlayOpacity(id, opacity: 0.5)
+        project.finishContinuousEdit()
+        #expect(project.selectedOverlay(id)?.opacity == 0.5)
+        #expect(project.selectedOverlay(id)?.component == zoomed.component)
+
+        project.undo()
+        #expect(project.selectedOverlay(id) == zoomed)
+        project.undo()
+        #expect(project.selectedOverlay(id) == original)
+        project.redo()
+        #expect(project.selectedOverlay(id) == zoomed)
+    }
+
+    @MainActor
     @Test func numberParametersClampAndQuantizeWithOneUndoPoint() throws {
         let project = ProjectDocument()
         let id = project.addComponentElement(reference: try reference())

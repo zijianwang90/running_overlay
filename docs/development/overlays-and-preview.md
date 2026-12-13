@@ -19,6 +19,13 @@ pre-cleanup archive at `archive/swiftui-renderer-2026-11-04` on origin. See
 See [Component runtime](component-runtime.md) for the data flow and
 [Component development](component-development.md) for the change checklist.
 
+Use `ProjectDocument.setComponentParameter` for generated controls, including
+chart presets, map dimensions, zoom and weather settings. End a continuous
+gesture with `finishContinuousEdit()`. Host controls such as position, scale,
+opacity and effects still use their own document methods. A field on a native
+render model does not need an Inspector setter. Keep component overrides
+separate from shared style so edits undo independently.
+
 - `OverlayValueFormatter` formats overlay values from `ActivityTimeline` at the current playhead.
 - `ActivityTimeline` supports interpolation for distance, heart rate, pace, elevation, cadence, power, and calories.
 - Overlay preview and Inspector value display use the project Layer Data FPS setting, so data values update at the configured cadence rather than every UI refresh.
