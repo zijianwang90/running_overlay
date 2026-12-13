@@ -83,14 +83,31 @@ struct LapRecord: Identifiable, Equatable, Codable {
     var kind: LapKind
 }
 
+struct RecoveryHeartRateSnapshot: Equatable {
+    var peakHeartRate: Int?
+    var drop: Int?
+    var dropPercent: Double?
+}
+
 struct ActivityTimeline: Equatable, Codable {
+    private struct ElevationGainSample: Equatable {
+        var elapsedTime: TimeInterval
+        var elevationMeters: Double
+        var cumulativeGain: Double
+    }
+
     var startDate: Date
     var duration: TimeInterval
     var distanceMeters: Double
-    var records: [ActivityRecord]
+    var records: [ActivityRecord] {
+        didSet {
+            elevationGainSamples = Self.buildElevationGainSamples(from: records)
+        }
+    }
     var laps: [LapRecord]
     var annotatedSegments: [ActivityAnnotatedSegment] = []
     var workoutStructure: WorkoutStructureAnalysis = .normalAuto
+    private var elevationGainSamples: [ElevationGainSample] = []
 
     init(
         startDate: Date,
@@ -108,6 +125,7 @@ struct ActivityTimeline: Equatable, Codable {
         self.laps = laps
         self.annotatedSegments = annotatedSegments
         self.workoutStructure = workoutStructure
+        self.elevationGainSamples = Self.buildElevationGainSamples(from: records)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -129,6 +147,27 @@ struct ActivityTimeline: Equatable, Codable {
         laps = try container.decode([LapRecord].self, forKey: .laps)
         annotatedSegments = try container.decodeIfPresent([ActivityAnnotatedSegment].self, forKey: .annotatedSegments) ?? []
         workoutStructure = try container.decodeIfPresent(WorkoutStructureAnalysis.self, forKey: .workoutStructure) ?? .normalAuto
+        elevationGainSamples = Self.buildElevationGainSamples(from: records)
+    }
+
+    private static func buildElevationGainSamples(from records: [ActivityRecord]) -> [ElevationGainSample] {
+        var samples: [ElevationGainSample] = []
+        samples.reserveCapacity(records.count)
+        var cumulativeGain = 0.0
+        var previousElevation: Double?
+        for record in records {
+            guard let elevation = record.elevationMeters else { continue }
+            if let previousElevation {
+                cumulativeGain += max(elevation - previousElevation, 0)
+            }
+            samples.append(ElevationGainSample(
+                elapsedTime: record.elapsedTime,
+                elevationMeters: elevation,
+                cumulativeGain: cumulativeGain
+            ))
+            previousElevation = elevation
+        }
+        return samples
     }
 
     var hasTemperatureData: Bool {
@@ -220,24 +259,34 @@ struct ActivityTimeline: Equatable, Codable {
     }
 
     func elevationGain(at elapsedTime: TimeInterval) -> Double? {
+        guard !elevationGainSamples.isEmpty else { return nil }
         let t = clampedElapsedTime(elapsedTime)
-        let points = records
-            .filter { $0.elapsedTime <= t && $0.elevationMeters != nil }
-            .map { ($0.elapsedTime, $0.elevationMeters!) }
-        guard var previous = points.first else { return nil }
 
-        var gain = 0.0
-        for point in points.dropFirst() {
-            gain += max(point.1 - previous.1, 0)
-            previous = point
+        // Binary search for the first elevation sample strictly after `t`.
+        var low = 0
+        var high = elevationGainSamples.count
+        while low < high {
+            let mid = low + (high - low) / 2
+            if elevationGainSamples[mid].elapsedTime <= t {
+                low = mid + 1
+            } else {
+                high = mid
+            }
         }
+        guard low > 0 else { return nil }
 
-        if let next = records.first(where: { $0.elapsedTime > t && $0.elevationMeters != nil }),
-           let current = elevation(at: t),
-           t > previous.0 {
-            let nextElevation = next.elevationMeters!
-            let cappedCurrent = min(max(current, min(previous.1, nextElevation)), max(previous.1, nextElevation))
-            gain += max(cappedCurrent - previous.1, 0)
+        let previous = elevationGainSamples[low - 1]
+        var gain = previous.cumulativeGain
+
+        if low < elevationGainSamples.count,
+           t > previous.elapsedTime,
+           let current = elevation(at: t) {
+            let nextElevation = elevationGainSamples[low].elevationMeters
+            let cappedCurrent = min(
+                max(current, min(previous.elevationMeters, nextElevation)),
+                max(previous.elevationMeters, nextElevation)
+            )
+            gain += max(cappedCurrent - previous.elevationMeters, 0)
         }
 
         return gain
@@ -331,26 +380,42 @@ struct ActivityTimeline: Equatable, Codable {
     /// Useful for rest laps: captures the HR peak that occurs just after
     /// stopping a hard interval.
     func recoveryPeakHR(at elapsedTime: TimeInterval) -> Int? {
-        guard let lap = currentLap(at: elapsedTime) else { return nil }
+        guard let lap = currentLap(at: elapsedTime), !records.isEmpty else { return nil }
         let t = clampedElapsedTime(elapsedTime)
-        return records
-            .filter { $0.elapsedTime >= lap.startElapsedTime && $0.elapsedTime <= t }
-            .compactMap(\.heartRate)
-            .max()
+        var index = firstRecordIndex(atOrAfter: lap.startElapsedTime)
+        var peak: Int?
+        while index < records.count {
+            let record = records[index]
+            if record.elapsedTime > t { break }
+            if let hr = record.heartRate {
+                peak = peak.map { max($0, hr) } ?? hr
+            }
+            index += 1
+        }
+        return peak
+    }
+
+    /// Computes peak HR, drop, and drop percentage in a single lap-slice scan.
+    func recoveryHeartRateSnapshot(at elapsedTime: TimeInterval) -> RecoveryHeartRateSnapshot {
+        guard let peak = recoveryPeakHR(at: elapsedTime) else {
+            return RecoveryHeartRateSnapshot(peakHeartRate: nil, drop: nil, dropPercent: nil)
+        }
+        guard let current = heartRate(at: elapsedTime) else {
+            return RecoveryHeartRateSnapshot(peakHeartRate: peak, drop: nil, dropPercent: nil)
+        }
+        let drop = max(peak - current, 0)
+        let dropPercent = peak > 0 ? Double(drop) / Double(peak) * 100 : nil
+        return RecoveryHeartRateSnapshot(peakHeartRate: peak, drop: drop, dropPercent: dropPercent)
     }
 
     /// How many bpm the HR has dropped from the lap peak to now.
     func recoveryDrop(at elapsedTime: TimeInterval) -> Int? {
-        guard let peak = recoveryPeakHR(at: elapsedTime),
-              let current = heartRate(at: elapsedTime) else { return nil }
-        return max(peak - current, 0)
+        recoveryHeartRateSnapshot(at: elapsedTime).drop
     }
 
     /// Percentage of peak HR that has been shed (drop / peak × 100).
     func recoveryDropPercent(at elapsedTime: TimeInterval) -> Double? {
-        guard let peak = recoveryPeakHR(at: elapsedTime), peak > 0,
-              let drop = recoveryDrop(at: elapsedTime) else { return nil }
-        return Double(drop) / Double(peak) * 100
+        recoveryHeartRateSnapshot(at: elapsedTime).dropPercent
     }
 
     /// How far the current HR is above a target (positive = still above target).
