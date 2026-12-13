@@ -72,6 +72,29 @@ struct ProjectDocumentUndoTests {
         #expect(project.overlayLayout.elements[0].id == elementID)
     }
 
+    @Test func overlayMutationsIgnoreMissingAndLockedTargetsWithoutRegisteringUndo() {
+        let project = ProjectDocument()
+        let missingID = UUID()
+
+        project.setOverlayVisibility(missingID, isVisible: false)
+        project.setOverlayScale(missingID, scale: 2)
+        project.setOverlayPosition(missingID, position: CGPoint(x: 0.2, y: 0.3))
+        #expect(!project.canUndo)
+
+        project.addOverlayElement(.elevationChart)
+        let elementID = project.overlayLayout.elements[0].id
+        project.setOverlayLocked(elementID, isLocked: true)
+        let originalPosition = project.overlayLayout.elements[0].position
+
+        project.setOverlayPosition(elementID, position: CGPoint(x: 0.1, y: 0.2))
+        project.finishContinuousEdit()
+        #expect(project.overlayLayout.elements[0].position == originalPosition)
+
+        // Undoing once reverts the lock toggle rather than a no-op position edit.
+        project.undo()
+        #expect(!project.overlayLayout.elements[0].isLocked)
+    }
+
     @Test func deleteSelectedClipIsUndoable() throws {
         let project = ProjectDocument()
         project.activity = ActivityTimeline(

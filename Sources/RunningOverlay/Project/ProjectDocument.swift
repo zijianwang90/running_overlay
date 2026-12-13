@@ -155,28 +155,6 @@ final class ProjectDocument: ObservableObject {
         return "\(kind) · \(analysis.subtype.displayName) · \(source)"
     }
 
-    func assetURL(for assetID: UUID) -> URL? {
-        guard let asset = userAssets.first(where: { $0.id == assetID }) else { return nil }
-        return UserAssetStore.url(for: asset, projectURL: projectURL)
-    }
-
-    func importUserAsset(kind: UserAsset.Kind, allowedContentTypes: [UTType]) {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = allowedContentTypes
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        panel.canChooseFiles = true
-
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let asset = try UserAssetStore.import(url: url, kind: kind, projectURL: projectURL)
-            registerUndoPoint()
-            userAssets.append(asset)
-        } catch {
-            reportError("Failed to import asset: \(error.localizedDescription)")
-        }
-    }
-
     var activitySourceName: String {
         fitSourceName
     }
@@ -237,10 +215,6 @@ final class ProjectDocument: ObservableObject {
     }
 
     // Compatibility entry points for existing tests and local tooling.
-    func importFitFile() {
-        importActivityFile()
-    }
-
     func importFitURL(_ url: URL) {
         importActivityURL(url)
     }
@@ -1594,60 +1568,48 @@ final class ProjectDocument: ObservableObject {
 
     static let largeOverlayNudgePixels: Double = 10
 
-    func setOverlayScale(_ elementID: OverlayElement.ID, scale: Double) {
+    private func mutateOverlay(_ elementID: OverlayElement.ID, _ mutate: (inout OverlayElement) -> Void) {
+        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
+        registerUndoPoint()
+        mutate(&overlayLayout.elements[index])
+    }
+
+    private func mutateOverlayContinuous(_ elementID: OverlayElement.ID, _ mutate: (inout OverlayElement) -> Void) {
+        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
         registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].scale = min(max(scale, 0.25), 4)
+        mutate(&overlayLayout.elements[index])
+    }
+
+    func setOverlayScale(_ elementID: OverlayElement.ID, scale: Double) {
+        mutateOverlayContinuous(elementID) { $0.scale = min(max(scale, 0.25), 4) }
     }
 
     func setOverlayOpacity(_ elementID: OverlayElement.ID, opacity: Double) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].opacity = min(max(opacity, 0), 1)
+        mutateOverlayContinuous(elementID) { $0.opacity = min(max(opacity, 0), 1) }
     }
 
     func mutateDistanceTimelineStyle(_ elementID: OverlayElement.ID, _ mutate: (inout DistanceTimelineStyle) -> Void) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        mutate(&overlayLayout.elements[index].style.distanceTimeline)
+        mutateOverlay(elementID) { mutate(&$0.style.distanceTimeline) }
     }
 
     func mutateElevationChartStyle(_ elementID: OverlayElement.ID, _ mutate: (inout ElevationChartStyle) -> Void) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        mutate(&overlayLayout.elements[index].style.elevationChart)
+        mutateOverlay(elementID) { mutate(&$0.style.elevationChart) }
     }
 
     func mutateWeatherWidgetStyle(_ elementID: OverlayElement.ID, _ mutate: (inout WeatherWidgetStyle) -> Void) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        mutate(&overlayLayout.elements[index].style.weatherWidget)
+        mutateOverlay(elementID) { mutate(&$0.style.weatherWidget) }
     }
 
     func mutateIntervalHUDBarStyle(_ elementID: OverlayElement.ID, _ mutate: (inout IntervalHUDBarStyle) -> Void) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        mutate(&overlayLayout.elements[index].style.intervalHUDBar)
+        mutateOverlay(elementID) { mutate(&$0.style.intervalHUDBar) }
     }
 
     func mutateIntervalTimelineStyle(_ elementID: OverlayElement.ID, _ mutate: (inout IntervalTimelineStyle) -> Void) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        mutate(&overlayLayout.elements[index].style.intervalTimeline)
+        mutateOverlay(elementID) { mutate(&$0.style.intervalTimeline) }
     }
 
     func mutateZoneEdgeBarStyle(_ elementID: OverlayElement.ID, _ mutate: (inout ZoneEdgeBarStyle) -> Void) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        mutate(&overlayLayout.elements[index].style.zoneEdgeBar)
+        mutateOverlay(elementID) { mutate(&$0.style.zoneEdgeBar) }
     }
 
     private func refreshOpenMeteoWeatherWidgetsAfterFitImport() {
@@ -1838,31 +1800,23 @@ final class ProjectDocument: ObservableObject {
     }
 
     func setOverlayForegroundColor(_ elementID: OverlayElement.ID, color: OverlayColor) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
+        mutateOverlay(elementID) { element in
+            element.style.foregroundColor = color
+            element.style.labelColor = color
+            element.style.unitColor = color
         }
-        overlayLayout.elements[index].style.foregroundColor = color
-        overlayLayout.elements[index].style.labelColor = color
-        overlayLayout.elements[index].style.unitColor = color
     }
 
     func setOverlayShadowOpacity(_ elementID: OverlayElement.ID, opacity: Double) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.shadowOpacity = min(max(opacity, 0), 1)
+        mutateOverlayContinuous(elementID) { $0.style.shadowOpacity = min(max(opacity, 0), 1) }
     }
 
     func setOverlayPosition(_ elementID: OverlayElement.ID, position: CGPoint) {
+        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }),
+              !overlayLayout.elements[index].isLocked else {
+            return
+        }
         registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        guard !overlayLayout.elements[index].isLocked else {
-            return
-        }
         overlayLayout.elements[index].position = CGPoint(
             x: min(max(position.x, 0), 1),
             y: min(max(position.y, 0), 1)
@@ -1870,123 +1824,86 @@ final class ProjectDocument: ObservableObject {
     }
 
     func setOverlayVisibility(_ elementID: OverlayElement.ID, isVisible: Bool) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
+        mutateOverlay(elementID) { element in
+            element.isVisible = isVisible
+            statusMessage = isVisible ? "Overlay is now visible." : "Overlay is now hidden."
         }
-        overlayLayout.elements[index].isVisible = isVisible
-        statusMessage = isVisible ? "Overlay is now visible." : "Overlay is now hidden."
     }
 
     func setOverlayLocked(_ elementID: OverlayElement.ID, isLocked: Bool) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
+        mutateOverlay(elementID) { element in
+            element.isLocked = isLocked
+            statusMessage = isLocked ? "Overlay locked." : "Overlay unlocked."
         }
-        overlayLayout.elements[index].isLocked = isLocked
-        statusMessage = isLocked ? "Overlay locked." : "Overlay unlocked."
     }
 
     func setOverlayBackgroundFadeOutEnabled(_ elementID: OverlayElement.ID, enabled: Bool) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        overlayLayout.elements[index].style.backgroundFadeOutEnabled = enabled
+        mutateOverlay(elementID) { $0.style.backgroundFadeOutEnabled = enabled }
     }
 
     func setOverlayBackgroundFadeOutAmount(_ elementID: OverlayElement.ID, amount: Double) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        overlayLayout.elements[index].style.backgroundFadeOutAmount = min(max(amount, 0), 1)
+        mutateOverlayContinuous(elementID) { $0.style.backgroundFadeOutAmount = min(max(amount, 0), 1) }
     }
 
     func setOverlayShadowEnabled(_ elementID: OverlayElement.ID, enabled: Bool) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.shadowEnabled = enabled
+        mutateOverlay(elementID) { $0.style.shadowEnabled = enabled }
     }
 
     func setOverlayShadowColor(_ elementID: OverlayElement.ID, color: OverlayColor) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.shadowColor = color
+        mutateOverlay(elementID) { $0.style.shadowColor = color }
     }
 
     func setOverlayShadowOffset(_ elementID: OverlayElement.ID, x: Double? = nil, y: Double? = nil) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        if let x {
-            overlayLayout.elements[index].style.shadowOffsetX = max(-32, min(x, 32))
-        }
-        if let y {
-            overlayLayout.elements[index].style.shadowOffsetY = max(-32, min(y, 32))
+        mutateOverlayContinuous(elementID) { element in
+            if let x {
+                element.style.shadowOffsetX = max(-32, min(x, 32))
+            }
+            if let y {
+                element.style.shadowOffsetY = max(-32, min(y, 32))
+            }
         }
     }
 
     func setOverlayShadowThickness(_ elementID: OverlayElement.ID, thickness: Double) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.shadowThickness = min(max(thickness, 1), 4)
+        mutateOverlayContinuous(elementID) { $0.style.shadowThickness = min(max(thickness, 1), 4) }
     }
 
     func setOverlayGlowEnabled(_ elementID: OverlayElement.ID, enabled: Bool) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.glowEnabled = enabled
+        mutateOverlay(elementID) { $0.style.glowEnabled = enabled }
     }
 
     func setOverlayGlowColor(_ elementID: OverlayElement.ID, color: OverlayColor) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.glowColor = color
+        mutateOverlay(elementID) { $0.style.glowColor = color }
     }
 
     func setOverlayGlowIntensity(_ elementID: OverlayElement.ID, intensity: Double) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.glowIntensity = min(max(intensity, 0), 1)
+        mutateOverlayContinuous(elementID) { $0.style.glowIntensity = min(max(intensity, 0), 1) }
     }
 
     func resetOverlayStyle(_ elementID: OverlayElement.ID) {
-        registerUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
+        mutateOverlay(elementID) { element in
+            var style = OverlayStyle.default
+            if element.type == .routeMap {
+                style.routeMapBackgroundStyle = .dark
+                style.backgroundOpacity = 0.74
+                style.foregroundColor = .cyan
+            }
+            if element.type == .zoneEdgeBar {
+                style.zoneEdgeBar = .default
+                style.backgroundEnabled = false
+                style.borderEnabled = false
+                style.shadowEnabled = true
+                style.shadowColor = .black
+                style.shadowOpacity = 0.34
+                style.shadowRadius = 8
+                style.shadowOffsetX = 0
+                style.shadowOffsetY = 2
+                style.shadowThickness = 1
+            }
+            element.style = style
+            element.scale = 1.0
+            statusMessage = "Reset overlay style."
         }
-        let type = overlayLayout.elements[index].type
-        var style = OverlayStyle.default
-        if type == .routeMap {
-            style.routeMapBackgroundStyle = .dark
-            style.backgroundOpacity = 0.74
-            style.foregroundColor = .cyan
-        }
-        if type == .zoneEdgeBar {
-            style.zoneEdgeBar = .default
-            style.backgroundEnabled = false
-            style.borderEnabled = false
-            style.shadowEnabled = true
-            style.shadowColor = .black
-            style.shadowOpacity = 0.34
-            style.shadowRadius = 8
-            style.shadowOffsetX = 0
-            style.shadowOffsetY = 2
-            style.shadowThickness = 1
-        }
-        overlayLayout.elements[index].style = style
-        overlayLayout.elements[index].scale = 1.0
-        statusMessage = "Reset overlay style."
     }
 
     /// The Inspector's Reset Style command. Overlays with a dedicated style
@@ -2019,11 +1936,7 @@ final class ProjectDocument: ObservableObject {
     }
 
     func setOverlayShadowRadius(_ elementID: OverlayElement.ID, radius: Double) {
-        registerContinuousUndoPoint()
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else {
-            return
-        }
-        overlayLayout.elements[index].style.shadowRadius = min(max(radius, 0), 24)
+        mutateOverlayContinuous(elementID) { $0.style.shadowRadius = min(max(radius, 0), 24) }
     }
 
     func deleteOverlay(_ elementID: OverlayElement.ID) {
@@ -2740,14 +2653,6 @@ final class ProjectDocument: ObservableObject {
             completedMessage: "Test clip export completed.",
             failurePrefix: "Test clip export failed"
         )
-    }
-
-    func exportSwiftUITestClip(to destinationURL: URL) {
-        exportTestClip(to: destinationURL)
-    }
-
-    func exportSwiftUITestFrame(to destinationURL: URL) {
-        exportTestFrame(to: destinationURL)
     }
 
     func exportCurrentOverlayConfigurationJSON(to destinationURL: URL) {

@@ -236,25 +236,6 @@ struct InspectorDenseAxisField: View {
     }
 }
 
-struct InspectorDenseSegmented<Value: Hashable & Identifiable, Label: View>: View {
-    var values: [Value]
-    @Binding var selection: Value
-    @ViewBuilder var label: (Value) -> Label
-
-    var body: some View {
-        Picker("", selection: $selection) {
-            ForEach(values) { value in
-                label(value)
-                    .tag(value)
-            }
-        }
-        .labelsHidden()
-        .pickerStyle(.segmented)
-        .frame(height: NumericTokens.segmentedVisibleHeight)
-        .frame(maxWidth: .infinity)
-    }
-}
-
 /// Disclosure header shared by every collapsible Inspector section. The
 /// disclosure chevron leads, points right when collapsed and down when
 /// expanded, and an optional enable checkbox sits before the title.
@@ -608,55 +589,6 @@ private extension NSColor {
     }
 }
 
-struct InspectorAnchorGrid: View {
-    var position: CGPoint
-    var onSelect: (CGPoint) -> Void
-
-    private static let cellSize: CGFloat = 18
-    private static let cellSpacing: CGFloat = 3
-
-    private let anchors: [(label: String, point: CGPoint)] = [
-        ("tl", CGPoint(x: 0.05, y: 0.05)), ("tc", CGPoint(x: 0.5, y: 0.05)), ("tr", CGPoint(x: 0.95, y: 0.05)),
-        ("ml", CGPoint(x: 0.05, y: 0.5)),  ("mc", CGPoint(x: 0.5, y: 0.5)),  ("mr", CGPoint(x: 0.95, y: 0.5)),
-        ("bl", CGPoint(x: 0.05, y: 0.95)), ("bc", CGPoint(x: 0.5, y: 0.95)), ("br", CGPoint(x: 0.95, y: 0.95))
-    ]
-
-    var body: some View {
-        let columns = [
-            GridItem(.fixed(Self.cellSize), spacing: Self.cellSpacing),
-            GridItem(.fixed(Self.cellSize), spacing: Self.cellSpacing),
-            GridItem(.fixed(Self.cellSize), spacing: Self.cellSpacing)
-        ]
-        LazyVGrid(columns: columns, spacing: Self.cellSpacing) {
-            ForEach(anchors, id: \.label) { anchor in
-                Button {
-                    onSelect(anchor.point)
-                } label: {
-                    let isActive = isAnchored(to: anchor.point)
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(isActive ? NumericTokens.accentBlueSoft : NumericTokens.controlBackground)
-                        .overlay(
-                            Circle()
-                                .fill(isActive ? NumericTokens.accentBlue : NumericTokens.textMuted)
-                                .frame(width: 4, height: 4)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 3)
-                                .stroke(isActive ? NumericTokens.accentBlue : NumericTokens.borderSubtle, lineWidth: 1)
-                        )
-                        .frame(width: Self.cellSize, height: Self.cellSize)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .frame(width: (Self.cellSize * 3) + (Self.cellSpacing * 2))
-    }
-
-    private func isAnchored(to point: CGPoint) -> Bool {
-        abs(position.x - point.x) < 0.02 && abs(position.y - point.y) < 0.02
-    }
-}
-
 // MARK: - Tokens
 
 enum NumericTokens {
@@ -682,12 +614,10 @@ enum NumericTokens {
     static let sectionHeaderHeight: CGFloat = 28
     static let sectionHeaderPaddingLeading: CGFloat = 6
     static let rowHeight: CGFloat = 28
-    static let anchorGridRowHeight: CGFloat = 64
     static let rowGap: CGFloat = 0
     static let sectionGap: CGFloat = 0
     static let labelColumnWidth: CGFloat = 104
     static let controlHeight: CGFloat = 22
-    static let segmentedVisibleHeight: CGFloat = 22
     static let iconButtonSize: CGFloat = 24
     static let valueFieldWidth: CGFloat = 46
     static let swatchSize: CGFloat = 18
