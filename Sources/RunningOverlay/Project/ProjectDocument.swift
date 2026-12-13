@@ -671,22 +671,28 @@ final class ProjectDocument: ObservableObject {
 
     /// Adds an instance of a component draft. The definition is embedded like
     /// an import, so the project stays self-contained if the draft is deleted.
+    /// The instance is tagged with the draft name so only it follows later
+    /// edits of that draft.
     @discardableResult
     func addComponentFromDraft(_ draft: ComponentDraft) -> OverlayElement.ID? {
-        guard let reference = draft.reference else { return nil }
+        guard let reference = draft.linkedReference else { return nil }
         let id = addComponentElement(reference: reference)
         statusMessage = "Added \(draft.displayName) draft."
         return id
     }
 
-    /// Replaces the definition of every non-bundled instance with the same
-    /// component id, as one undo point. Parameter values and placement are
-    /// kept; values for parameters the new definition no longer declares are
-    /// ignored by the renderer. Used when a component draft changes on disk.
-    func reloadComponentDefinition(_ reference: OverlayComponentReference, displayName: String) {
+    /// Replaces the definition of every instance added from `draft`, as one
+    /// undo point. Only instances tagged with the draft name and carrying the
+    /// same component id reload; imported, project, bundled, and Marketplace
+    /// instances that merely share the id are never touched (ADR 0020).
+    /// Parameter values and placement are kept; values for parameters the new
+    /// definition no longer declares are ignored by the renderer.
+    func reloadComponentDefinition(from draft: ComponentDraft) {
+        guard let reference = draft.linkedReference else { return }
         let indices = overlayLayout.elements.indices.filter { index in
             guard let current = overlayLayout.elements[index].component?.reference else { return false }
             return current.source != .bundled
+                && current.draft == draft.id
                 && current.id == reference.id
                 && current.digest != reference.digest
         }
@@ -695,7 +701,7 @@ final class ProjectDocument: ObservableObject {
         for index in indices {
             overlayLayout.elements[index].component?.reference = reference
         }
-        statusMessage = "Reloaded \(displayName) from draft."
+        statusMessage = "Reloaded \(draft.displayName) from draft."
     }
 
     /// Updates one component parameter as an undoable edit. Continuous edits

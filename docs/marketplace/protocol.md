@@ -1,7 +1,7 @@
 # `ros.marketplace/1` distribution protocol
 
 **Implemented offline (M1) · 2026-12-13** · [Marketplace plan](../marketplace.md)
-· [Proposed ADR 0020](../adr/0020-marketplace-distribution.md)
+· [ADR 0020](../adr/0020-marketplace-distribution.md)
 
 This contract describes how reviewed components and templates are laid out,
 identified, validated and indexed for distribution. It sits outside both

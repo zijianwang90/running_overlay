@@ -30,7 +30,9 @@ struct OverlayTemplate: Identifiable, Codable, Equatable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.referenceResolution = referenceResolution
-        self.elements = elements
+        // Draft links are editor-session state of one project; a saved
+        // template is reusable and must not follow anyone's drafts.
+        self.elements = elements.map(\.withoutDraftLink)
         self.assets = assets
     }
 
@@ -216,6 +218,12 @@ struct OverlayTemplateElement: Codable, Equatable {
             componentReference: element.component?.reference,
             componentParameters: element.component?.parameters ?? [:]
         )
+    }
+
+    var withoutDraftLink: OverlayTemplateElement {
+        var copy = self
+        copy.componentReference = componentReference?.withoutDraftLink
+        return copy
     }
 
     var overlayElement: OverlayElement {

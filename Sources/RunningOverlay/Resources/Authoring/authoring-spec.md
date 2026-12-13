@@ -853,6 +853,13 @@ Rules:
    missing from the package is a validation error and the element is not added.
    Bundled components carry no `assets` field because the host ships their
    bytes.
+9. A reference MAY carry two optional host fields that never affect
+   rendering: `draft`, the name of the authoring draft an instance follows
+   while the app runs, and `distribution`, an object with `listingId`,
+   `version` and `sha256` recording a Marketplace install. Hosts MUST ignore
+   unknown reference keys and MUST NOT rewrite an instance whose `draft` does
+   not name the changed draft. Saved templates omit `draft`
+   ([ADR 0020](../adr/0020-marketplace-distribution.md)).
 
 ## 11. Validation, Failure And Limits
 

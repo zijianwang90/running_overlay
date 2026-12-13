@@ -34,7 +34,10 @@ Current implementation:
   `schemaVersion` first and refuses files newer than
   `ProjectFileFormat.currentSchemaVersion`. Additive fields must be optional
   so older files still decode; bump the version only for changes an older
-  build cannot read correctly.
+  build cannot read correctly. Never add a case to a persisted raw-value
+  enum such as `OverlayComponentSource`; older builds reject it. Component
+  references carry the optional `draft` link and Marketplace `distribution`
+  record this way (ADR 0020).
 - `ProjectDocument.writeProject(to:)` and `loadProject(from:)` are the
   UI-free entry points used by tests. `saveProject()`, `saveProjectAs()`,
   `openProject()`, `openRecentProject(path:)`, and `newProject()` wrap them

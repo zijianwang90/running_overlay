@@ -149,17 +149,170 @@ struct ComponentAIAuthoringTests {
     }
 
     @Test func reloadLeavesBundledAndOtherComponentsAlone() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
         let project = ProjectDocument()
         let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.numeric#pace" })
         let bundledID = try #require(project.addComponentFromLibrary(item))
         let bundledDigest = project.overlayLayout.elements.first { $0.id == bundledID }?.component?.reference.digest
-        let reference = try OverlayComponentReference(
-            definitionData: Data(try Self.metricCard(version: "3.0.0").utf8),
-            source: .imported
-        )
-        project.reloadComponentDefinition(reference, displayName: "Metric Card")
+        let draft = try store.save(name: "card", data: Data(try Self.metricCard(version: "3.0.0").utf8))
+        project.reloadComponentDefinition(from: draft)
         #expect(project.overlayLayout.elements.first { $0.id == bundledID }?.component?.reference.digest == bundledDigest)
         #expect(project.statusMessage != "Reloaded Metric Card from draft.")
+    }
+
+    /// ADR 0020: a draft that shares an id with an imported or installed
+    /// Marketplace component reloads only the instances added from it.
+    @Test func draftReloadSkipsImportedAndMarketplaceInstancesWithSameID() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
+        let project = ProjectDocument()
+        var installed = try OverlayComponentReference(
+            definitionData: Data(try Self.metricCard().utf8),
+            source: .imported
+        )
+        installed.distribution = OverlayComponentDistribution(
+            listingId: "examples.metric-card",
+            version: "1.0.0",
+            sha256: String(repeating: "a", count: 64)
+        )
+        let installedID = project.addComponentElement(reference: installed)
+        let importedID = project.addComponentElement(
+            reference: try OverlayComponentReference(definitionData: Data(try Self.metricCard().utf8), source: .imported)
+        )
+        let first = try store.save(name: "card", data: Data(try Self.metricCard().utf8))
+        let library = ComponentDraftLibrary(store: store)
+        library.start(project: project, interval: 3600)
+        defer { library.stop() }
+        #expect(library.hasConflictingComponent(first, in: project))
+        #expect(!library.isDraftOnCanvas(first, in: project))
+        let draftID = try #require(project.addComponentFromDraft(first))
+        #expect(library.isDraftOnCanvas(first, in: project))
+
+        let second = try store.save(name: "card", data: Data(try Self.metricCard(version: "1.1.0").utf8))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(5)],
+            ofItemAtPath: second.url.path
+        )
+        library.refresh()
+
+        func reference(_ id: OverlayElement.ID) -> OverlayComponentReference? {
+            project.overlayLayout.elements.first { $0.id == id }?.component?.reference
+        }
+        #expect(reference(draftID)?.version == "1.1.0")
+        #expect(reference(draftID)?.draft == "card")
+        #expect(reference(installedID) == installed)
+        #expect(reference(importedID)?.version == "1.0.0")
+        #expect(reference(importedID)?.draft == nil)
+
+        project.undo()
+        #expect(reference(draftID)?.version == "1.0.0")
+        #expect(reference(installedID) == installed)
+    }
+
+    @Test func autoAddSkipsNewDraftWhoseIDIsAlreadyInProject() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
+        let project = ProjectDocument()
+        project.addComponentElement(
+            reference: try OverlayComponentReference(definitionData: Data(try Self.metricCard().utf8), source: .imported)
+        )
+        let library = ComponentDraftLibrary(store: store, autoAddNewDrafts: true)
+        library.start(project: project, interval: 3600)
+        defer { library.stop() }
+
+        let created = try store.save(name: "remix", data: Data(try Self.metricCard(version: "2.0.0").utf8))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(5)],
+            ofItemAtPath: created.url.path
+        )
+        library.refresh()
+
+        #expect(project.overlayLayout.elements.count == 1)
+        #expect(project.overlayLayout.elements.first?.component?.reference.version == "1.0.0")
+        #expect(library.hasConflictingComponent(created, in: project))
+    }
+
+    @Test func draftLinkAndDistributionPersistAndStayAdditive() throws {
+        var reference = try OverlayComponentReference(
+            definitionData: Data(try Self.metricCard().utf8),
+            source: .imported
+        )
+        let plain = try JSONSerialization.jsonObject(with: JSONEncoder().encode(reference)) as? [String: Any]
+        #expect(plain?["draft"] == nil)
+        #expect(plain?["distribution"] == nil)
+
+        reference.draft = "card"
+        reference.distribution = OverlayComponentDistribution(
+            listingId: "examples.metric-card",
+            version: "1.0.0",
+            sha256: String(repeating: "b", count: 64)
+        )
+        let element = OverlayTemplateElement(
+            type: .component,
+            positionX: 0.5,
+            positionY: 0.5,
+            scale: 1,
+            style: OverlayStyle(),
+            componentReference: reference
+        )
+        let decoded = try JSONDecoder().decode(OverlayTemplateElement.self, from: JSONEncoder().encode(element))
+        #expect(decoded.componentReference == reference)
+
+        var object = try #require(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(reference)) as? [String: Any]
+        )
+        object["futureField"] = ["nested": true]
+        let tolerant = try JSONDecoder().decode(
+            OverlayComponentReference.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+        #expect(tolerant == reference)
+    }
+
+    @Test func savedTemplatesDropDraftLinks() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
+        let draft = try store.save(name: "card", data: Data(try Self.metricCard().utf8))
+        let project = ProjectDocument()
+        try #require(project.addComponentFromDraft(draft))
+        #expect(project.overlayLayout.elements.first?.component?.reference.draft == "card")
+
+        project.saveOverlayTemplate(named: "Draft Layout")
+        let template = try #require(project.overlayTemplates.first { $0.name == "Draft Layout" })
+        #expect(template.elements.first?.componentReference?.draft == nil)
+        #expect(project.overlayLayout.elements.first?.component?.reference.draft == "card")
+    }
+
+    @Test func reopenedProjectReloadsOnlyDraftLinkedInstances() throws {
+        let store = try Self.temporaryStore()
+        defer { Self.removing(store) }
+        let first = try store.save(name: "card", data: Data(try Self.metricCard().utf8))
+        let original = ProjectDocument()
+        try #require(original.addComponentFromDraft(first))
+        original.addComponentElement(
+            reference: try OverlayComponentReference(definitionData: Data(try Self.metricCard().utf8), source: .imported)
+        )
+        let url = store.directory.appendingPathComponent("reopen.roproj")
+        try original.writeProject(to: url)
+
+        let reopened = ProjectDocument()
+        _ = try reopened.loadProject(from: url)
+        let references = reopened.overlayLayout.elements.compactMap { $0.component?.reference }
+        #expect(references.map(\.draft) == ["card", nil])
+
+        let library = ComponentDraftLibrary(store: store)
+        library.start(project: reopened, interval: 3600)
+        defer { library.stop() }
+        let second = try store.save(name: "card", data: Data(try Self.metricCard(version: "1.2.0").utf8))
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(5)],
+            ofItemAtPath: second.url.path
+        )
+        library.refresh()
+
+        let versions = reopened.overlayLayout.elements.compactMap { $0.component?.reference.version }
+        #expect(versions == ["1.2.0", "1.0.0"])
     }
 
     // MARK: - MCP server

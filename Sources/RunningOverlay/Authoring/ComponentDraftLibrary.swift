@@ -97,22 +97,35 @@ final class ComponentDraftLibrary: ObservableObject {
         guard let previous, let project else { return }
         for draft in drafts {
             let key = draft.url.lastPathComponent
-            guard previous[key] != current[key], let reference = draft.reference else { continue }
+            guard previous[key] != current[key], draft.reference != nil else { continue }
             if isDraftOnCanvas(draft, in: project) {
                 if autoReloadPlacedDrafts {
-                    project.reloadComponentDefinition(reference, displayName: draft.displayName)
+                    project.reloadComponentDefinition(from: draft)
                 }
-            } else if previous[key] == nil, autoAddNewDrafts {
+            } else if previous[key] == nil, autoAddNewDrafts, !hasConflictingComponent(draft, in: project) {
                 project.addComponentFromDraft(draft)
             }
         }
     }
 
+    /// True when an instance on the canvas was added from this draft.
     func isDraftOnCanvas(_ draft: ComponentDraft, in project: ProjectDocument) -> Bool {
         guard let reference = draft.reference else { return false }
         return project.overlayLayout.elements.contains { element in
             guard let placed = element.component?.reference else { return false }
-            return placed.source != .bundled && placed.id == reference.id
+            return placed.source != .bundled && placed.draft == draft.id && placed.id == reference.id
+        }
+    }
+
+    /// True when the open project already carries a component with the
+    /// draft's id that is not linked to this draft (imported, installed, or
+    /// another draft). Such a draft never rewrites those instances; the UI
+    /// asks the author to pick a new id for a remix.
+    func hasConflictingComponent(_ draft: ComponentDraft, in project: ProjectDocument) -> Bool {
+        guard let reference = draft.reference else { return false }
+        return project.overlayLayout.elements.contains { element in
+            guard let placed = element.component?.reference else { return false }
+            return placed.source != .bundled && placed.draft != draft.id && placed.id == reference.id
         }
     }
 
