@@ -55,9 +55,7 @@ enum SkiaTextFixtureFactory {
         style.labelFontName = "Menlo"
         style.labelFontSize = 14
         style.labelFontWeight = .regular
-        style.unitFontSize = 20
         style.foregroundColor = .white
-        style.valueColor = .white
         style.labelColor = OverlayColor(red: 0.85, green: 0.90, blue: 1, alpha: 1)
         style.unitColor = OverlayColor(red: 0.75, green: 0.85, blue: 1, alpha: 1)
         style.accentColor = OverlayColor(red: 1, green: 0.35, blue: 0.20, alpha: 1)
@@ -69,10 +67,7 @@ enum SkiaTextFixtureFactory {
         style.backgroundRadius = 10
         style.backgroundFadeOutEnabled = false
         style.backgroundFadeOutAmount = 0
-        style.backgroundBlurRadius = 0
         style.showLabel = true
-        style.showUnit = true
-        style.textAlignment = .leading
         style.dividerEnabled = true
         style.dividerColor = .white
         style.dividerThickness = 2

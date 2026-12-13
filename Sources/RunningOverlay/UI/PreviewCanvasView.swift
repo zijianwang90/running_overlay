@@ -1655,7 +1655,7 @@ struct DistanceTimelineOverlayView: View {
                     cornerRadius: layout.cornerRadius,
                     fadeEnabled: element.style.backgroundFadeOutEnabled,
                     fadeAmount: element.style.backgroundFadeOutAmount,
-                    blurRadius: element.style.backgroundBlurRadius
+                    blurRadius: 0
                 )
                     .frame(width: background.width, height: background.height)
                     .position(x: background.midX, y: background.midY)
@@ -2103,7 +2103,7 @@ struct ElevationChartOverlayView: View {
                     cornerRadius: sharedBackgroundCornerRadius,
                     fadeEnabled: element.style.backgroundFadeOutEnabled,
                     fadeAmount: element.style.backgroundFadeOutAmount,
-                    blurRadius: element.style.backgroundBlurRadius
+                    blurRadius: 0
                 )
                 .frame(width: backgroundLocalRect.width, height: backgroundLocalRect.height)
                 .position(x: backgroundLocalRect.midX, y: backgroundLocalRect.midY)

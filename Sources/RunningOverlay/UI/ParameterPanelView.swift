@@ -685,48 +685,6 @@ extension OverlayElementType {
     }
 }
 
-extension OverlayRouteMapContainerPreset {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
-extension OverlayRouteMapShape {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
-extension OverlayRouteMapEdgeFade {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
-extension OverlayRouteMapColorMode {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
-extension OverlayRouteMapMarkerStyle {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
-extension OverlayRouteMapBackgroundStyle {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
-extension OverlayRouteMapLegendMode {
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-}
-
 private extension Double {
     func quantized(to step: Double) -> Double {
         guard step > 0 else {

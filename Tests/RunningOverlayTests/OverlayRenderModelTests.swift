@@ -1456,6 +1456,59 @@ struct OverlayRenderModelTests {
         #expect(encodedString.contains("overflowHintEnabled"))
     }
 
+    @Test func overlayStyleIgnoresRetiredFieldsAndPreservesLegacyMarkerFallback() throws {
+        let data = Data("""
+        {
+          "routeMapProvider": "mapKit",
+          "routeMapMarkerStyle": "flag",
+          "routeMapLegendVisible": true,
+          "routeMapLegendMode": "gradientBand",
+          "routeMapContainerPreset": "circleGradientEdge",
+          "routeMapBorderVisible": false,
+          "unitOption": "paceImperial",
+          "showUnit": false,
+          "customLabel": "OLD",
+          "unitFontSize": 18,
+          "rotationDegrees": 15,
+          "textAlignment": "center",
+          "valueColor": { "red": 1, "green": 0, "blue": 0, "alpha": 1 },
+          "backgroundBlurRadius": 8,
+          "routeMapWidth": 400,
+          "fontSize": 32
+        }
+        """.utf8)
+
+        let decoded = try JSONDecoder().decode(OverlayStyle.self, from: data)
+        #expect(decoded.routeMapStartMarkerStyle == .flag)
+        #expect(decoded.routeMapEndMarkerStyle == .flag)
+        #expect(decoded.routeMapWidth == 400)
+        #expect(decoded.fontSize == 32)
+
+        let encoded = try JSONEncoder().encode(decoded)
+        let topLevelKeys = Set((try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])).keys)
+        for retiredKey in [
+            "routeMapProvider",
+            "routeMapMarkerStyle",
+            "routeMapLegendVisible",
+            "routeMapLegendMode",
+            "routeMapContainerPreset",
+            "routeMapBorderVisible",
+            "unitOption",
+            "showUnit",
+            "customLabel",
+            "unitFontSize",
+            "rotationDegrees",
+            "textAlignment",
+            "valueColor",
+            "backgroundBlurRadius"
+        ] {
+            #expect(!topLevelKeys.contains(retiredKey))
+        }
+
+        let roundTripped = try JSONDecoder().decode(OverlayStyle.self, from: encoded)
+        #expect(roundTripped == decoded)
+    }
+
     @MainActor
     private func renderFramePNG(
         to url: URL,
