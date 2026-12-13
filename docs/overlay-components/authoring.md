@@ -57,9 +57,10 @@ reads the user's projects or activities and never reaches the network.
 container in sandboxed builds). Invalid documents and ids in the reserved
 `studio.` namespace are rejected. Drafts appear under Overlay Pool ›
 Components › **Drafts**. Adding one embeds its definition in the project. When
-the same draft is saved again while the app runs, placed instances with that
-component id switch to the new definition as one undo point and keep their
-parameter values. Hand-written drafts (`.json` files or `.rocomponent`
+the same draft is saved again while the app runs, instances added from that
+draft switch to the new definition as one undo point and keep their
+parameter values. Imported or installed components that share the id are not
+changed; the draft shows a warning, so give a remix a new id. Hand-written drafts (`.json` files or `.rocomponent`
 folders) in the same folder are listed too; invalid ones show their
 diagnostics. Without MCP, the sheet copies a self-contained prompt and saves
 pasted JSON as a draft. See

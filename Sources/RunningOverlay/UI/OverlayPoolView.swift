@@ -241,6 +241,7 @@ struct OverlayPoolView: View {
     private func draftTile(_ draft: ComponentDraft) -> some View {
         let isValid = draft.reference != nil
         let isOnCanvas = isValid && componentDrafts.isDraftOnCanvas(draft, in: project)
+        let hasConflict = isValid && componentDrafts.hasConflictingComponent(draft, in: project)
         let errorCount: Int
         if case let .invalid(diagnostics) = draft.status {
             errorCount = max(diagnostics.count, 1)
@@ -250,6 +251,8 @@ struct OverlayPoolView: View {
         let hint: String
         if !isValid {
             hint = errorCount == 1 ? "1 error" : "\(errorCount) errors"
+        } else if hasConflict {
+            hint = "id already in project · use a new id to remix"
         } else if isOnCanvas {
             hint = "live on canvas · \(draft.modified.formatted(.relative(presentation: .named)))"
         } else {

@@ -2,7 +2,7 @@
 
 **M1 implemented offline · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
 · [M1 handoff](#m1-implementation-handoff) · [Roadmap](roadmap.md)
-· [Proposed ADR 0020](adr/0020-marketplace-distribution.md)
+· [ADR 0020](adr/0020-marketplace-distribution.md)
 
 A creator can share a single instrument or an entire overlay layout. Someone
 else can install the layout with all its dependencies, adapt it to another
@@ -229,8 +229,9 @@ installation.
 Keep installed components in a cross-project library separate from bundled
 presets, project definitions and AI drafts. Support side-by-side versions,
 explicit updates and uninstall. Reuse validated packages by exact identity.
-Prevent same-ID draft changes from replacing installed instances, including
-after reopening a saved project. See [ADR 0016](adr/0016-ai-component-authoring-mcp.md).
+Same-ID draft changes never replace installed instances, including after
+reopening a saved project: draft reload follows an explicit draft link
+([ADR 0020](adr/0020-marketplace-distribution.md) decision 6).
 
 | Dependency source | Resolution |
 |---|---|

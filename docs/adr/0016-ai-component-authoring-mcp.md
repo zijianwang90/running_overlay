@@ -38,8 +38,9 @@ Options considered:
 4. The app polls the drafts folder once per second and lists drafts under
    Overlay Pool › Components › Drafts. Adding a draft embeds its definition
    like an import, so a project never depends on the folder. When a draft file
-   changes while the app runs, every non-bundled instance with the same
-   component id switches to the new definition as one undo point. Parameter
+   changes while the app runs, every instance added from that draft switches
+   to the new definition as one undo point. Instances carry the draft name in
+   an optional `draft` field; ADR 0020 replaced the original same-id match. Parameter
    values and placement are kept. Changes made while the app was closed are
    not applied to existing instances.
 5. Previews never use the user's projects or activities. They render a
@@ -65,9 +66,10 @@ Options considered:
   can iterate on a rendered image before saving.
 - The MCP tools are a compatibility surface: renaming or removing a tool
   breaks client prompts and configurations.
-- Draft ids reuse the component id, so editing a draft whose id matches an
-  imported component also updates that component's instances. Ids in the
-  reserved `studio.` namespace are refused.
+- Draft reload follows the draft link, so editing a draft whose id matches an
+  imported or installed component leaves those instances alone; the drafts
+  list warns about the shared id. Ids in the reserved `studio.` namespace are
+  refused.
 - Previews show synthetic values, not the user's data. Checking a component
   against a real activity still happens in the app.
 - Reading live project data (for example the playhead's values) from the AI is

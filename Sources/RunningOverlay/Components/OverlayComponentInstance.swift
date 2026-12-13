@@ -69,6 +69,16 @@ enum OverlayComponentSource: String, Codable, Equatable {
     case project
 }
 
+/// Where an installed Marketplace component came from: the listing, the
+/// release version, and the SHA-256 of the release artifact (ADR 0020).
+/// Installed components keep `source: .imported`; this record is metadata
+/// only and never changes how the embedded definition renders.
+struct OverlayComponentDistribution: Codable, Equatable {
+    var listingId: String
+    var version: String
+    var sha256: String
+}
+
 /// The persisted reference to a component definition.
 ///
 /// The spec models this as the `component` object of an element, with parameter
@@ -83,6 +93,14 @@ struct OverlayComponentReference: Codable, Equatable {
     /// Package-relative asset bytes (`assets/name.png`), embedded for imported
     /// and project components. Nil when the component has no assets.
     var assets: [String: Data]?
+    /// Name of the authoring draft this instance follows while the app runs
+    /// (ADR 0016, amended by ADR 0020). Only tagged instances reload when that
+    /// draft changes; imported and Marketplace instances never carry it.
+    var draft: String?
+    /// Marketplace provenance for an installed component (ADR 0020). Additive
+    /// and optional so older builds still decode the project and render the
+    /// embedded definition.
+    var distribution: OverlayComponentDistribution?
 
     init(
         id: String,
@@ -90,7 +108,9 @@ struct OverlayComponentReference: Codable, Equatable {
         digest: String,
         source: OverlayComponentSource,
         definition: OverlayJSONValue? = nil,
-        assets: [String: Data]? = nil
+        assets: [String: Data]? = nil,
+        draft: String? = nil,
+        distribution: OverlayComponentDistribution? = nil
     ) {
         self.id = id
         self.version = version
@@ -98,6 +118,16 @@ struct OverlayComponentReference: Codable, Equatable {
         self.source = source
         self.definition = definition
         self.assets = assets
+        self.draft = draft
+        self.distribution = distribution
+    }
+
+    /// The same definition without an authoring-draft link, for copies that
+    /// must not follow a draft (saved templates).
+    var withoutDraftLink: OverlayComponentReference {
+        var copy = self
+        copy.draft = nil
+        return copy
     }
 
     /// Validates `component.json` bytes and builds a reference. Imported and

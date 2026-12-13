@@ -19,6 +19,14 @@ struct ComponentDraft: Identifiable, Equatable {
         return nil
     }
 
+    /// The reference placed on the canvas from this draft, tagged with the
+    /// draft name so live reload targets only instances added from it.
+    var linkedReference: OverlayComponentReference? {
+        guard var reference else { return nil }
+        reference.draft = id
+        return reference
+    }
+
     var displayName: String {
         if case let .valid(_, name) = status { return name }
         return id

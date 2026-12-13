@@ -98,6 +98,9 @@ Two alternatives were considered and rejected:
    carries an SPDX license identifier and asset provenance. Validation happens
    at import and at project load; a failing component renders an editor
    placeholder and fails export with a diagnostic rather than being skipped.
+   [ADR 0020](0020-marketplace-distribution.md) amends this point: the
+   in-app Marketplace may fetch its catalog and, after user confirmation,
+   install pinned packages. Rendering still never downloads.
 8. **Compilation happens once.** The host validates and compiles a component
    into a typed render graph at load time. Per frame it evaluates only dynamic
    values. `stack` layout is the exception: it measures text at draw time in

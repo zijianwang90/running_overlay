@@ -18,8 +18,9 @@ independent of the app and component engine milestone numbers.
 | M5 | Guided submissions, optional public design prompts and AI remix attribution |
 | M6 | Additional activity data, units and compatibility checks across sports |
 
-The [distribution proposal](adr/0020-marketplace-distribution.md) preserves
-local rendering. Current releases still use explicit file imports.
+[ADR 0020](adr/0020-marketplace-distribution.md) (accepted) preserves local
+rendering. Current releases still use explicit file imports; draft reload is
+already isolated from same-id installed components.
 
 ## Native Editor Integration (2026-11-05)
 
