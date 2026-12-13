@@ -268,49 +268,19 @@ enum RunningGaugeProgressMode: String, CaseIterable, Identifiable, Codable {
 struct RunningGaugeRegionConfig: Identifiable, Equatable, Codable {
     var region: RunningGaugeRegion
     var metric: OverlayGaugeMetric
-    var customLabel: String
-    var showLabel: Bool
-    var showUnit: Bool
-    var showIcon: Bool
-    var valueFontScale: Double
-    var labelFontScale: Double
-    var unitFontScale: Double
-    var valueWeight: OverlayFontWeight
-    var labelWeight: OverlayFontWeight
-    var valueColor: OverlayColor?
-    var labelColor: OverlayColor?
+    var customLabel: String = ""
+    var showLabel: Bool = true
+    var showUnit: Bool = true
+    var showIcon: Bool = false
+    var valueFontScale: Double = 1.0
+    var labelFontScale: Double = 0.32
+    var unitFontScale: Double = 0.42
+    var valueWeight: OverlayFontWeight = .bold
+    var labelWeight: OverlayFontWeight = .medium
+    var valueColor: OverlayColor? = nil
+    var labelColor: OverlayColor? = nil
 
     var id: String { region.rawValue }
-
-    init(
-        region: RunningGaugeRegion,
-        metric: OverlayGaugeMetric,
-        customLabel: String = "",
-        showLabel: Bool = true,
-        showUnit: Bool = true,
-        showIcon: Bool = false,
-        valueFontScale: Double = 1.0,
-        labelFontScale: Double = 0.32,
-        unitFontScale: Double = 0.42,
-        valueWeight: OverlayFontWeight = .bold,
-        labelWeight: OverlayFontWeight = .medium,
-        valueColor: OverlayColor? = nil,
-        labelColor: OverlayColor? = nil
-    ) {
-        self.region = region
-        self.metric = metric
-        self.customLabel = customLabel
-        self.showLabel = showLabel
-        self.showUnit = showUnit
-        self.showIcon = showIcon
-        self.valueFontScale = valueFontScale
-        self.labelFontScale = labelFontScale
-        self.unitFontScale = unitFontScale
-        self.valueWeight = valueWeight
-        self.labelWeight = labelWeight
-        self.valueColor = valueColor
-        self.labelColor = labelColor
-    }
 }
 
 // MARK: - RunningGaugeStyle

@@ -208,454 +208,181 @@ enum OverlayTextAlignment: String, CaseIterable, Identifiable, Codable {
 }
 
 struct OverlayStyle: Equatable, Codable {
-    var routeMapProvider: OverlayRouteMapProvider
-    var routeMapShape: OverlayRouteMapShape
-    var routeMapEdgeFade: OverlayRouteMapEdgeFade
-    var routeMapFadeAmount: Double
-    var routeMapColorMode: OverlayRouteMapColorMode
-    var routeMapGradientStart: OverlayColor
-    var routeMapGradientMiddle: OverlayColor
-    var routeMapGradientEnd: OverlayColor
-    var routeMapMarkerStyle: OverlayRouteMapMarkerStyle
-    var routeMapStartMarkerStyle: OverlayRouteMapMarkerStyle
-    var routeMapEndMarkerStyle: OverlayRouteMapMarkerStyle
-    var routeMapRunnerMarkerStyle: OverlayRouteMapMarkerStyle
-    var routeMapStartMarkerColor: OverlayColor
-    var routeMapEndMarkerColor: OverlayColor
-    var routeMapRunnerDotColor: OverlayColor
-    var routeMapBackgroundStyle: OverlayRouteMapBackgroundStyle
-    var routeMapLegendVisible: Bool
-    var routeMapLegendMode: OverlayRouteMapLegendMode
-    /// Container visual preset (Square / Circle × Hard / Gradient edge).
-    /// Selecting a preset writes the bundled defaults onto the other route
-    /// map fields. See `docs/design/overlays/route-map/route-map-overlay-ui.md` for the table of
-    /// values each preset applies.
-    var routeMapContainerPreset: OverlayRouteMapContainerPreset
-    /// Alpha applied to the map snapshot only (route line, markers, and
-    /// legend stay opaque). 0.0 hides the map background, 1.0 draws it at
+    var routeMapShape: OverlayRouteMapShape = .square
+    var routeMapEdgeFade: OverlayRouteMapEdgeFade = .solid
+    var routeMapFadeAmount: Double = 0.22
+    var routeMapColorMode: OverlayRouteMapColorMode = .solid
+    var routeMapGradientStart: OverlayColor = .green
+    var routeMapGradientMiddle: OverlayColor = .yellow
+    var routeMapGradientEnd: OverlayColor = .red
+    var routeMapStartMarkerStyle: OverlayRouteMapMarkerStyle = .dot
+    var routeMapEndMarkerStyle: OverlayRouteMapMarkerStyle = .dot
+    var routeMapRunnerMarkerStyle: OverlayRouteMapMarkerStyle = .dot
+    var routeMapStartMarkerColor: OverlayColor = .green
+    var routeMapEndMarkerColor: OverlayColor = .routeMapEndCheckerboard
+    var routeMapRunnerDotColor: OverlayColor = .white
+    var routeMapBackgroundStyle: OverlayRouteMapBackgroundStyle = .dark
+    /// Alpha applied to the map snapshot only (route line and markers
+    /// stay opaque). 0.0 hides the map background, 1.0 draws it at
     /// full opacity.
-    var routeMapMapOpacity: Double
+    var routeMapMapOpacity: Double = 0.72
     /// Zoom multiplier for the MapKit snapshot region. `1` uses the original
     /// route-fit region; larger values zoom in and show less surrounding
     /// detail.
-    var routeMapZoom: Double
+    var routeMapZoom: Double = 1
     /// Whether MapKit draws points of interest (shops, stations, and other
     /// labeled places) on the snapshot. Street names are unaffected.
-    var routeMapShowsPointsOfInterest: Bool
-    /// Whether to draw the subtle border stroke around the container when not
-    /// selected. The selection-state border is always shown as a UI affordance.
-    var routeMapBorderVisible: Bool
+    var routeMapShowsPointsOfInterest: Bool = true
     /// Container width in design units (before `element.scale` and project
     /// DPR multipliers are applied). Used by both shapes; for `.circle` the
     /// renderer takes the smaller of width / height as the diameter.
-    var routeMapWidth: Double
+    var routeMapWidth: Double = 320
     /// Container height in design units (before `element.scale` and project
     /// DPR multipliers are applied).
-    var routeMapHeight: Double
+    var routeMapHeight: Double = 240
     /// Corner radius for `.square` containers in design units. `0` = sharp
     /// corners. Circle containers ignore this value.
-    var routeMapCornerRadius: Double
-    var fontName: String
-    var fontSize: Double
-    var fontWeight: OverlayFontWeight
-    var foregroundColor: OverlayColor
-    var valueColor: OverlayColor
-    var labelColor: OverlayColor
-    var unitColor: OverlayColor
-    var backgroundOpacity: Double
-    var shadowOpacity: Double
-    var shadowRadius: Double
+    var routeMapCornerRadius: Double = 12
+    var fontName: String = FontLibraryManager.currentDefaultFamily
+    var fontSize: Double = 28
+    var fontWeight: OverlayFontWeight = .semibold
+    var foregroundColor: OverlayColor = .white
+    var labelColor: OverlayColor = .white
+    var unitColor: OverlayColor = .white
+    var backgroundOpacity: Double = 0.22
+    var shadowOpacity: Double = 0.35
+    var shadowRadius: Double = 4
 
-    var unitOption: OverlayUnitOption
-    var useFITTemperature: Bool
-    var manualTemperatureCelsius: Double?
-    var showLabel: Bool
-    var showUnit: Bool
-    var customLabel: String
-    var labelFontName: String
-    var labelFontSize: Double
-    var labelFontWeight: OverlayFontWeight
-    var unitFontSize: Double
-    var iconSize: Double
-    var rotationDegrees: Double
-    var textAlignment: OverlayTextAlignment
-    var accentColor: OverlayColor
+    var useFITTemperature: Bool = true
+    var manualTemperatureCelsius: Double? = nil
+    var showLabel: Bool = false
+    var labelFontName: String = FontLibraryManager.currentDefaultFamily
+    var labelFontSize: Double = 16
+    var labelFontWeight: OverlayFontWeight = .medium
+    var iconSize: Double = 22
+    var accentColor: OverlayColor = .blue
     /// Divider styling shared by the overlays that draw one; follows the
     /// project-wide divider quad convention.
-    var dividerEnabled: Bool
-    var dividerColor: OverlayColor
-    var dividerThickness: Double
-    var dividerOpacity: Double
-    var backgroundEnabled: Bool
-    var backgroundColor: OverlayColor
-    var backgroundRadius: Double
-    var backgroundPaddingX: Double
-    var backgroundPaddingY: Double
-    var backgroundFadeOutEnabled: Bool
-    var backgroundFadeOutAmount: Double
-    var backgroundBlurRadius: Double
-    var borderEnabled: Bool
-    var borderColor: OverlayColor
-    var borderOpacity: Double
-    var borderWidth: Double
-    var shadowEnabled: Bool
-    var shadowColor: OverlayColor
-    var shadowOffsetX: Double
-    var shadowOffsetY: Double
-    var shadowThickness: Double
-    var glowEnabled: Bool
-    var glowColor: OverlayColor
-    var glowIntensity: Double
+    var dividerEnabled: Bool = true
+    var dividerColor: OverlayColor = .white
+    var dividerThickness: Double = 2
+    var dividerOpacity: Double = 0.85
+    var backgroundEnabled: Bool = true
+    var backgroundColor: OverlayColor = .black
+    var backgroundRadius: Double = 6
+    var backgroundPaddingX: Double = 10
+    var backgroundPaddingY: Double = 6
+    var backgroundFadeOutEnabled: Bool = false
+    var backgroundFadeOutAmount: Double = 0.22
+    var borderEnabled: Bool = false
+    var borderColor: OverlayColor = .white
+    var borderOpacity: Double = 0.22
+    var borderWidth: Double = 1
+    var shadowEnabled: Bool = true
+    var shadowColor: OverlayColor = .black
+    var shadowOffsetX: Double = 0
+    var shadowOffsetY: Double = 2
+    var shadowThickness: Double = 1
+    var glowEnabled: Bool = false
+    var glowColor: OverlayColor = .white
+    var glowIntensity: Double = 0
 
     /// Distance Timeline configuration. Used only by `.distanceTimeline`.
     /// See `docs/overlay-modules/distance-timeline-overlay.md`.
-    var distanceTimeline: DistanceTimelineStyle
+    var distanceTimeline: DistanceTimelineStyle = .default
 
     /// Elevation Chart configuration. Used only by `.elevationChart`.
     /// See `docs/design/overlays/elevation-chart/elevation-chart-overlay-ui.md`.
-    var elevationChart: ElevationChartStyle
+    var elevationChart: ElevationChartStyle = .default
 
     /// Retained for project serialization. Only standalone components render stats bars.
-    var routeMapStatsBar: OverlayRouteMapStatsBarConfig
+    var routeMapStatsBar: OverlayRouteMapStatsBarConfig = .default
 
     /// Weather Widget configuration. Used only by `.weatherWidget`.
-    var weatherWidget: WeatherWidgetStyle
+    var weatherWidget: WeatherWidgetStyle = .simpleCard
 
     /// Interval HUD Bar configuration. Used only by `.intervalHUDBar`.
-    var intervalHUDBar: IntervalHUDBarStyle
+    var intervalHUDBar: IntervalHUDBarStyle = .default
 
     /// Interval Timeline configuration. Used only by `.intervalTimeline`.
-    var intervalTimeline: IntervalTimelineStyle
+    var intervalTimeline: IntervalTimelineStyle = .default
 
     /// Zone Edge Bar configuration. Used only by `.zoneEdgeBar`.
-    var zoneEdgeBar: ZoneEdgeBarStyle
+    var zoneEdgeBar: ZoneEdgeBarStyle = .default
 
-    static let `default` = OverlayStyle(
-        routeMapProvider: .none,
-        routeMapShape: .square,
-        routeMapEdgeFade: .solid,
-        routeMapFadeAmount: 0.22,
-        routeMapColorMode: .solid,
-        routeMapGradientStart: .green,
-        routeMapGradientMiddle: .yellow,
-        routeMapGradientEnd: .red,
-        routeMapMarkerStyle: .dot,
-        routeMapStartMarkerStyle: .dot,
-        routeMapEndMarkerStyle: .dot,
-        routeMapRunnerMarkerStyle: .dot,
-        routeMapStartMarkerColor: .green,
-        routeMapEndMarkerColor: .routeMapEndCheckerboard,
-        routeMapRunnerDotColor: .white,
-        routeMapBackgroundStyle: .dark,
-        routeMapLegendVisible: true,
-        routeMapLegendMode: .startFinishDistance,
-        routeMapContainerPreset: .squareHardEdge,
-        routeMapMapOpacity: 0.72,
-        routeMapZoom: 1,
-        routeMapShowsPointsOfInterest: true,
-        routeMapBorderVisible: true,
-        routeMapWidth: 320,
-        routeMapHeight: 240,
-        routeMapCornerRadius: 12,
-        fontName: FontLibraryManager.currentDefaultFamily,
-        fontSize: 28,
-        fontWeight: .semibold,
-        foregroundColor: .white,
-        valueColor: .white,
-        labelColor: .white,
-        unitColor: .white,
-        backgroundOpacity: 0.22,
-        shadowOpacity: 0.35,
-        shadowRadius: 4,
-        unitOption: .paceMetric,
-        useFITTemperature: true,
-        manualTemperatureCelsius: nil,
-        showLabel: false,
-        showUnit: true,
-        customLabel: "",
-        labelFontName: FontLibraryManager.currentDefaultFamily,
-        labelFontSize: 16,
-        labelFontWeight: .medium,
-        unitFontSize: 20,
-        iconSize: 22,
-        rotationDegrees: 0,
-        textAlignment: .leading,
-        accentColor: .blue,
-        dividerEnabled: true,
-        dividerColor: .white,
-        dividerThickness: 2,
-        dividerOpacity: 0.85,
-        backgroundEnabled: true,
-        backgroundColor: .black,
-        backgroundRadius: 6,
-        backgroundPaddingX: 10,
-        backgroundPaddingY: 6,
-        backgroundFadeOutEnabled: false,
-        backgroundFadeOutAmount: 0.22,
-        backgroundBlurRadius: 0,
-        borderEnabled: false,
-        borderColor: .white,
-        borderOpacity: 0.22,
-        borderWidth: 1,
-        shadowEnabled: true,
-        shadowColor: .black,
-        shadowOffsetX: 0,
-        shadowOffsetY: 2,
-        shadowThickness: 1,
-        glowEnabled: false,
-        glowColor: .white,
-        glowIntensity: 0,
-        distanceTimeline: .default,
-        elevationChart: .default,
-        routeMapStatsBar: .default,
-        weatherWidget: .simpleCard,
-        intervalHUDBar: .default,
-        intervalTimeline: .default,
-        zoneEdgeBar: .default
-    )
+    static let `default` = OverlayStyle()
+}
 
-    init(
-        routeMapProvider: OverlayRouteMapProvider = .none,
-        routeMapShape: OverlayRouteMapShape = .square,
-        routeMapEdgeFade: OverlayRouteMapEdgeFade = .solid,
-        routeMapFadeAmount: Double = 0.22,
-        routeMapColorMode: OverlayRouteMapColorMode = .solid,
-        routeMapGradientStart: OverlayColor = .green,
-        routeMapGradientMiddle: OverlayColor = .yellow,
-        routeMapGradientEnd: OverlayColor = .red,
-        routeMapMarkerStyle: OverlayRouteMapMarkerStyle = .dot,
-        routeMapStartMarkerStyle: OverlayRouteMapMarkerStyle = .dot,
-        routeMapEndMarkerStyle: OverlayRouteMapMarkerStyle = .dot,
-        routeMapRunnerMarkerStyle: OverlayRouteMapMarkerStyle = .dot,
-        routeMapStartMarkerColor: OverlayColor = .green,
-        routeMapEndMarkerColor: OverlayColor = .routeMapEndCheckerboard,
-        routeMapRunnerDotColor: OverlayColor = .white,
-        routeMapBackgroundStyle: OverlayRouteMapBackgroundStyle = .dark,
-        routeMapLegendVisible: Bool = true,
-        routeMapLegendMode: OverlayRouteMapLegendMode = .startFinishDistance,
-        routeMapContainerPreset: OverlayRouteMapContainerPreset = .squareHardEdge,
-        routeMapMapOpacity: Double = 0.72,
-        routeMapZoom: Double = 1,
-        routeMapShowsPointsOfInterest: Bool = true,
-        routeMapBorderVisible: Bool = true,
-        routeMapWidth: Double = 320,
-        routeMapHeight: Double = 240,
-        routeMapCornerRadius: Double = 12,
-        fontName: String,
-        fontSize: Double,
-        fontWeight: OverlayFontWeight,
-        foregroundColor: OverlayColor,
-        valueColor: OverlayColor = .white,
-        labelColor: OverlayColor = .white,
-        unitColor: OverlayColor = .white,
-        backgroundOpacity: Double,
-        shadowOpacity: Double,
-        shadowRadius: Double,
-        unitOption: OverlayUnitOption = .paceMetric,
-        useFITTemperature: Bool = true,
-        manualTemperatureCelsius: Double? = nil,
-        showLabel: Bool = false,
-        showUnit: Bool = true,
-        customLabel: String = "",
-        labelFontName: String = FontLibraryManager.currentDefaultFamily,
-        labelFontSize: Double = 16,
-        labelFontWeight: OverlayFontWeight = .medium,
-        unitFontSize: Double = 20,
-        iconSize: Double = 22,
-        rotationDegrees: Double = 0,
-        textAlignment: OverlayTextAlignment = .leading,
-        accentColor: OverlayColor = .blue,
-        dividerEnabled: Bool = true,
-        dividerColor: OverlayColor = .white,
-        dividerThickness: Double = 2,
-        dividerOpacity: Double = 0.85,
-        backgroundEnabled: Bool = true,
-        backgroundColor: OverlayColor = .black,
-        backgroundRadius: Double = 6,
-        backgroundPaddingX: Double = 10,
-        backgroundPaddingY: Double = 6,
-        backgroundFadeOutEnabled: Bool = false,
-        backgroundFadeOutAmount: Double = 0.22,
-        backgroundBlurRadius: Double = 0,
-        borderEnabled: Bool = false,
-        borderColor: OverlayColor = .white,
-        borderOpacity: Double = 0.22,
-        borderWidth: Double = 1,
-        shadowEnabled: Bool = true,
-        shadowColor: OverlayColor = .black,
-        shadowOffsetX: Double = 0,
-        shadowOffsetY: Double = 2,
-        shadowThickness: Double = 1,
-        glowEnabled: Bool = false,
-        glowColor: OverlayColor = .white,
-        glowIntensity: Double = 0,
-        distanceTimeline: DistanceTimelineStyle = .default,
-        elevationChart: ElevationChartStyle = .default,
-        routeMapStatsBar: OverlayRouteMapStatsBarConfig = .default,
-        weatherWidget: WeatherWidgetStyle = .simpleCard,
-        intervalHUDBar: IntervalHUDBarStyle = .default,
-        intervalTimeline: IntervalTimelineStyle = .default,
-        zoneEdgeBar: ZoneEdgeBarStyle = .default
-    ) {
-        self.routeMapProvider = routeMapProvider
-        self.routeMapShape = routeMapShape
-        self.routeMapEdgeFade = routeMapEdgeFade
-        self.routeMapFadeAmount = routeMapFadeAmount
-        self.routeMapColorMode = routeMapColorMode
-        self.routeMapGradientStart = routeMapGradientStart
-        self.routeMapGradientMiddle = routeMapGradientMiddle
-        self.routeMapGradientEnd = routeMapGradientEnd
-        self.routeMapMarkerStyle = routeMapMarkerStyle
-        self.routeMapStartMarkerStyle = routeMapStartMarkerStyle
-        self.routeMapEndMarkerStyle = routeMapEndMarkerStyle
-        self.routeMapRunnerMarkerStyle = routeMapRunnerMarkerStyle
-        self.routeMapStartMarkerColor = routeMapStartMarkerColor
-        self.routeMapEndMarkerColor = routeMapEndMarkerColor
-        self.routeMapRunnerDotColor = routeMapRunnerDotColor
-        self.routeMapBackgroundStyle = routeMapBackgroundStyle
-        self.routeMapLegendVisible = routeMapLegendVisible
-        self.routeMapLegendMode = routeMapLegendMode
-        self.routeMapContainerPreset = routeMapContainerPreset
-        self.routeMapMapOpacity = min(max(routeMapMapOpacity, 0), 1)
-        self.routeMapZoom = min(max(routeMapZoom, 0.5), 3)
-        self.routeMapShowsPointsOfInterest = routeMapShowsPointsOfInterest
-        self.routeMapBorderVisible = routeMapBorderVisible
-        self.routeMapWidth = min(max(routeMapWidth, 80), 1200)
-        self.routeMapHeight = min(max(routeMapHeight, 80), 1200)
-        self.routeMapCornerRadius = min(max(routeMapCornerRadius, 0), 120)
-        self.fontName = fontName
-        self.fontSize = fontSize
-        self.fontWeight = fontWeight
-        self.foregroundColor = foregroundColor
-        self.valueColor = valueColor
-        self.labelColor = labelColor
-        self.unitColor = unitColor
-        self.backgroundOpacity = backgroundOpacity
-        self.shadowOpacity = shadowOpacity
-        self.shadowRadius = shadowRadius
-        self.unitOption = unitOption
-        self.useFITTemperature = useFITTemperature
-        self.manualTemperatureCelsius = manualTemperatureCelsius
-        self.showLabel = showLabel
-        self.showUnit = showUnit
-        self.customLabel = customLabel
-        self.labelFontName = labelFontName
-        self.labelFontSize = labelFontSize
-        self.labelFontWeight = labelFontWeight
-        self.unitFontSize = unitFontSize
-        self.iconSize = min(max(iconSize, 8), 96)
-        self.rotationDegrees = rotationDegrees
-        self.textAlignment = textAlignment
-        self.accentColor = accentColor
-        self.dividerEnabled = dividerEnabled
-        self.dividerColor = dividerColor
-        self.dividerThickness = min(max(dividerThickness, 0), 16)
-        self.dividerOpacity = min(max(dividerOpacity, 0), 1)
-        self.backgroundEnabled = backgroundEnabled
-        self.backgroundColor = backgroundColor
-        self.backgroundRadius = backgroundRadius
-        self.backgroundPaddingX = backgroundPaddingX
-        self.backgroundPaddingY = backgroundPaddingY
-        self.backgroundFadeOutEnabled = backgroundFadeOutEnabled
-        self.backgroundFadeOutAmount = backgroundFadeOutAmount
-        self.backgroundBlurRadius = backgroundBlurRadius
-        self.borderEnabled = borderEnabled
-        self.borderColor = borderColor
-        self.borderOpacity = borderOpacity
-        self.borderWidth = borderWidth
-        self.shadowEnabled = shadowEnabled
-        self.shadowColor = shadowColor
-        self.shadowOffsetX = shadowOffsetX
-        self.shadowOffsetY = shadowOffsetY
-        self.shadowThickness = shadowThickness
-        self.glowEnabled = glowEnabled
-        self.glowColor = glowColor
-        self.glowIntensity = glowIntensity
-        self.distanceTimeline = distanceTimeline
-        self.elevationChart = elevationChart
-        self.routeMapStatsBar = routeMapStatsBar
-        self.weatherWidget = weatherWidget
-        self.intervalHUDBar = intervalHUDBar
-        self.intervalTimeline = intervalTimeline
-        self.zoneEdgeBar = zoneEdgeBar
+extension OverlayStyle {
+    private enum LegacyCodingKeys: String, CodingKey {
+        case routeMapMarkerStyle
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        routeMapProvider = try container.decodeIfPresent(OverlayRouteMapProvider.self, forKey: .routeMapProvider) ?? Self.default.routeMapProvider
-        routeMapShape = try container.decodeIfPresent(OverlayRouteMapShape.self, forKey: .routeMapShape) ?? Self.default.routeMapShape
-        routeMapEdgeFade = try container.decodeIfPresent(OverlayRouteMapEdgeFade.self, forKey: .routeMapEdgeFade) ?? Self.default.routeMapEdgeFade
-        routeMapFadeAmount = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapFadeAmount) ?? Self.default.routeMapFadeAmount, 0), 0.45)
-        routeMapColorMode = try container.decodeIfPresent(OverlayRouteMapColorMode.self, forKey: .routeMapColorMode) ?? Self.default.routeMapColorMode
-        routeMapGradientStart = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapGradientStart) ?? Self.default.routeMapGradientStart
-        routeMapGradientMiddle = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapGradientMiddle) ?? Self.default.routeMapGradientMiddle
-        routeMapGradientEnd = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapGradientEnd) ?? Self.default.routeMapGradientEnd
-        routeMapMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapMarkerStyle) ?? Self.default.routeMapMarkerStyle
-        routeMapStartMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapStartMarkerStyle) ?? routeMapMarkerStyle
-        routeMapEndMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapEndMarkerStyle) ?? routeMapMarkerStyle
-        routeMapRunnerMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapRunnerMarkerStyle) ?? Self.default.routeMapRunnerMarkerStyle
-        routeMapStartMarkerColor = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapStartMarkerColor) ?? Self.default.routeMapStartMarkerColor
-        routeMapEndMarkerColor = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapEndMarkerColor) ?? Self.default.routeMapEndMarkerColor
-        routeMapBackgroundStyle = try container.decodeIfPresent(OverlayRouteMapBackgroundStyle.self, forKey: .routeMapBackgroundStyle) ?? Self.default.routeMapBackgroundStyle
-        routeMapLegendVisible = try container.decodeIfPresent(Bool.self, forKey: .routeMapLegendVisible) ?? Self.default.routeMapLegendVisible
-        routeMapLegendMode = try container.decodeIfPresent(OverlayRouteMapLegendMode.self, forKey: .routeMapLegendMode) ?? Self.default.routeMapLegendMode
-        routeMapContainerPreset = try container.decodeIfPresent(OverlayRouteMapContainerPreset.self, forKey: .routeMapContainerPreset) ?? Self.default.routeMapContainerPreset
-        routeMapMapOpacity = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapMapOpacity) ?? Self.default.routeMapMapOpacity, 0), 1)
-        routeMapZoom = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapZoom) ?? Self.default.routeMapZoom, 0.5), 3)
-        routeMapShowsPointsOfInterest = try container.decodeIfPresent(Bool.self, forKey: .routeMapShowsPointsOfInterest) ?? Self.default.routeMapShowsPointsOfInterest
-        routeMapBorderVisible = try container.decodeIfPresent(Bool.self, forKey: .routeMapBorderVisible) ?? true
-        routeMapWidth = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapWidth) ?? Self.default.routeMapWidth, 80), 1200)
-        routeMapHeight = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapHeight) ?? Self.default.routeMapHeight, 80), 1200)
-        routeMapCornerRadius = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapCornerRadius) ?? Self.default.routeMapCornerRadius, 0), 120)
-        fontName = try container.decodeIfPresent(String.self, forKey: .fontName) ?? Self.default.fontName
-        fontSize = try container.decodeIfPresent(Double.self, forKey: .fontSize) ?? Self.default.fontSize
-        fontWeight = try container.decodeIfPresent(OverlayFontWeight.self, forKey: .fontWeight) ?? Self.default.fontWeight
-        foregroundColor = try container.decodeIfPresent(OverlayColor.self, forKey: .foregroundColor) ?? Self.default.foregroundColor
+        let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
+        let defaults = Self.default
+        routeMapShape = try container.decodeIfPresent(OverlayRouteMapShape.self, forKey: .routeMapShape) ?? defaults.routeMapShape
+        routeMapEdgeFade = try container.decodeIfPresent(OverlayRouteMapEdgeFade.self, forKey: .routeMapEdgeFade) ?? defaults.routeMapEdgeFade
+        routeMapFadeAmount = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapFadeAmount) ?? defaults.routeMapFadeAmount, 0), 0.45)
+        routeMapColorMode = try container.decodeIfPresent(OverlayRouteMapColorMode.self, forKey: .routeMapColorMode) ?? defaults.routeMapColorMode
+        routeMapGradientStart = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapGradientStart) ?? defaults.routeMapGradientStart
+        routeMapGradientMiddle = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapGradientMiddle) ?? defaults.routeMapGradientMiddle
+        routeMapGradientEnd = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapGradientEnd) ?? defaults.routeMapGradientEnd
+        let legacyMarkerStyle = try legacy.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapMarkerStyle) ?? defaults.routeMapStartMarkerStyle
+        routeMapStartMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapStartMarkerStyle) ?? legacyMarkerStyle
+        routeMapEndMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapEndMarkerStyle) ?? legacyMarkerStyle
+        routeMapRunnerMarkerStyle = try container.decodeIfPresent(OverlayRouteMapMarkerStyle.self, forKey: .routeMapRunnerMarkerStyle) ?? defaults.routeMapRunnerMarkerStyle
+        routeMapStartMarkerColor = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapStartMarkerColor) ?? defaults.routeMapStartMarkerColor
+        routeMapEndMarkerColor = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapEndMarkerColor) ?? defaults.routeMapEndMarkerColor
+        routeMapBackgroundStyle = try container.decodeIfPresent(OverlayRouteMapBackgroundStyle.self, forKey: .routeMapBackgroundStyle) ?? defaults.routeMapBackgroundStyle
+        routeMapMapOpacity = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapMapOpacity) ?? defaults.routeMapMapOpacity, 0), 1)
+        routeMapZoom = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapZoom) ?? defaults.routeMapZoom, 0.5), 3)
+        routeMapShowsPointsOfInterest = try container.decodeIfPresent(Bool.self, forKey: .routeMapShowsPointsOfInterest) ?? defaults.routeMapShowsPointsOfInterest
+        routeMapWidth = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapWidth) ?? defaults.routeMapWidth, 80), 1200)
+        routeMapHeight = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapHeight) ?? defaults.routeMapHeight, 80), 1200)
+        routeMapCornerRadius = min(max(try container.decodeIfPresent(Double.self, forKey: .routeMapCornerRadius) ?? defaults.routeMapCornerRadius, 0), 120)
+        fontName = try container.decodeIfPresent(String.self, forKey: .fontName) ?? defaults.fontName
+        fontSize = try container.decodeIfPresent(Double.self, forKey: .fontSize) ?? defaults.fontSize
+        fontWeight = try container.decodeIfPresent(OverlayFontWeight.self, forKey: .fontWeight) ?? defaults.fontWeight
+        foregroundColor = try container.decodeIfPresent(OverlayColor.self, forKey: .foregroundColor) ?? defaults.foregroundColor
         routeMapRunnerDotColor = try container.decodeIfPresent(OverlayColor.self, forKey: .routeMapRunnerDotColor) ?? foregroundColor
-        valueColor = try container.decodeIfPresent(OverlayColor.self, forKey: .valueColor) ?? foregroundColor
         labelColor = try container.decodeIfPresent(OverlayColor.self, forKey: .labelColor) ?? foregroundColor
         unitColor = try container.decodeIfPresent(OverlayColor.self, forKey: .unitColor) ?? foregroundColor
-        backgroundOpacity = try container.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? Self.default.backgroundOpacity
-        shadowOpacity = try container.decodeIfPresent(Double.self, forKey: .shadowOpacity) ?? Self.default.shadowOpacity
-        shadowRadius = try container.decodeIfPresent(Double.self, forKey: .shadowRadius) ?? Self.default.shadowRadius
-        unitOption = try container.decodeIfPresent(OverlayUnitOption.self, forKey: .unitOption) ?? Self.default.unitOption
-        useFITTemperature = try container.decodeIfPresent(Bool.self, forKey: .useFITTemperature) ?? Self.default.useFITTemperature
+        backgroundOpacity = try container.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? defaults.backgroundOpacity
+        shadowOpacity = try container.decodeIfPresent(Double.self, forKey: .shadowOpacity) ?? defaults.shadowOpacity
+        shadowRadius = try container.decodeIfPresent(Double.self, forKey: .shadowRadius) ?? defaults.shadowRadius
+        useFITTemperature = try container.decodeIfPresent(Bool.self, forKey: .useFITTemperature) ?? defaults.useFITTemperature
         manualTemperatureCelsius = try container.decodeIfPresent(Double.self, forKey: .manualTemperatureCelsius)
-        showLabel = try container.decodeIfPresent(Bool.self, forKey: .showLabel) ?? Self.default.showLabel
-        showUnit = try container.decodeIfPresent(Bool.self, forKey: .showUnit) ?? Self.default.showUnit
-        customLabel = try container.decodeIfPresent(String.self, forKey: .customLabel) ?? Self.default.customLabel
-        labelFontName = try container.decodeIfPresent(String.self, forKey: .labelFontName) ?? Self.default.labelFontName
-        labelFontSize = try container.decodeIfPresent(Double.self, forKey: .labelFontSize) ?? Self.default.labelFontSize
-        labelFontWeight = try container.decodeIfPresent(OverlayFontWeight.self, forKey: .labelFontWeight) ?? Self.default.labelFontWeight
-        unitFontSize = try container.decodeIfPresent(Double.self, forKey: .unitFontSize) ?? Self.default.unitFontSize
-        iconSize = min(max(try container.decodeIfPresent(Double.self, forKey: .iconSize) ?? Self.default.iconSize, 8), 96)
-        rotationDegrees = try container.decodeIfPresent(Double.self, forKey: .rotationDegrees) ?? Self.default.rotationDegrees
-        textAlignment = try container.decodeIfPresent(OverlayTextAlignment.self, forKey: .textAlignment) ?? Self.default.textAlignment
-        accentColor = try container.decodeIfPresent(OverlayColor.self, forKey: .accentColor) ?? Self.default.accentColor
-        dividerEnabled = try container.decodeIfPresent(Bool.self, forKey: .dividerEnabled) ?? Self.default.dividerEnabled
-        dividerColor = try container.decodeIfPresent(OverlayColor.self, forKey: .dividerColor) ?? Self.default.dividerColor
-        dividerThickness = min(max(try container.decodeIfPresent(Double.self, forKey: .dividerThickness) ?? Self.default.dividerThickness, 0), 16)
-        dividerOpacity = min(max(try container.decodeIfPresent(Double.self, forKey: .dividerOpacity) ?? Self.default.dividerOpacity, 0), 1)
-        backgroundEnabled = try container.decodeIfPresent(Bool.self, forKey: .backgroundEnabled) ?? Self.default.backgroundEnabled
-        backgroundColor = try container.decodeIfPresent(OverlayColor.self, forKey: .backgroundColor) ?? Self.default.backgroundColor
-        backgroundRadius = try container.decodeIfPresent(Double.self, forKey: .backgroundRadius) ?? Self.default.backgroundRadius
-        backgroundPaddingX = try container.decodeIfPresent(Double.self, forKey: .backgroundPaddingX) ?? Self.default.backgroundPaddingX
-        backgroundPaddingY = try container.decodeIfPresent(Double.self, forKey: .backgroundPaddingY) ?? Self.default.backgroundPaddingY
-        backgroundFadeOutEnabled = try container.decodeIfPresent(Bool.self, forKey: .backgroundFadeOutEnabled) ?? Self.default.backgroundFadeOutEnabled
-        backgroundFadeOutAmount = min(max(try container.decodeIfPresent(Double.self, forKey: .backgroundFadeOutAmount) ?? Self.default.backgroundFadeOutAmount, 0), 1)
-        backgroundBlurRadius = max(try container.decodeIfPresent(Double.self, forKey: .backgroundBlurRadius) ?? Self.default.backgroundBlurRadius, 0)
-        borderEnabled = try container.decodeIfPresent(Bool.self, forKey: .borderEnabled) ?? Self.default.borderEnabled
-        borderColor = try container.decodeIfPresent(OverlayColor.self, forKey: .borderColor) ?? Self.default.borderColor
-        borderOpacity = min(max(try container.decodeIfPresent(Double.self, forKey: .borderOpacity) ?? Self.default.borderOpacity, 0), 1)
-        borderWidth = min(max(try container.decodeIfPresent(Double.self, forKey: .borderWidth) ?? Self.default.borderWidth, 0.5), 12)
-        shadowEnabled = try container.decodeIfPresent(Bool.self, forKey: .shadowEnabled) ?? Self.default.shadowEnabled
-        shadowColor = try container.decodeIfPresent(OverlayColor.self, forKey: .shadowColor) ?? Self.default.shadowColor
-        shadowOffsetX = try container.decodeIfPresent(Double.self, forKey: .shadowOffsetX) ?? Self.default.shadowOffsetX
-        shadowOffsetY = try container.decodeIfPresent(Double.self, forKey: .shadowOffsetY) ?? Self.default.shadowOffsetY
-        shadowThickness = min(max(try container.decodeIfPresent(Double.self, forKey: .shadowThickness) ?? Self.default.shadowThickness, 1), 4)
-        glowEnabled = try container.decodeIfPresent(Bool.self, forKey: .glowEnabled) ?? Self.default.glowEnabled
-        glowColor = try container.decodeIfPresent(OverlayColor.self, forKey: .glowColor) ?? Self.default.glowColor
-        glowIntensity = min(max(try container.decodeIfPresent(Double.self, forKey: .glowIntensity) ?? Self.default.glowIntensity, 0), 1)
+        showLabel = try container.decodeIfPresent(Bool.self, forKey: .showLabel) ?? defaults.showLabel
+        labelFontName = try container.decodeIfPresent(String.self, forKey: .labelFontName) ?? defaults.labelFontName
+        labelFontSize = try container.decodeIfPresent(Double.self, forKey: .labelFontSize) ?? defaults.labelFontSize
+        labelFontWeight = try container.decodeIfPresent(OverlayFontWeight.self, forKey: .labelFontWeight) ?? defaults.labelFontWeight
+        iconSize = min(max(try container.decodeIfPresent(Double.self, forKey: .iconSize) ?? defaults.iconSize, 8), 96)
+        accentColor = try container.decodeIfPresent(OverlayColor.self, forKey: .accentColor) ?? defaults.accentColor
+        dividerEnabled = try container.decodeIfPresent(Bool.self, forKey: .dividerEnabled) ?? defaults.dividerEnabled
+        dividerColor = try container.decodeIfPresent(OverlayColor.self, forKey: .dividerColor) ?? defaults.dividerColor
+        dividerThickness = min(max(try container.decodeIfPresent(Double.self, forKey: .dividerThickness) ?? defaults.dividerThickness, 0), 16)
+        dividerOpacity = min(max(try container.decodeIfPresent(Double.self, forKey: .dividerOpacity) ?? defaults.dividerOpacity, 0), 1)
+        backgroundEnabled = try container.decodeIfPresent(Bool.self, forKey: .backgroundEnabled) ?? defaults.backgroundEnabled
+        backgroundColor = try container.decodeIfPresent(OverlayColor.self, forKey: .backgroundColor) ?? defaults.backgroundColor
+        backgroundRadius = try container.decodeIfPresent(Double.self, forKey: .backgroundRadius) ?? defaults.backgroundRadius
+        backgroundPaddingX = try container.decodeIfPresent(Double.self, forKey: .backgroundPaddingX) ?? defaults.backgroundPaddingX
+        backgroundPaddingY = try container.decodeIfPresent(Double.self, forKey: .backgroundPaddingY) ?? defaults.backgroundPaddingY
+        backgroundFadeOutEnabled = try container.decodeIfPresent(Bool.self, forKey: .backgroundFadeOutEnabled) ?? defaults.backgroundFadeOutEnabled
+        backgroundFadeOutAmount = min(max(try container.decodeIfPresent(Double.self, forKey: .backgroundFadeOutAmount) ?? defaults.backgroundFadeOutAmount, 0), 1)
+        borderEnabled = try container.decodeIfPresent(Bool.self, forKey: .borderEnabled) ?? defaults.borderEnabled
+        borderColor = try container.decodeIfPresent(OverlayColor.self, forKey: .borderColor) ?? defaults.borderColor
+        borderOpacity = min(max(try container.decodeIfPresent(Double.self, forKey: .borderOpacity) ?? defaults.borderOpacity, 0), 1)
+        borderWidth = min(max(try container.decodeIfPresent(Double.self, forKey: .borderWidth) ?? defaults.borderWidth, 0.5), 12)
+        shadowEnabled = try container.decodeIfPresent(Bool.self, forKey: .shadowEnabled) ?? defaults.shadowEnabled
+        shadowColor = try container.decodeIfPresent(OverlayColor.self, forKey: .shadowColor) ?? defaults.shadowColor
+        shadowOffsetX = try container.decodeIfPresent(Double.self, forKey: .shadowOffsetX) ?? defaults.shadowOffsetX
+        shadowOffsetY = try container.decodeIfPresent(Double.self, forKey: .shadowOffsetY) ?? defaults.shadowOffsetY
+        shadowThickness = min(max(try container.decodeIfPresent(Double.self, forKey: .shadowThickness) ?? defaults.shadowThickness, 1), 4)
+        glowEnabled = try container.decodeIfPresent(Bool.self, forKey: .glowEnabled) ?? defaults.glowEnabled
+        glowColor = try container.decodeIfPresent(OverlayColor.self, forKey: .glowColor) ?? defaults.glowColor
+        glowIntensity = min(max(try container.decodeIfPresent(Double.self, forKey: .glowIntensity) ?? defaults.glowIntensity, 0), 1)
         distanceTimeline = try container.decodeIfPresent(DistanceTimelineStyle.self, forKey: .distanceTimeline) ?? .default
         elevationChart = try container.decodeIfPresent(ElevationChartStyle.self, forKey: .elevationChart) ?? .default
         routeMapStatsBar = try container.decodeIfPresent(OverlayRouteMapStatsBarConfig.self, forKey: .routeMapStatsBar) ?? .default
@@ -691,16 +418,8 @@ enum DistanceTimelinePreset: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var compactLabel: String {
-        label.components(separatedBy: " / ").first ?? label
-    }
-
     var supportsMediaSlot: Bool {
         self == .sport || self == .lowerThird
-    }
-
-    var supportsElevation: Bool {
-        self == .route
     }
 }
 
@@ -958,53 +677,6 @@ struct ElevationChartStyle: Equatable, Codable {
 }
 
 extension ElevationChartStyle {
-    private enum CodingKeys: String, CodingKey {
-        case preset
-        case width
-        case height
-        case chartStyle
-        case smoothingEnabled
-        case smoothingAmount
-        case progressMode
-        case chartPaddingX
-        case chartPaddingY
-        case lineColor
-        case lineWidth
-        case lineOpacity
-        case fillEnabled
-        case fillStartColor
-        case fillEndColor
-        case fillOpacity
-        case dualAreaEnabled
-        case upperFillColor
-        case lowerFillColor
-        case currentMarkerEnabled
-        case markerColor
-        case markerSizeMultiplier
-        case markerPlayheadLineEnabled
-        case markerLabelEnabled
-        case gridEnabled
-        case axisLineEnabled
-        case axisLabelsEnabled
-        case bigNumbersEnabled
-        case bigNumberMetric
-        case bigNumberFontSize
-        case bigNumberFontName
-        case bigNumberFontWeight
-        case backgroundEnabled
-        case backgroundColor
-        case backgroundOpacity
-        case cornerRadius
-        case borderEnabled
-        case borderOpacity
-        case shadowEnabled
-        case shadowOpacity
-        case shadowRadius
-        case glowEnabled
-        case glowOpacity
-        case statsBar
-    }
-
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let decodedPreset = try container.decodeIfPresent(ElevationChartPreset.self, forKey: .preset) ?? .gradientArea
@@ -1061,54 +733,6 @@ extension ElevationChartStyle {
         glowOpacity = try container.decodeIfPresent(Double.self, forKey: .glowOpacity) ?? defaults.glowOpacity
         statsBar = try container.decodeIfPresent(DistanceTimelineStatsBarConfig.self, forKey: .statsBar) ?? defaults.statsBar
     }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(preset, forKey: .preset)
-        try container.encode(width, forKey: .width)
-        try container.encode(height, forKey: .height)
-        try container.encode(chartStyle, forKey: .chartStyle)
-        try container.encode(smoothingEnabled, forKey: .smoothingEnabled)
-        try container.encode(smoothingAmount, forKey: .smoothingAmount)
-        try container.encode(progressMode, forKey: .progressMode)
-        try container.encode(chartPaddingX, forKey: .chartPaddingX)
-        try container.encode(chartPaddingY, forKey: .chartPaddingY)
-        try container.encode(lineColor, forKey: .lineColor)
-        try container.encode(lineWidth, forKey: .lineWidth)
-        try container.encode(lineOpacity, forKey: .lineOpacity)
-        try container.encode(fillEnabled, forKey: .fillEnabled)
-        try container.encode(fillStartColor, forKey: .fillStartColor)
-        try container.encode(fillEndColor, forKey: .fillEndColor)
-        try container.encode(fillOpacity, forKey: .fillOpacity)
-        try container.encode(dualAreaEnabled, forKey: .dualAreaEnabled)
-        try container.encode(upperFillColor, forKey: .upperFillColor)
-        try container.encode(lowerFillColor, forKey: .lowerFillColor)
-        try container.encode(currentMarkerEnabled, forKey: .currentMarkerEnabled)
-        try container.encode(markerColor, forKey: .markerColor)
-        try container.encode(markerSizeMultiplier, forKey: .markerSizeMultiplier)
-        try container.encode(markerPlayheadLineEnabled, forKey: .markerPlayheadLineEnabled)
-        try container.encode(markerLabelEnabled, forKey: .markerLabelEnabled)
-        try container.encode(gridEnabled, forKey: .gridEnabled)
-        try container.encode(axisLineEnabled, forKey: .axisLineEnabled)
-        try container.encode(axisLabelsEnabled, forKey: .axisLabelsEnabled)
-        try container.encode(bigNumbersEnabled, forKey: .bigNumbersEnabled)
-        try container.encode(bigNumberMetric, forKey: .bigNumberMetric)
-        try container.encode(bigNumberFontSize, forKey: .bigNumberFontSize)
-        try container.encode(bigNumberFontName, forKey: .bigNumberFontName)
-        try container.encode(bigNumberFontWeight, forKey: .bigNumberFontWeight)
-        try container.encode(backgroundEnabled, forKey: .backgroundEnabled)
-        try container.encode(backgroundColor, forKey: .backgroundColor)
-        try container.encode(backgroundOpacity, forKey: .backgroundOpacity)
-        try container.encode(cornerRadius, forKey: .cornerRadius)
-        try container.encode(borderEnabled, forKey: .borderEnabled)
-        try container.encode(borderOpacity, forKey: .borderOpacity)
-        try container.encode(shadowEnabled, forKey: .shadowEnabled)
-        try container.encode(shadowOpacity, forKey: .shadowOpacity)
-        try container.encode(shadowRadius, forKey: .shadowRadius)
-        try container.encode(glowEnabled, forKey: .glowEnabled)
-        try container.encode(glowOpacity, forKey: .glowOpacity)
-        try container.encode(statsBar, forKey: .statsBar)
-    }
 }
 
 enum DistanceTimelineMediaSlotMode: String, CaseIterable, Identifiable, Codable {
@@ -1127,15 +751,6 @@ enum DistanceTimelineMediaSlotMode: String, CaseIterable, Identifiable, Codable 
         case .staticSVG: "Static SVG"
         case .animatedSVG: "Animated SVG"
         case .image: "Image"
-        }
-    }
-
-    var isImplemented: Bool {
-        switch self {
-        case .none, .systemIcon, .staticSVG, .animatedSVG:
-            true
-        case .image:
-            false
         }
     }
 }
@@ -1292,103 +907,37 @@ struct DistanceTimelineStatsBarSlot: Equatable, Codable {
 }
 
 struct DistanceTimelineStatsBarConfig: Equatable, Codable {
-    var visible: Bool
-    var placement: RouteMapStatsBarPlacement
-    var inside: Bool
-    var layoutMode: RouteMapStatsBarLayoutMode
-    var width: Double
-    var height: Double
-    var offsetX: Double
-    var offsetY: Double
-    var itemSpacing: Double
-    var backgroundOpacity: Double
-    var dividerOpacity: Double
-    var cornerRadius: Double
-    var valueFontName: String
-    var valueFontSize: Double
-    var valueFontWeight: OverlayFontWeight
-    var valueColor: OverlayColor
-    var labelFontName: String
-    var labelFontSize: Double
-    var labelFontWeight: OverlayFontWeight
-    var labelColor: OverlayColor
-    var slots: [DistanceTimelineStatsBarSlot]
+    var visible: Bool = false
+    var placement: RouteMapStatsBarPlacement = .bottomAttached
+    var inside: Bool = false
+    var layoutMode: RouteMapStatsBarLayoutMode = .equalColumns
+    var width: Double = 0
+    var height: Double = 42
+    var offsetX: Double = 0
+    var offsetY: Double = 0
+    var itemSpacing: Double = 0
+    var backgroundOpacity: Double = 0.72
+    var dividerOpacity: Double = 0.12
+    var cornerRadius: Double = 8
+    var valueFontName: String = FontLibraryManager.currentDefaultFamily
+    var valueFontSize: Double = 30
+    var valueFontWeight: OverlayFontWeight = .semibold
+    var valueColor: OverlayColor = .white
+    var labelFontName: String = FontLibraryManager.currentDefaultFamily
+    var labelFontSize: Double = 10
+    var labelFontWeight: OverlayFontWeight = .medium
+    var labelColor: OverlayColor = OverlayColor(red: 1, green: 1, blue: 1, alpha: 0.58)
+    var slots: [DistanceTimelineStatsBarSlot] = [
+        DistanceTimelineStatsBarSlot(metric: .distance, visible: true, customLabel: ""),
+        DistanceTimelineStatsBarSlot(metric: .pace, visible: true, customLabel: ""),
+        DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: false, customLabel: ""),
+        DistanceTimelineStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
+    ]
 
-    static let `default` = DistanceTimelineStatsBarConfig(
-        visible: false,
-        placement: .bottomAttached,
-        inside: false,
-        layoutMode: .equalColumns,
-        width: 0,
-        height: 42,
-        offsetX: 0,
-        offsetY: 0,
-        itemSpacing: 0,
-        backgroundOpacity: 0.72,
-        dividerOpacity: 0.12,
-        cornerRadius: 8,
-        valueFontName: FontLibraryManager.currentDefaultFamily,
-        valueFontSize: 30,
-        valueFontWeight: .semibold,
-        valueColor: .white,
-        labelFontName: FontLibraryManager.currentDefaultFamily,
-        labelFontSize: 10,
-        labelFontWeight: .medium,
-        labelColor: OverlayColor(red: 1, green: 1, blue: 1, alpha: 0.58),
-        slots: [
-            DistanceTimelineStatsBarSlot(metric: .distance, visible: true, customLabel: ""),
-            DistanceTimelineStatsBarSlot(metric: .pace, visible: true, customLabel: ""),
-            DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: false, customLabel: ""),
-            DistanceTimelineStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
-        ]
-    )
+    static let `default` = DistanceTimelineStatsBarConfig()
+}
 
-    init(
-        visible: Bool,
-        placement: RouteMapStatsBarPlacement,
-        inside: Bool = false,
-        layoutMode: RouteMapStatsBarLayoutMode,
-        width: Double = 0,
-        height: Double,
-        offsetX: Double = 0,
-        offsetY: Double = 0,
-        itemSpacing: Double = 0,
-        backgroundOpacity: Double,
-        dividerOpacity: Double,
-        cornerRadius: Double,
-        valueFontName: String = FontLibraryManager.currentDefaultFamily,
-        valueFontSize: Double = 30,
-        valueFontWeight: OverlayFontWeight = .semibold,
-        valueColor: OverlayColor = .white,
-        labelFontName: String = FontLibraryManager.currentDefaultFamily,
-        labelFontSize: Double = 10,
-        labelFontWeight: OverlayFontWeight = .medium,
-        labelColor: OverlayColor = OverlayColor(red: 1, green: 1, blue: 1, alpha: 0.58),
-        slots: [DistanceTimelineStatsBarSlot]
-    ) {
-        self.visible = visible
-        self.placement = placement.attachedDistanceTimelinePlacement
-        self.inside = inside || placement.isInside
-        self.layoutMode = layoutMode
-        self.width = width
-        self.height = height
-        self.offsetX = offsetX
-        self.offsetY = offsetY
-        self.itemSpacing = itemSpacing
-        self.backgroundOpacity = backgroundOpacity
-        self.dividerOpacity = dividerOpacity
-        self.cornerRadius = cornerRadius
-        self.valueFontName = valueFontName
-        self.valueFontSize = valueFontSize
-        self.valueFontWeight = valueFontWeight
-        self.valueColor = valueColor
-        self.labelFontName = labelFontName
-        self.labelFontSize = labelFontSize
-        self.labelFontWeight = labelFontWeight
-        self.labelColor = labelColor
-        self.slots = slots
-    }
-
+extension DistanceTimelineStatsBarConfig {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let base = Self.default
@@ -1418,385 +967,79 @@ struct DistanceTimelineStatsBarConfig: Equatable, Codable {
 }
 
 struct DistanceTimelineStyle: Equatable, Codable {
-    var preset: DistanceTimelinePreset
-    var width: Double
-    var height: Double
-    var showValue: Bool
-    var showTotalDistance: Bool
-    var valueUnitSystem: DistanceTimelineUnitSystem
-    var customValuesEnabled: Bool
-    var customValues: [DistanceTimelineCustomValue]
-    var customValueFontSize: Double
-    var customValuesGroupSpacing: Double
-    var customValueSpacing: Double
-    var customValueColor: OverlayColor
-    var customValueOpacity: Double
-    var valueProgressSpacing: Double
-    var showLabel: Bool
-    var label: String
-    var labelFontName: String
-    var labelFontSize: Double
-    var labelFontWeight: OverlayFontWeight
-    var labelColor: OverlayColor
-    var labelValueSpacing: Double
+    var preset: DistanceTimelinePreset = .minimal
+    var width: Double = 280
+    var height: Double = 68
+    var showValue: Bool = true
+    var showTotalDistance: Bool = true
+    var valueUnitSystem: DistanceTimelineUnitSystem = .metric
+    var customValuesEnabled: Bool = false
+    var customValues: [DistanceTimelineCustomValue] = Array(repeating: .empty, count: 4)
+    var customValueFontSize: Double = 12
+    var customValuesGroupSpacing: Double = 12
+    var customValueSpacing: Double = 10
+    var customValueColor: OverlayColor = .white
+    var customValueOpacity: Double = 0.70
+    var valueProgressSpacing: Double = 8
+    var showLabel: Bool = false
+    var label: String = "Distance"
+    var labelFontName: String = FontLibraryManager.currentDefaultFamily
+    var labelFontSize: Double = 12
+    var labelFontWeight: OverlayFontWeight = .medium
+    var labelColor: OverlayColor = .white
+    var labelValueSpacing: Double = 2
     /// Start / finish axis text (START/FINISH or distance endpoints).
-    var showAxisLabels: Bool
-    var axisLabelMode: DistanceTimelineAxisLabelMode
-    var axisLabelOffset: Double
-    var axisLabelFontName: String
-    var axisLabelFontSize: Double
-    var axisLabelFontWeight: OverlayFontWeight
-    var axisLabelColor: OverlayColor
+    var showAxisLabels: Bool = false
+    var axisLabelMode: DistanceTimelineAxisLabelMode = .startFinish
+    var axisLabelOffset: Double = 14
+    var axisLabelFontName: String = FontLibraryManager.currentDefaultFamily
+    var axisLabelFontSize: Double = 11
+    var axisLabelFontWeight: OverlayFontWeight = .medium
+    var axisLabelColor: OverlayColor = .white
     /// Intermediate distance tick labels along the track.
-    var showDistancePoints: Bool
-    var distancePointCount: Int
+    var showDistancePoints: Bool = false
+    var distancePointCount: Int = 3
     /// Vertical gap from the track edge for start/finish axis labels (same key as legacy `distancePointOffset` in JSON).
-    var distancePointOffset: Double
-    var midpointAxisLabelOffset: Double
-    var axisEndpointLabelPlacement: DistanceTimelineAxisLabelTrackPlacement
-    var axisMidpointLabelPlacement: DistanceTimelineAxisLabelTrackPlacement
-    var markerDistanceLabelEnabled: Bool
-    var markerDistanceLabelPlacement: DistanceTimelineAxisLabelTrackPlacement
-    var markerDistanceLabelOffset: Double
-    var currentMarkerSizeMultiplier: Double
+    var distancePointOffset: Double = 34
+    var midpointAxisLabelOffset: Double = 34
+    var axisEndpointLabelPlacement: DistanceTimelineAxisLabelTrackPlacement = .below
+    var axisMidpointLabelPlacement: DistanceTimelineAxisLabelTrackPlacement = .below
+    var markerDistanceLabelEnabled: Bool = false
+    var markerDistanceLabelPlacement: DistanceTimelineAxisLabelTrackPlacement = .above
+    var markerDistanceLabelOffset: Double = 12
+    var currentMarkerSizeMultiplier: Double = 1
     /// Retained for project serialization. Only standalone components render stats bars.
-    var statsBar: DistanceTimelineStatsBarConfig
-    var backgroundEnabled: Bool
-    var backgroundColor: OverlayColor
-    var backgroundOpacity: Double
-    var borderEnabled: Bool
-    var borderColor: OverlayColor
-    var borderOpacity: Double
-    var borderWidth: Double
-    var cornerRadius: Double
-    var paddingX: Double
-    var paddingY: Double
-    var trackHeight: Double
-    var trackOpacity: Double
-    var fillColor: OverlayColor
-    var tickMarksEnabled: Bool
-    var tickDensity: Int
-    var currentMarkerEnabled: Bool
-    var currentMarkerStyle: DistanceTimelineMarkerStyle
-    var currentMarkerColor: OverlayColor
-    var glowEnabled: Bool
-    var fadeEnabled: Bool
-    var fadeEdge: DistanceTimelineFadeEdge
-    var fadeAmount: Double
-    var mediaSlotEnabled: Bool
-    var mediaSlotMode: DistanceTimelineMediaSlotMode
-    var mediaSystemImage: String
-    var mediaSlotSize: Double
-    var mediaSlot: OverlayIconSlot
-    var elevationProfileVisible: Bool
+    var statsBar: DistanceTimelineStatsBarConfig = .default
+    var backgroundEnabled: Bool = true
+    var backgroundColor: OverlayColor = .black
+    var backgroundOpacity: Double = 0.70
+    var borderEnabled: Bool = false
+    var borderColor: OverlayColor = .white
+    var borderOpacity: Double = 0.18
+    var borderWidth: Double = 1
+    var cornerRadius: Double = 9
+    var paddingX: Double = 14
+    var paddingY: Double = 10
+    var trackHeight: Double = 6
+    var trackOpacity: Double = 0.24
+    var fillColor: OverlayColor = .green
+    var tickMarksEnabled: Bool = false
+    var tickDensity: Int = 16
+    var currentMarkerEnabled: Bool = false
+    var currentMarkerStyle: DistanceTimelineMarkerStyle = .dot
+    var currentMarkerColor: OverlayColor = .green
+    var glowEnabled: Bool = false
+    var fadeEnabled: Bool = false
+    var fadeEdge: DistanceTimelineFadeEdge = .right
+    var fadeAmount: Double = 0.22
+    var mediaSlotEnabled: Bool = false
+    var mediaSlotMode: DistanceTimelineMediaSlotMode = .none
+    var mediaSystemImage: String = "figure.run"
+    var mediaSlotSize: Double = 30
+    var mediaSlot: OverlayIconSlot = .default
+    var elevationProfileVisible: Bool = false
 
     static let `default` = preset(.minimal)
-
-    init(
-        preset: DistanceTimelinePreset,
-        width: Double,
-        height: Double,
-        showValue: Bool = true,
-        showTotalDistance: Bool = true,
-        valueUnitSystem: DistanceTimelineUnitSystem = .metric,
-        customValuesEnabled: Bool = false,
-        customValues: [DistanceTimelineCustomValue] = Array(repeating: .empty, count: 4),
-        customValueFontSize: Double = 12,
-        customValuesGroupSpacing: Double = 12,
-        customValueSpacing: Double = 10,
-        customValueColor: OverlayColor = .white,
-        customValueOpacity: Double = 0.70,
-        valueProgressSpacing: Double = 8,
-        showLabel: Bool,
-        label: String,
-        labelFontName: String = FontLibraryManager.currentDefaultFamily,
-        labelFontSize: Double = 12,
-        labelFontWeight: OverlayFontWeight = .medium,
-        labelColor: OverlayColor = .white,
-        labelValueSpacing: Double = 2,
-        showAxisLabels: Bool = false,
-        axisLabelMode: DistanceTimelineAxisLabelMode = .startFinish,
-        axisLabelOffset: Double = 14,
-        axisLabelFontName: String = FontLibraryManager.currentDefaultFamily,
-        axisLabelFontSize: Double = 11,
-        axisLabelFontWeight: OverlayFontWeight = .medium,
-        axisLabelColor: OverlayColor = .white,
-        showDistancePoints: Bool = false,
-        distancePointCount: Int = 3,
-        distancePointOffset: Double = 34,
-        midpointAxisLabelOffset: Double = 34,
-        axisEndpointLabelPlacement: DistanceTimelineAxisLabelTrackPlacement = .below,
-        axisMidpointLabelPlacement: DistanceTimelineAxisLabelTrackPlacement = .below,
-        markerDistanceLabelEnabled: Bool = false,
-        markerDistanceLabelPlacement: DistanceTimelineAxisLabelTrackPlacement = .above,
-        markerDistanceLabelOffset: Double = 12,
-        currentMarkerSizeMultiplier: Double = 1,
-        statsBar: DistanceTimelineStatsBarConfig = .default,
-        backgroundEnabled: Bool,
-        backgroundColor: OverlayColor,
-        backgroundOpacity: Double,
-        borderEnabled: Bool,
-        borderColor: OverlayColor,
-        borderOpacity: Double,
-        borderWidth: Double,
-        cornerRadius: Double,
-        paddingX: Double,
-        paddingY: Double,
-        trackHeight: Double,
-        trackOpacity: Double,
-        fillColor: OverlayColor,
-        tickMarksEnabled: Bool,
-        tickDensity: Int = 16,
-        currentMarkerEnabled: Bool,
-        currentMarkerStyle: DistanceTimelineMarkerStyle = .dot,
-        currentMarkerColor: OverlayColor? = nil,
-        glowEnabled: Bool,
-        fadeEnabled: Bool,
-        fadeEdge: DistanceTimelineFadeEdge,
-        fadeAmount: Double,
-        mediaSlotEnabled: Bool,
-        mediaSlotMode: DistanceTimelineMediaSlotMode,
-        mediaSystemImage: String,
-        mediaSlotSize: Double,
-        mediaSlot: OverlayIconSlot,
-        elevationProfileVisible: Bool
-    ) {
-        self.preset = preset
-        self.width = width
-        self.height = height
-        self.showValue = showValue
-        self.showTotalDistance = showTotalDistance
-        self.valueUnitSystem = valueUnitSystem
-        self.customValuesEnabled = customValuesEnabled
-        self.customValues = Array(customValues.prefix(4)) + Array(repeating: .empty, count: max(0, 4 - customValues.count))
-        self.customValueFontSize = customValueFontSize
-        self.customValuesGroupSpacing = customValuesGroupSpacing
-        self.customValueSpacing = customValueSpacing
-        self.customValueColor = customValueColor
-        self.customValueOpacity = customValueOpacity
-        self.valueProgressSpacing = valueProgressSpacing
-        self.showLabel = showLabel
-        self.label = label
-        self.labelFontName = labelFontName
-        self.labelFontSize = labelFontSize
-        self.labelFontWeight = labelFontWeight
-        self.labelColor = labelColor
-        self.labelValueSpacing = labelValueSpacing
-        self.showAxisLabels = showAxisLabels
-        self.axisLabelMode = axisLabelMode
-        self.axisLabelOffset = axisLabelOffset
-        self.axisLabelFontName = axisLabelFontName
-        self.axisLabelFontSize = axisLabelFontSize
-        self.axisLabelFontWeight = axisLabelFontWeight
-        self.axisLabelColor = axisLabelColor
-        self.showDistancePoints = showDistancePoints
-        self.distancePointCount = min(max(distancePointCount, 0), 12)
-        self.distancePointOffset = distancePointOffset
-        self.midpointAxisLabelOffset = midpointAxisLabelOffset
-        self.axisEndpointLabelPlacement = axisEndpointLabelPlacement
-        self.axisMidpointLabelPlacement = axisMidpointLabelPlacement
-        self.markerDistanceLabelEnabled = markerDistanceLabelEnabled
-        self.markerDistanceLabelPlacement = markerDistanceLabelPlacement
-        self.markerDistanceLabelOffset = markerDistanceLabelOffset
-        self.currentMarkerSizeMultiplier = min(max(currentMarkerSizeMultiplier, 0.25), 4)
-        self.statsBar = statsBar
-        self.backgroundEnabled = backgroundEnabled
-        self.backgroundColor = backgroundColor
-        self.backgroundOpacity = backgroundOpacity
-        self.borderEnabled = borderEnabled
-        self.borderColor = borderColor
-        self.borderOpacity = borderOpacity
-        self.borderWidth = borderWidth
-        self.cornerRadius = cornerRadius
-        self.paddingX = paddingX
-        self.paddingY = paddingY
-        self.trackHeight = trackHeight
-        self.trackOpacity = trackOpacity
-        self.fillColor = fillColor
-        self.tickMarksEnabled = tickMarksEnabled
-        self.tickDensity = min(max(tickDensity, 2), 40)
-        self.currentMarkerEnabled = currentMarkerEnabled
-        self.currentMarkerStyle = currentMarkerStyle
-        self.currentMarkerColor = currentMarkerColor ?? fillColor
-        self.glowEnabled = glowEnabled
-        self.fadeEnabled = fadeEnabled
-        self.fadeEdge = fadeEdge
-        self.fadeAmount = fadeAmount
-        self.mediaSlotEnabled = mediaSlotEnabled
-        self.mediaSlotMode = mediaSlotMode
-        self.mediaSystemImage = mediaSystemImage
-        self.mediaSlotSize = mediaSlotSize
-        self.mediaSlot = mediaSlot
-        self.elevationProfileVisible = elevationProfileVisible
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
-        let presetValue = try c.decodeIfPresent(DistanceTimelinePreset.self, forKey: .preset) ?? .minimal
-        let base = DistanceTimelineStyle.preset(presetValue)
-
-        preset = presetValue
-        width = try c.decodeIfPresent(Double.self, forKey: .width) ?? base.width
-        height = try c.decodeIfPresent(Double.self, forKey: .height) ?? base.height
-        showValue = try c.decodeIfPresent(Bool.self, forKey: .showValue) ?? true
-        showTotalDistance = try c.decodeIfPresent(Bool.self, forKey: .showTotalDistance) ?? true
-        valueUnitSystem = try c.decodeIfPresent(DistanceTimelineUnitSystem.self, forKey: .valueUnitSystem) ?? .metric
-        customValuesEnabled = try c.decodeIfPresent(Bool.self, forKey: .customValuesEnabled) ?? false
-        let decodedCustomValues = try c.decodeIfPresent([DistanceTimelineCustomValue].self, forKey: .customValues) ?? base.customValues
-        customValues = Array(decodedCustomValues.prefix(4)) + Array(repeating: .empty, count: max(0, 4 - decodedCustomValues.count))
-        customValueFontSize = try c.decodeIfPresent(Double.self, forKey: .customValueFontSize) ?? base.customValueFontSize
-        customValuesGroupSpacing = try c.decodeIfPresent(Double.self, forKey: .customValuesGroupSpacing) ?? base.customValuesGroupSpacing
-        customValueSpacing = try c.decodeIfPresent(Double.self, forKey: .customValueSpacing) ?? base.customValueSpacing
-        customValueColor = try c.decodeIfPresent(OverlayColor.self, forKey: .customValueColor) ?? base.customValueColor
-        customValueOpacity = try c.decodeIfPresent(Double.self, forKey: .customValueOpacity) ?? base.customValueOpacity
-        valueProgressSpacing = try c.decodeIfPresent(Double.self, forKey: .valueProgressSpacing) ?? base.valueProgressSpacing
-        showLabel = try c.decodeIfPresent(Bool.self, forKey: .showLabel) ?? base.showLabel
-        label = try c.decodeIfPresent(String.self, forKey: .label) ?? base.label
-        labelFontName = try c.decodeIfPresent(String.self, forKey: .labelFontName) ?? base.labelFontName
-        labelFontSize = try c.decodeIfPresent(Double.self, forKey: .labelFontSize) ?? base.labelFontSize
-        labelFontWeight = try c.decodeIfPresent(OverlayFontWeight.self, forKey: .labelFontWeight) ?? base.labelFontWeight
-        labelColor = try c.decodeIfPresent(OverlayColor.self, forKey: .labelColor) ?? base.labelColor
-        labelValueSpacing = try c.decodeIfPresent(Double.self, forKey: .labelValueSpacing) ?? base.labelValueSpacing
-        showAxisLabels = try c.decodeIfPresent(Bool.self, forKey: .showAxisLabels)
-            ?? legacy.decodeIfPresent(Bool.self, forKey: .showStartFinishLabels)
-            ?? base.showAxisLabels
-        showDistancePoints = try c.decodeIfPresent(Bool.self, forKey: .showDistancePoints) ?? base.showDistancePoints
-
-        axisLabelMode = try c.decodeIfPresent(DistanceTimelineAxisLabelMode.self, forKey: .axisLabelMode) ?? base.axisLabelMode
-        axisLabelOffset = try c.decodeIfPresent(Double.self, forKey: .axisLabelOffset) ?? base.axisLabelOffset
-        axisLabelFontName = try c.decodeIfPresent(String.self, forKey: .axisLabelFontName) ?? base.axisLabelFontName
-        axisLabelFontSize = try c.decodeIfPresent(Double.self, forKey: .axisLabelFontSize) ?? base.axisLabelFontSize
-        axisLabelFontWeight = try c.decodeIfPresent(OverlayFontWeight.self, forKey: .axisLabelFontWeight) ?? base.axisLabelFontWeight
-        axisLabelColor = try c.decodeIfPresent(OverlayColor.self, forKey: .axisLabelColor) ?? base.axisLabelColor
-
-        distancePointCount = min(max(try c.decodeIfPresent(Int.self, forKey: .distancePointCount) ?? base.distancePointCount, 0), 12)
-        let legacySharedGap = try c.decodeIfPresent(Double.self, forKey: .distancePointOffset) ?? base.distancePointOffset
-        distancePointOffset = legacySharedGap
-        midpointAxisLabelOffset = try c.decodeIfPresent(Double.self, forKey: .midpointAxisLabelOffset) ?? legacySharedGap
-        axisEndpointLabelPlacement = try c.decodeIfPresent(DistanceTimelineAxisLabelTrackPlacement.self, forKey: .axisEndpointLabelPlacement) ?? base.axisEndpointLabelPlacement
-        axisMidpointLabelPlacement = try c.decodeIfPresent(DistanceTimelineAxisLabelTrackPlacement.self, forKey: .axisMidpointLabelPlacement) ?? base.axisMidpointLabelPlacement
-        markerDistanceLabelEnabled = try c.decodeIfPresent(Bool.self, forKey: .markerDistanceLabelEnabled) ?? base.markerDistanceLabelEnabled
-        markerDistanceLabelPlacement = try c.decodeIfPresent(DistanceTimelineAxisLabelTrackPlacement.self, forKey: .markerDistanceLabelPlacement) ?? base.markerDistanceLabelPlacement
-        markerDistanceLabelOffset = try c.decodeIfPresent(Double.self, forKey: .markerDistanceLabelOffset) ?? base.markerDistanceLabelOffset
-        let decodedMarkerScale = try c.decodeIfPresent(Double.self, forKey: .currentMarkerSizeMultiplier) ?? base.currentMarkerSizeMultiplier
-        currentMarkerSizeMultiplier = min(max(decodedMarkerScale, 0.25), 4)
-        statsBar = try c.decodeIfPresent(DistanceTimelineStatsBarConfig.self, forKey: .statsBar) ?? base.statsBar
-        backgroundEnabled = try c.decodeIfPresent(Bool.self, forKey: .backgroundEnabled) ?? base.backgroundEnabled
-        backgroundColor = try c.decodeIfPresent(OverlayColor.self, forKey: .backgroundColor) ?? base.backgroundColor
-        backgroundOpacity = try c.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? base.backgroundOpacity
-        borderEnabled = try c.decodeIfPresent(Bool.self, forKey: .borderEnabled) ?? base.borderEnabled
-        borderColor = try c.decodeIfPresent(OverlayColor.self, forKey: .borderColor) ?? base.borderColor
-        borderOpacity = try c.decodeIfPresent(Double.self, forKey: .borderOpacity) ?? base.borderOpacity
-        borderWidth = try c.decodeIfPresent(Double.self, forKey: .borderWidth) ?? base.borderWidth
-        cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? base.cornerRadius
-        paddingX = try c.decodeIfPresent(Double.self, forKey: .paddingX) ?? base.paddingX
-        paddingY = try c.decodeIfPresent(Double.self, forKey: .paddingY) ?? base.paddingY
-        trackHeight = try c.decodeIfPresent(Double.self, forKey: .trackHeight) ?? base.trackHeight
-        trackOpacity = try c.decodeIfPresent(Double.self, forKey: .trackOpacity) ?? base.trackOpacity
-        fillColor = try c.decodeIfPresent(OverlayColor.self, forKey: .fillColor) ?? base.fillColor
-        tickMarksEnabled = try c.decodeIfPresent(Bool.self, forKey: .tickMarksEnabled) ?? base.tickMarksEnabled
-        tickDensity = min(max(try c.decodeIfPresent(Int.self, forKey: .tickDensity) ?? base.tickDensity, 2), 40)
-        currentMarkerEnabled = try c.decodeIfPresent(Bool.self, forKey: .currentMarkerEnabled) ?? base.currentMarkerEnabled
-        currentMarkerStyle = try c.decodeIfPresent(DistanceTimelineMarkerStyle.self, forKey: .currentMarkerStyle) ?? base.currentMarkerStyle
-        currentMarkerColor = try c.decodeIfPresent(OverlayColor.self, forKey: .currentMarkerColor) ?? base.currentMarkerColor
-        glowEnabled = try c.decodeIfPresent(Bool.self, forKey: .glowEnabled) ?? base.glowEnabled
-        fadeEnabled = try c.decodeIfPresent(Bool.self, forKey: .fadeEnabled) ?? base.fadeEnabled
-        fadeEdge = try c.decodeIfPresent(DistanceTimelineFadeEdge.self, forKey: .fadeEdge) ?? base.fadeEdge
-        fadeAmount = try c.decodeIfPresent(Double.self, forKey: .fadeAmount) ?? base.fadeAmount
-        mediaSlotEnabled = try c.decodeIfPresent(Bool.self, forKey: .mediaSlotEnabled) ?? base.mediaSlotEnabled
-        mediaSlotMode = try c.decodeIfPresent(DistanceTimelineMediaSlotMode.self, forKey: .mediaSlotMode) ?? base.mediaSlotMode
-        mediaSystemImage = try c.decodeIfPresent(String.self, forKey: .mediaSystemImage) ?? base.mediaSystemImage
-        mediaSlotSize = try c.decodeIfPresent(Double.self, forKey: .mediaSlotSize) ?? base.mediaSlotSize
-        mediaSlot = try c.decodeIfPresent(OverlayIconSlot.self, forKey: .mediaSlot) ?? base.mediaSlot
-        elevationProfileVisible = try c.decodeIfPresent(Bool.self, forKey: .elevationProfileVisible) ?? base.elevationProfileVisible
-
-        if (try legacy.decodeIfPresent(Bool.self, forKey: .showPercent) ?? false), !statsBar.visible {
-            statsBar.visible = true
-            statsBar.placement = .rightAttached
-            statsBar.inside = false
-            statsBar.layoutMode = .compact
-            if statsBar.slots.isEmpty {
-                statsBar.slots = DistanceTimelineStatsBarConfig.default.slots
-            }
-            statsBar.slots[0] = DistanceTimelineStatsBarSlot(metric: .progress, visible: true, customLabel: "")
-        }
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case preset
-        case width
-        case height
-        case showValue
-        case showTotalDistance
-        case valueUnitSystem
-        case customValuesEnabled
-        case customValues
-        case customValueFontSize
-        case customValuesGroupSpacing
-        case customValueSpacing
-        case customValueColor
-        case customValueOpacity
-        case valueProgressSpacing
-        case showLabel
-        case label
-        case labelFontName
-        case labelFontSize
-        case labelFontWeight
-        case labelColor
-        case labelValueSpacing
-        case showAxisLabels
-        case axisLabelMode
-        case axisLabelOffset
-        case axisLabelFontName
-        case axisLabelFontSize
-        case axisLabelFontWeight
-        case axisLabelColor
-        case showDistancePoints
-        case distancePointCount
-        case distancePointOffset
-        case midpointAxisLabelOffset
-        case axisEndpointLabelPlacement
-        case axisMidpointLabelPlacement
-        case markerDistanceLabelEnabled
-        case markerDistanceLabelPlacement
-        case markerDistanceLabelOffset
-        case currentMarkerSizeMultiplier
-        case statsBar
-        case backgroundEnabled
-        case backgroundColor
-        case backgroundOpacity
-        case borderEnabled
-        case borderColor
-        case borderOpacity
-        case borderWidth
-        case cornerRadius
-        case paddingX
-        case paddingY
-        case trackHeight
-        case trackOpacity
-        case fillColor
-        case tickMarksEnabled
-        case tickDensity
-        case currentMarkerEnabled
-        case currentMarkerStyle
-        case currentMarkerColor
-        case glowEnabled
-        case fadeEnabled
-        case fadeEdge
-        case fadeAmount
-        case mediaSlotEnabled
-        case mediaSlotMode
-        case mediaSystemImage
-        case mediaSlotSize
-        case mediaSlot
-        case elevationProfileVisible
-    }
-
-    private enum LegacyCodingKeys: String, CodingKey {
-        case showPercent
-        case showStartFinishLabels
-    }
 
     private static let legacyProgressBar: DistanceTimelineStatsBarConfig = {
         var bar = DistanceTimelineStatsBarConfig.default
@@ -1816,38 +1059,7 @@ struct DistanceTimelineStyle: Equatable, Codable {
     static func preset(_ presetValue: DistanceTimelinePreset) -> DistanceTimelineStyle {
         switch presetValue {
         case .minimal:
-            return DistanceTimelineStyle(
-                preset: presetValue,
-                width: 280,
-                height: 68,
-                showLabel: false,
-                label: "Distance",
-                backgroundEnabled: true,
-                backgroundColor: .black,
-                backgroundOpacity: 0.70,
-                borderEnabled: false,
-                borderColor: .white,
-                borderOpacity: 0.18,
-                borderWidth: 1,
-                cornerRadius: 9,
-                paddingX: 14,
-                paddingY: 10,
-                trackHeight: 6,
-                trackOpacity: 0.24,
-                fillColor: .green,
-                tickMarksEnabled: false,
-                currentMarkerEnabled: false,
-                glowEnabled: false,
-                fadeEnabled: false,
-                fadeEdge: .right,
-                fadeAmount: 0.22,
-                mediaSlotEnabled: false,
-                mediaSlotMode: .none,
-                mediaSystemImage: "figure.run",
-                mediaSlotSize: 30,
-                mediaSlot: .default,
-                elevationProfileVisible: false
-            )
+            return DistanceTimelineStyle()
         case .dense:
             var style = preset(.minimal)
             style.preset = presetValue
@@ -1971,6 +1183,104 @@ struct DistanceTimelineStyle: Equatable, Codable {
 }
 
 extension DistanceTimelineStyle {
+    private enum LegacyCodingKeys: String, CodingKey {
+        case showPercent
+        case showStartFinishLabels
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let legacy = try decoder.container(keyedBy: LegacyCodingKeys.self)
+        let presetValue = try c.decodeIfPresent(DistanceTimelinePreset.self, forKey: .preset) ?? .minimal
+        let base = DistanceTimelineStyle.preset(presetValue)
+
+        preset = presetValue
+        width = try c.decodeIfPresent(Double.self, forKey: .width) ?? base.width
+        height = try c.decodeIfPresent(Double.self, forKey: .height) ?? base.height
+        showValue = try c.decodeIfPresent(Bool.self, forKey: .showValue) ?? true
+        showTotalDistance = try c.decodeIfPresent(Bool.self, forKey: .showTotalDistance) ?? true
+        valueUnitSystem = try c.decodeIfPresent(DistanceTimelineUnitSystem.self, forKey: .valueUnitSystem) ?? .metric
+        customValuesEnabled = try c.decodeIfPresent(Bool.self, forKey: .customValuesEnabled) ?? false
+        let decodedCustomValues = try c.decodeIfPresent([DistanceTimelineCustomValue].self, forKey: .customValues) ?? base.customValues
+        customValues = Array(decodedCustomValues.prefix(4)) + Array(repeating: .empty, count: max(0, 4 - decodedCustomValues.count))
+        customValueFontSize = try c.decodeIfPresent(Double.self, forKey: .customValueFontSize) ?? base.customValueFontSize
+        customValuesGroupSpacing = try c.decodeIfPresent(Double.self, forKey: .customValuesGroupSpacing) ?? base.customValuesGroupSpacing
+        customValueSpacing = try c.decodeIfPresent(Double.self, forKey: .customValueSpacing) ?? base.customValueSpacing
+        customValueColor = try c.decodeIfPresent(OverlayColor.self, forKey: .customValueColor) ?? base.customValueColor
+        customValueOpacity = try c.decodeIfPresent(Double.self, forKey: .customValueOpacity) ?? base.customValueOpacity
+        valueProgressSpacing = try c.decodeIfPresent(Double.self, forKey: .valueProgressSpacing) ?? base.valueProgressSpacing
+        showLabel = try c.decodeIfPresent(Bool.self, forKey: .showLabel) ?? base.showLabel
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? base.label
+        labelFontName = try c.decodeIfPresent(String.self, forKey: .labelFontName) ?? base.labelFontName
+        labelFontSize = try c.decodeIfPresent(Double.self, forKey: .labelFontSize) ?? base.labelFontSize
+        labelFontWeight = try c.decodeIfPresent(OverlayFontWeight.self, forKey: .labelFontWeight) ?? base.labelFontWeight
+        labelColor = try c.decodeIfPresent(OverlayColor.self, forKey: .labelColor) ?? base.labelColor
+        labelValueSpacing = try c.decodeIfPresent(Double.self, forKey: .labelValueSpacing) ?? base.labelValueSpacing
+        showAxisLabels = try c.decodeIfPresent(Bool.self, forKey: .showAxisLabels)
+            ?? legacy.decodeIfPresent(Bool.self, forKey: .showStartFinishLabels)
+            ?? base.showAxisLabels
+        showDistancePoints = try c.decodeIfPresent(Bool.self, forKey: .showDistancePoints) ?? base.showDistancePoints
+
+        axisLabelMode = try c.decodeIfPresent(DistanceTimelineAxisLabelMode.self, forKey: .axisLabelMode) ?? base.axisLabelMode
+        axisLabelOffset = try c.decodeIfPresent(Double.self, forKey: .axisLabelOffset) ?? base.axisLabelOffset
+        axisLabelFontName = try c.decodeIfPresent(String.self, forKey: .axisLabelFontName) ?? base.axisLabelFontName
+        axisLabelFontSize = try c.decodeIfPresent(Double.self, forKey: .axisLabelFontSize) ?? base.axisLabelFontSize
+        axisLabelFontWeight = try c.decodeIfPresent(OverlayFontWeight.self, forKey: .axisLabelFontWeight) ?? base.axisLabelFontWeight
+        axisLabelColor = try c.decodeIfPresent(OverlayColor.self, forKey: .axisLabelColor) ?? base.axisLabelColor
+
+        distancePointCount = min(max(try c.decodeIfPresent(Int.self, forKey: .distancePointCount) ?? base.distancePointCount, 0), 12)
+        let legacySharedGap = try c.decodeIfPresent(Double.self, forKey: .distancePointOffset) ?? base.distancePointOffset
+        distancePointOffset = legacySharedGap
+        midpointAxisLabelOffset = try c.decodeIfPresent(Double.self, forKey: .midpointAxisLabelOffset) ?? legacySharedGap
+        axisEndpointLabelPlacement = try c.decodeIfPresent(DistanceTimelineAxisLabelTrackPlacement.self, forKey: .axisEndpointLabelPlacement) ?? base.axisEndpointLabelPlacement
+        axisMidpointLabelPlacement = try c.decodeIfPresent(DistanceTimelineAxisLabelTrackPlacement.self, forKey: .axisMidpointLabelPlacement) ?? base.axisMidpointLabelPlacement
+        markerDistanceLabelEnabled = try c.decodeIfPresent(Bool.self, forKey: .markerDistanceLabelEnabled) ?? base.markerDistanceLabelEnabled
+        markerDistanceLabelPlacement = try c.decodeIfPresent(DistanceTimelineAxisLabelTrackPlacement.self, forKey: .markerDistanceLabelPlacement) ?? base.markerDistanceLabelPlacement
+        markerDistanceLabelOffset = try c.decodeIfPresent(Double.self, forKey: .markerDistanceLabelOffset) ?? base.markerDistanceLabelOffset
+        let decodedMarkerScale = try c.decodeIfPresent(Double.self, forKey: .currentMarkerSizeMultiplier) ?? base.currentMarkerSizeMultiplier
+        currentMarkerSizeMultiplier = min(max(decodedMarkerScale, 0.25), 4)
+        statsBar = try c.decodeIfPresent(DistanceTimelineStatsBarConfig.self, forKey: .statsBar) ?? base.statsBar
+        backgroundEnabled = try c.decodeIfPresent(Bool.self, forKey: .backgroundEnabled) ?? base.backgroundEnabled
+        backgroundColor = try c.decodeIfPresent(OverlayColor.self, forKey: .backgroundColor) ?? base.backgroundColor
+        backgroundOpacity = try c.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? base.backgroundOpacity
+        borderEnabled = try c.decodeIfPresent(Bool.self, forKey: .borderEnabled) ?? base.borderEnabled
+        borderColor = try c.decodeIfPresent(OverlayColor.self, forKey: .borderColor) ?? base.borderColor
+        borderOpacity = try c.decodeIfPresent(Double.self, forKey: .borderOpacity) ?? base.borderOpacity
+        borderWidth = try c.decodeIfPresent(Double.self, forKey: .borderWidth) ?? base.borderWidth
+        cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? base.cornerRadius
+        paddingX = try c.decodeIfPresent(Double.self, forKey: .paddingX) ?? base.paddingX
+        paddingY = try c.decodeIfPresent(Double.self, forKey: .paddingY) ?? base.paddingY
+        trackHeight = try c.decodeIfPresent(Double.self, forKey: .trackHeight) ?? base.trackHeight
+        trackOpacity = try c.decodeIfPresent(Double.self, forKey: .trackOpacity) ?? base.trackOpacity
+        fillColor = try c.decodeIfPresent(OverlayColor.self, forKey: .fillColor) ?? base.fillColor
+        tickMarksEnabled = try c.decodeIfPresent(Bool.self, forKey: .tickMarksEnabled) ?? base.tickMarksEnabled
+        tickDensity = min(max(try c.decodeIfPresent(Int.self, forKey: .tickDensity) ?? base.tickDensity, 2), 40)
+        currentMarkerEnabled = try c.decodeIfPresent(Bool.self, forKey: .currentMarkerEnabled) ?? base.currentMarkerEnabled
+        currentMarkerStyle = try c.decodeIfPresent(DistanceTimelineMarkerStyle.self, forKey: .currentMarkerStyle) ?? base.currentMarkerStyle
+        currentMarkerColor = try c.decodeIfPresent(OverlayColor.self, forKey: .currentMarkerColor) ?? base.currentMarkerColor
+        glowEnabled = try c.decodeIfPresent(Bool.self, forKey: .glowEnabled) ?? base.glowEnabled
+        fadeEnabled = try c.decodeIfPresent(Bool.self, forKey: .fadeEnabled) ?? base.fadeEnabled
+        fadeEdge = try c.decodeIfPresent(DistanceTimelineFadeEdge.self, forKey: .fadeEdge) ?? base.fadeEdge
+        fadeAmount = try c.decodeIfPresent(Double.self, forKey: .fadeAmount) ?? base.fadeAmount
+        mediaSlotEnabled = try c.decodeIfPresent(Bool.self, forKey: .mediaSlotEnabled) ?? base.mediaSlotEnabled
+        mediaSlotMode = try c.decodeIfPresent(DistanceTimelineMediaSlotMode.self, forKey: .mediaSlotMode) ?? base.mediaSlotMode
+        mediaSystemImage = try c.decodeIfPresent(String.self, forKey: .mediaSystemImage) ?? base.mediaSystemImage
+        mediaSlotSize = try c.decodeIfPresent(Double.self, forKey: .mediaSlotSize) ?? base.mediaSlotSize
+        mediaSlot = try c.decodeIfPresent(OverlayIconSlot.self, forKey: .mediaSlot) ?? base.mediaSlot
+        elevationProfileVisible = try c.decodeIfPresent(Bool.self, forKey: .elevationProfileVisible) ?? base.elevationProfileVisible
+
+        if (try legacy.decodeIfPresent(Bool.self, forKey: .showPercent) ?? false), !statsBar.visible {
+            statsBar.visible = true
+            statsBar.placement = .rightAttached
+            statsBar.inside = false
+            statsBar.layoutMode = .compact
+            if statsBar.slots.isEmpty {
+                statsBar.slots = DistanceTimelineStatsBarConfig.default.slots
+            }
+            statsBar.slots[0] = DistanceTimelineStatsBarSlot(metric: .progress, visible: true, customLabel: "")
+        }
+    }
+
     /// Top edge Y of the axis label text band (layout coordinates, +Y downward), aligned with export `drawPlainText` rects.
     func distanceTimelineAxisLabelTextTopY(
         trackRect: CGRect,
@@ -2055,22 +1365,6 @@ enum OverlayRouteMapMarkerStyle: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-enum OverlayRouteMapLegendMode: String, CaseIterable, Identifiable, Codable {
-    case minimal
-    case startFinishDistance
-    case gradientBand
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .minimal: "Minimal"
-        case .startFinishDistance: "With Distance"
-        case .gradientBand: "Gradient Band"
-        }
-    }
-}
-
 enum OverlayRouteMapBackgroundStyle: String, CaseIterable, Identifiable, Codable {
     case none
     case dark
@@ -2087,99 +1381,6 @@ enum OverlayRouteMapBackgroundStyle: String, CaseIterable, Identifiable, Codable
         case .light: "Light"
         case .terrain: "Terrain"
         case .satellite: "Satellite"
-        }
-    }
-
-    /// Map style choices excluding `.none`. The Inspector's Map Style picker
-    /// uses this list since "show map" is a separate toggle.
-    static var visibleCases: [OverlayRouteMapBackgroundStyle] { [.dark, .light, .terrain, .satellite] }
-}
-
-/// Container visual preset for the Route Map overlay. Selecting a preset
-/// writes a bundle of defaults onto the element (`routeMapShape`,
-/// shared background fade fields, `routeMapMapOpacity`, `shadowEnabled`,
-/// `shadowOpacity`, `shadowRadius`, `shadowOffsetX`, `shadowOffsetY`).
-///
-/// See `docs/design/overlays/route-map/route-map-overlay-ui.md` and
-/// `docs/design/overlays/route-map/route-map-overlay-ui.spec.json` for the table of values each
-/// preset applies.
-enum OverlayRouteMapContainerPreset: String, CaseIterable, Identifiable, Codable {
-    case squareHardEdge
-    case circleHardEdge
-    case squareGradientEdge
-    case circleGradientEdge
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .squareHardEdge: "Square Hard"
-        case .circleHardEdge: "Circle Hard"
-        case .squareGradientEdge: "Square Gradient"
-        case .circleGradientEdge: "Circle Gradient"
-        }
-    }
-
-    var shape: OverlayRouteMapShape {
-        switch self {
-        case .squareHardEdge, .squareGradientEdge: .square
-        case .circleHardEdge, .circleGradientEdge: .circle
-        }
-    }
-
-    var edgeFade: OverlayRouteMapEdgeFade {
-        switch self {
-        case .squareHardEdge, .circleHardEdge: .solid
-        case .squareGradientEdge, .circleGradientEdge: .fadeOut
-        }
-    }
-
-    /// Edge softness amount. `0` for hard-edge presets so the renderer skips
-    /// the alpha mask and clips with the raw shape.
-    var fadeAmount: Double {
-        switch self {
-        case .squareHardEdge, .circleHardEdge: 0
-        case .squareGradientEdge: 0.30
-        case .circleGradientEdge: 0.34
-        }
-    }
-
-    var mapOpacity: Double {
-        switch self {
-        case .squareHardEdge, .circleHardEdge: 0.72
-        case .squareGradientEdge, .circleGradientEdge: 0.58
-        }
-    }
-
-    var shadowEnabled: Bool {
-        switch self {
-        case .squareHardEdge, .circleHardEdge: true
-        case .squareGradientEdge, .circleGradientEdge: false
-        }
-    }
-
-    var shadowOpacity: Double {
-        switch self {
-        case .squareHardEdge: 0.35
-        case .circleHardEdge: 0.38
-        case .squareGradientEdge, .circleGradientEdge: 0
-        }
-    }
-
-    var shadowRadius: Double {
-        switch self {
-        case .squareHardEdge: 14
-        case .circleHardEdge: 16
-        case .squareGradientEdge, .circleGradientEdge: 0
-        }
-    }
-
-    var shadowOffsetX: Double { 0 }
-
-    var shadowOffsetY: Double {
-        switch self {
-        case .squareHardEdge, .circleHardEdge: 6
-        case .squareGradientEdge, .circleGradientEdge: 0
         }
     }
 }
@@ -2327,113 +1528,44 @@ struct RouteMapStatsBarSlot: Equatable, Codable {
 }
 
 struct OverlayRouteMapStatsBarConfig: Equatable, Codable {
-    var visible: Bool
-    var placement: RouteMapStatsBarPlacement
-    var inside: Bool
-    var layoutMode: RouteMapStatsBarLayoutMode
+    var visible: Bool = false
+    var placement: RouteMapStatsBarPlacement = .bottomAttached
+    var inside: Bool = false
+    var layoutMode: RouteMapStatsBarLayoutMode = .equalColumns
     /// Bar thickness in design units. For bottom/top this is height;
     /// for left/right this is the horizontal width. Range 32...160.
-    var height: Double
+    var height: Double = 64
     /// Long-side span in design units. 0 = auto (fills map edge span).
-    var width: Double
-    var offsetX: Double
-    var offsetY: Double
-    var itemSpacing: Double
-    var backgroundOpacity: Double
+    var width: Double = 0
+    var offsetX: Double = 0
+    var offsetY: Double = 0
+    var itemSpacing: Double = 0
+    var backgroundOpacity: Double = 0.88
     /// Gaussian blur radius applied to the bar background (design units). 0 = off.
-    var blurRadius: Double
+    var blurRadius: Double = 0
     /// Opacity of the 1 pt divider lines between slots.
-    var dividerOpacity: Double
+    var dividerOpacity: Double = 0.12
     /// Corner radius of the bar background shape (design units).
-    var cornerRadius: Double
-    var valueFontName: String
-    var valueFontSize: Double
-    var valueFontWeight: OverlayFontWeight
-    var valueColor: OverlayColor
-    var labelFontName: String
-    var labelFontSize: Double
-    var labelFontWeight: OverlayFontWeight
-    var labelColor: OverlayColor
-    var slots: [RouteMapStatsBarSlot]
+    var cornerRadius: Double = 0
+    var valueFontName: String = FontLibraryManager.currentDefaultFamily
+    var valueFontSize: Double = 30
+    var valueFontWeight: OverlayFontWeight = .semibold
+    var valueColor: OverlayColor = .white
+    var labelFontName: String = FontLibraryManager.currentDefaultFamily
+    var labelFontSize: Double = 10
+    var labelFontWeight: OverlayFontWeight = .medium
+    var labelColor: OverlayColor = OverlayColor(red: 1, green: 1, blue: 1, alpha: 0.58)
+    var slots: [RouteMapStatsBarSlot] = [
+        RouteMapStatsBarSlot(metric: .distance,    visible: true,  customLabel: ""),
+        RouteMapStatsBarSlot(metric: .pace,        visible: true,  customLabel: ""),
+        RouteMapStatsBarSlot(metric: .elapsedTime, visible: true,  customLabel: ""),
+        RouteMapStatsBarSlot(metric: .heartRate,   visible: false, customLabel: ""),
+    ]
 
-    static let `default` = OverlayRouteMapStatsBarConfig(
-        visible: false,
-        placement: .bottomAttached,
-        inside: false,
-        layoutMode: .equalColumns,
-        height: 64,
-        width: 0,
-        offsetX: 0,
-        offsetY: 0,
-        itemSpacing: 0,
-        backgroundOpacity: 0.88,
-        blurRadius: 0,
-        dividerOpacity: 0.12,
-        cornerRadius: 0,
-        valueFontName: FontLibraryManager.currentDefaultFamily,
-        valueFontSize: 30,
-        valueFontWeight: .semibold,
-        valueColor: .white,
-        labelFontName: FontLibraryManager.currentDefaultFamily,
-        labelFontSize: 10,
-        labelFontWeight: .medium,
-        labelColor: OverlayColor(red: 1, green: 1, blue: 1, alpha: 0.58),
-        slots: [
-            RouteMapStatsBarSlot(metric: .distance,    visible: true,  customLabel: ""),
-            RouteMapStatsBarSlot(metric: .pace,        visible: true,  customLabel: ""),
-            RouteMapStatsBarSlot(metric: .elapsedTime, visible: true,  customLabel: ""),
-            RouteMapStatsBarSlot(metric: .heartRate,   visible: false, customLabel: ""),
-        ]
-    )
+    static let `default` = OverlayRouteMapStatsBarConfig()
+}
 
-    init(
-        visible: Bool,
-        placement: RouteMapStatsBarPlacement = .bottomAttached,
-        inside: Bool = false,
-        layoutMode: RouteMapStatsBarLayoutMode = .equalColumns,
-        height: Double = 64,
-        width: Double = 0,
-        offsetX: Double = 0,
-        offsetY: Double = 0,
-        itemSpacing: Double = 0,
-        backgroundOpacity: Double = 0.88,
-        blurRadius: Double = 0,
-        dividerOpacity: Double = 0.12,
-        cornerRadius: Double = 0,
-        valueFontName: String = FontLibraryManager.currentDefaultFamily,
-        valueFontSize: Double = 30,
-        valueFontWeight: OverlayFontWeight = .semibold,
-        valueColor: OverlayColor = .white,
-        labelFontName: String = FontLibraryManager.currentDefaultFamily,
-        labelFontSize: Double = 10,
-        labelFontWeight: OverlayFontWeight = .medium,
-        labelColor: OverlayColor = OverlayColor(red: 1, green: 1, blue: 1, alpha: 0.58),
-        slots: [RouteMapStatsBarSlot]
-    ) {
-        self.visible = visible
-        self.placement = placement
-        self.inside = inside
-        self.layoutMode = layoutMode
-        self.height = min(max(height, 32), 160)
-        self.width = max(width, 0)
-        self.offsetX = offsetX
-        self.offsetY = offsetY
-        self.itemSpacing = min(max(itemSpacing, 0), 32)
-        self.backgroundOpacity = min(max(backgroundOpacity, 0), 1)
-        self.blurRadius = min(max(blurRadius, 0), 32)
-        self.dividerOpacity = min(max(dividerOpacity, 0), 1)
-        self.cornerRadius = min(max(cornerRadius, 0), 40)
-        self.valueFontName = valueFontName
-        self.valueFontSize = valueFontSize
-        self.valueFontWeight = valueFontWeight
-        self.valueColor = valueColor
-        self.labelFontName = labelFontName
-        self.labelFontSize = labelFontSize
-        self.labelFontWeight = labelFontWeight
-        self.labelColor = labelColor
-        self.slots = slots
-    }
-
+extension OverlayRouteMapStatsBarConfig {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         visible           = try c.decodeIfPresent(Bool.self,                        forKey: .visible)           ?? false
@@ -2684,8 +1816,6 @@ enum WeatherDataSource: String, Identifiable, Equatable, Codable {
 
     var id: String { rawValue }
 
-    static let inspectorCases: [WeatherDataSource] = [.manual, .openMeteo, .openWeather]
-
     var label: String {
         switch self {
         case .fitTemperature: "Activity Temperature"
@@ -2827,7 +1957,7 @@ struct WeatherTextStyle: Equatable, Codable {
 
 struct WeatherWidgetStyle: Equatable, Codable {
     var dataSource: WeatherDataSource
-    var useFITTemperature: Bool
+    var useFITTemperature: Bool = false
     var manualCondition: WeatherCondition
     var manualTemperatureCelsius: Double
     var manualHumidity: Double
@@ -2872,100 +2002,6 @@ struct WeatherWidgetStyle: Equatable, Codable {
     var slotLabelTextStyle: WeatherTextStyle
     var cachedWeather: WeatherPayload?
 
-    init(
-        dataSource: WeatherDataSource,
-        useFITTemperature: Bool = false,
-        manualCondition: WeatherCondition,
-        manualTemperatureCelsius: Double,
-        manualHumidity: Double,
-        manualHigh: Double,
-        manualLow: Double,
-        manualWind: Double,
-        manualFeelsLike: Double,
-        conditionLabelOverride: String,
-        humiditySuffix: String,
-        humidityMetricLabel: String,
-        windMetricLabel: String,
-        feelsLikeMetricLabel: String,
-        temperatureUnit: WeatherTemperatureUnit,
-        locationText: String,
-        showLocation: Bool,
-        showWeekday: Bool,
-        showHumidity: Bool,
-        showHighLow: Bool,
-        showWind: Bool,
-        showFeelsLike: Bool,
-        metricSlots: [WeatherMetricSlotValue],
-        cardBackgroundColor: OverlayColor,
-        cardBackgroundOpacity: Double,
-        cardCornerRadius: Double,
-        dividerEnabled: Bool,
-        dividerColor: OverlayColor,
-        dividerThickness: Double,
-        dividerOpacity: Double,
-        palette: WeatherWidgetPalette,
-        iconSize: Double,
-        showIcon: Bool,
-        showConditionLabel: Bool,
-        width: Double,
-        height: Double,
-        slotBackgroundColor: OverlayColor,
-        slotBackgroundOpacity: Double,
-        slotSpacing: Double,
-        locationTextStyle: WeatherTextStyle,
-        conditionTextStyle: WeatherTextStyle,
-        temperatureTextStyle: WeatherTextStyle,
-        slotTitleTextStyle: WeatherTextStyle,
-        slotLabelTextStyle: WeatherTextStyle,
-        cachedWeather: WeatherPayload?
-    ) {
-        self.dataSource = dataSource
-        self.useFITTemperature = useFITTemperature
-        self.manualCondition = manualCondition
-        self.manualTemperatureCelsius = manualTemperatureCelsius
-        self.manualHumidity = manualHumidity
-        self.manualHigh = manualHigh
-        self.manualLow = manualLow
-        self.manualWind = manualWind
-        self.manualFeelsLike = manualFeelsLike
-        self.conditionLabelOverride = conditionLabelOverride
-        self.humiditySuffix = humiditySuffix
-        self.humidityMetricLabel = humidityMetricLabel
-        self.windMetricLabel = windMetricLabel
-        self.feelsLikeMetricLabel = feelsLikeMetricLabel
-        self.temperatureUnit = temperatureUnit
-        self.locationText = locationText
-        self.showLocation = showLocation
-        self.showWeekday = showWeekday
-        self.showHumidity = showHumidity
-        self.showHighLow = showHighLow
-        self.showWind = showWind
-        self.showFeelsLike = showFeelsLike
-        self.metricSlots = Self.normalizedMetricSlots(metricSlots)
-        self.cardBackgroundColor = cardBackgroundColor
-        self.cardBackgroundOpacity = cardBackgroundOpacity
-        self.cardCornerRadius = cardCornerRadius
-        self.dividerEnabled = dividerEnabled
-        self.dividerColor = dividerColor
-        self.dividerThickness = dividerThickness
-        self.dividerOpacity = dividerOpacity
-        self.palette = palette
-        self.iconSize = iconSize
-        self.showIcon = showIcon
-        self.showConditionLabel = showConditionLabel
-        self.width = width
-        self.height = height
-        self.slotBackgroundColor = slotBackgroundColor
-        self.slotBackgroundOpacity = slotBackgroundOpacity
-        self.slotSpacing = slotSpacing
-        self.locationTextStyle = locationTextStyle
-        self.conditionTextStyle = conditionTextStyle
-        self.temperatureTextStyle = temperatureTextStyle
-        self.slotTitleTextStyle = slotTitleTextStyle
-        self.slotLabelTextStyle = slotLabelTextStyle
-        self.cachedWeather = cachedWeather
-    }
-
     static let `default` = WeatherWidgetStyle.simpleCard
 
     static let simpleCard = WeatherWidgetStyle(
@@ -2993,6 +2029,32 @@ struct WeatherWidgetStyle: Equatable, Codable {
         cachedWeather: nil
     )
 
+    func normalizedMetricSlots() -> [WeatherMetricSlotValue] {
+        Self.normalizedMetricSlots(metricSlots)
+    }
+
+    /// The single card renders one inline metric.
+    static func normalizedMetricSlots(_ slots: [WeatherMetricSlotValue]) -> [WeatherMetricSlotValue] {
+        [slots.first ?? .humidity]
+    }
+
+    private static func legacyMetricSlots(
+        showHumidity: Bool,
+        showHighLow: Bool,
+        showWind: Bool,
+        showFeelsLike: Bool,
+        fallback: [WeatherMetricSlotValue]
+    ) -> [WeatherMetricSlotValue] {
+        var slots: [WeatherMetricSlotValue] = []
+        if showHumidity { slots.append(.humidity) }
+        if showHighLow { slots.append(.highLow) }
+        if showWind { slots.append(.wind) }
+        if showFeelsLike { slots.append(.feelsLike) }
+        return slots.isEmpty ? fallback : slots
+    }
+}
+
+extension WeatherWidgetStyle {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = WeatherWidgetStyle.simpleCard
@@ -3051,35 +2113,5 @@ struct WeatherWidgetStyle: Equatable, Codable {
         slotTitleTextStyle = try c.decodeIfPresent(WeatherTextStyle.self, forKey: .slotTitleTextStyle) ?? defaults.slotTitleTextStyle
         slotLabelTextStyle = try c.decodeIfPresent(WeatherTextStyle.self, forKey: .slotLabelTextStyle) ?? defaults.slotLabelTextStyle
         cachedWeather = try c.decodeIfPresent(WeatherPayload.self, forKey: .cachedWeather)
-    }
-
-    func normalizedMetricSlots() -> [WeatherMetricSlotValue] {
-        Self.normalizedMetricSlots(metricSlots)
-    }
-
-    /// The single card renders one inline metric.
-    static func normalizedMetricSlots(_ slots: [WeatherMetricSlotValue]) -> [WeatherMetricSlotValue] {
-        [slots.first ?? .humidity]
-    }
-
-    private static func legacyMetricSlots(
-        showHumidity: Bool,
-        showHighLow: Bool,
-        showWind: Bool,
-        showFeelsLike: Bool,
-        fallback: [WeatherMetricSlotValue]
-    ) -> [WeatherMetricSlotValue] {
-        var slots: [WeatherMetricSlotValue] = []
-        if showHumidity { slots.append(.humidity) }
-        if showHighLow { slots.append(.highLow) }
-        if showWind { slots.append(.wind) }
-        if showFeelsLike { slots.append(.feelsLike) }
-        return slots.isEmpty ? fallback : slots
-    }
-}
-
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
     }
 }

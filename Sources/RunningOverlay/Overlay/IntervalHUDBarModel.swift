@@ -327,90 +327,54 @@ struct IntervalHUDBarStyle: Equatable, Codable {
     var metricValueText: IntervalHUDBarTextStyle
     var metricUnitText: IntervalHUDBarTextStyle
 
-    init(
-        width: Double,
-        height: Double,
-        bottomBarEnabled: Bool,
-        bottomBarMode: IntervalHUDBarBottomBarMode,
-        progressMode: IntervalHUDBarProgressMode,
-        hrDropMode: IntervalHUDBarHRDropMode,
-        remainingPrimary: IntervalHUDBarRemainingPrimary,
-        showsRep: Bool,
-        showsPhase: Bool,
-        phaseDetailMode: IntervalHUDBarPhaseDetailMode,
-        restPhaseDetailMode: IntervalHUDBarPhaseDetailMode,
-        showsRemaining: Bool,
-        showsZone: Bool,
-        zoneDisplayMode: IntervalHUDBarZoneDisplayMode,
-        metricSlots: [IntervalHUDBarMetricSlot],
-        phaseColorFallback: OverlayColor,
-        trackColor: OverlayColor,
-        trackOpacity: Double,
-        bottomBarSpacing: Double,
-        bottomBarGlowEnabled: Bool,
-        bottomBarGlowIntensity: Double,
-        activeZoneWidthShare: Double,
-        activeZoneHeightScale: Double,
-        zoneSegmentGap: Double,
-        bottomBarCornerRadius: Double,
-        bottomBarBorderEnabled: Bool,
-        bottomBarBorderColor: OverlayColor,
-        bottomBarBorderOpacity: Double,
-        bottomBarBorderWidth: Double,
-        inactiveZoneOpacity: Double,
-        zoneMarkerEnabled: Bool,
-        zoneMarkerPosition: IntervalHUDBarZoneMarkerPosition,
-        zoneMarkerShowsValue: Bool,
-        thresholdZoneMarkerEnabled: Bool,
-        labelText: IntervalHUDBarTextStyle,
-        primaryValueText: IntervalHUDBarTextStyle,
-        phaseText: IntervalHUDBarTextStyle,
-        phaseDetailText: IntervalHUDBarTextStyle,
-        metricValueText: IntervalHUDBarTextStyle,
-        metricUnitText: IntervalHUDBarTextStyle
-    ) {
-        self.width = width
-        self.height = height
-        self.bottomBarEnabled = bottomBarEnabled
-        self.bottomBarMode = bottomBarMode
-        self.progressMode = progressMode
-        self.hrDropMode = hrDropMode
-        self.remainingPrimary = remainingPrimary
-        self.showsRep = showsRep
-        self.showsPhase = showsPhase
-        self.phaseDetailMode = phaseDetailMode
-        self.restPhaseDetailMode = restPhaseDetailMode
-        self.showsRemaining = showsRemaining
-        self.showsZone = showsZone
-        self.zoneDisplayMode = zoneDisplayMode
-        self.metricSlots = metricSlots
-        self.phaseColorFallback = phaseColorFallback
-        self.trackColor = trackColor
-        self.trackOpacity = trackOpacity
-        self.bottomBarSpacing = bottomBarSpacing
-        self.bottomBarGlowEnabled = bottomBarGlowEnabled
-        self.bottomBarGlowIntensity = bottomBarGlowIntensity
-        self.activeZoneWidthShare = activeZoneWidthShare
-        self.activeZoneHeightScale = activeZoneHeightScale
-        self.zoneSegmentGap = zoneSegmentGap
-        self.bottomBarCornerRadius = bottomBarCornerRadius
-        self.bottomBarBorderEnabled = bottomBarBorderEnabled
-        self.bottomBarBorderColor = bottomBarBorderColor
-        self.bottomBarBorderOpacity = bottomBarBorderOpacity
-        self.bottomBarBorderWidth = bottomBarBorderWidth
-        self.inactiveZoneOpacity = inactiveZoneOpacity
-        self.zoneMarkerEnabled = zoneMarkerEnabled
-        self.zoneMarkerPosition = zoneMarkerPosition
-        self.zoneMarkerShowsValue = zoneMarkerShowsValue
-        self.thresholdZoneMarkerEnabled = thresholdZoneMarkerEnabled
-        self.labelText = labelText
-        self.primaryValueText = primaryValueText
-        self.phaseText = phaseText
-        self.phaseDetailText = phaseDetailText
-        self.metricValueText = metricValueText
-        self.metricUnitText = metricUnitText
-    }
+    static let `default` = IntervalHUDBarStyle(
+        width: 760,
+        height: 116,
+        bottomBarEnabled: true,
+        bottomBarMode: .lapProgress,
+        progressMode: .distance,
+        hrDropMode: .bpm,
+        remainingPrimary: .time,
+        showsRep: true,
+        showsPhase: true,
+        phaseDetailMode: .distance,
+        restPhaseDetailMode: .distance,
+        showsRemaining: true,
+        showsZone: true,
+        zoneDisplayMode: .hrDropAtRest,
+        metricSlots: [
+            IntervalHUDBarMetricSlot(metric: .heartRate),
+            IntervalHUDBarMetricSlot(metric: .pace)
+        ],
+        phaseColorFallback: OverlayColor(red: 1, green: 0.38, blue: 0.14, alpha: 1),
+        trackColor: .white,
+        trackOpacity: 0.14,
+        bottomBarSpacing: 10,
+        bottomBarGlowEnabled: false,
+        bottomBarGlowIntensity: 0.45,
+        activeZoneWidthShare: 0,
+        activeZoneHeightScale: 1,
+        zoneSegmentGap: 2,
+        bottomBarCornerRadius: 5,
+        bottomBarBorderEnabled: true,
+        bottomBarBorderColor: .white,
+        bottomBarBorderOpacity: 0.12,
+        bottomBarBorderWidth: 1,
+        inactiveZoneOpacity: 0.55,
+        zoneMarkerEnabled: true,
+        zoneMarkerPosition: .above,
+        zoneMarkerShowsValue: true,
+        thresholdZoneMarkerEnabled: true,
+        labelText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 13, fontWeight: .bold),
+        primaryValueText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 34, fontWeight: .bold),
+        phaseText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 30, fontWeight: .bold),
+        phaseDetailText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 20, fontWeight: .semibold),
+        metricValueText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 20, fontWeight: .bold),
+        metricUnitText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 12, fontWeight: .semibold)
+    )
+}
 
+extension IntervalHUDBarStyle {
     init(from decoder: Decoder) throws {
         let defaults = Self.default
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -457,52 +421,6 @@ struct IntervalHUDBarStyle: Equatable, Codable {
         metricValueText = try container.decodeIfPresent(IntervalHUDBarTextStyle.self, forKey: .metricValueText) ?? defaults.metricValueText
         metricUnitText = try container.decodeIfPresent(IntervalHUDBarTextStyle.self, forKey: .metricUnitText) ?? defaults.metricUnitText
     }
-
-    static let `default` = IntervalHUDBarStyle(
-        width: 760,
-        height: 116,
-        bottomBarEnabled: true,
-        bottomBarMode: .lapProgress,
-        progressMode: .distance,
-        hrDropMode: .bpm,
-        remainingPrimary: .time,
-        showsRep: true,
-        showsPhase: true,
-        phaseDetailMode: .distance,
-        restPhaseDetailMode: .distance,
-        showsRemaining: true,
-        showsZone: true,
-        zoneDisplayMode: .hrDropAtRest,
-        metricSlots: [
-            IntervalHUDBarMetricSlot(metric: .heartRate),
-            IntervalHUDBarMetricSlot(metric: .pace)
-        ],
-        phaseColorFallback: OverlayColor(red: 1, green: 0.38, blue: 0.14, alpha: 1),
-        trackColor: .white,
-        trackOpacity: 0.14,
-        bottomBarSpacing: 10,
-        bottomBarGlowEnabled: false,
-        bottomBarGlowIntensity: 0.45,
-        activeZoneWidthShare: 0,
-        activeZoneHeightScale: 1,
-        zoneSegmentGap: 2,
-        bottomBarCornerRadius: 5,
-        bottomBarBorderEnabled: true,
-        bottomBarBorderColor: .white,
-        bottomBarBorderOpacity: 0.12,
-        bottomBarBorderWidth: 1,
-        inactiveZoneOpacity: 0.55,
-        zoneMarkerEnabled: true,
-        zoneMarkerPosition: .above,
-        zoneMarkerShowsValue: true,
-        thresholdZoneMarkerEnabled: true,
-        labelText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 13, fontWeight: .bold),
-        primaryValueText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 34, fontWeight: .bold),
-        phaseText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 30, fontWeight: .bold),
-        phaseDetailText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 20, fontWeight: .semibold),
-        metricValueText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 20, fontWeight: .bold),
-        metricUnitText: IntervalHUDBarTextStyle(fontName: FontLibraryManager.currentDefaultFamily, fontSize: 12, fontWeight: .semibold)
-    )
 }
 
 struct HeartRateZoneSnapshot: Equatable {

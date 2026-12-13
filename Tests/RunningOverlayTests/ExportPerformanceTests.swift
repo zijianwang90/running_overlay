@@ -677,7 +677,6 @@ struct ExportPerformanceTests {
 
     @Test func routeMapStaticCacheRequiresGeometryAndIgnoresLegacyStatsBar() {
         var style = OverlayStyle.default
-        style.routeMapProvider = .mapKit
         style.routeMapStatsBar.visible = false
         let element = OverlayElement(type: .routeMap, position: CGPoint(x: 0.5, y: 0.5), scale: 1, style: style)
         let context = OverlayRenderContext(canvasSize: CGSize(width: 1280, height: 720), activity: sampleRouteActivity(), elapsedTime: 0)

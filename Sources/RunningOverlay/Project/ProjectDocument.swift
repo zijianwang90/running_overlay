@@ -630,9 +630,6 @@ final class ProjectDocument: ObservableObject {
         overlayLayout.elements.append(element)
         selection = .overlayElement(element.id)
         statusMessage = "Added \(type.label) overlay."
-        if type == .weatherWidget {
-            fetchWeatherForNewWeatherWidget(element.id)
-        }
     }
 
     /// Adds a declarative overlay component as one undo point. The reference
@@ -897,7 +894,6 @@ final class ProjectDocument: ObservableObject {
         style.labelFontName = defaultFont
         if type == .routeMap {
             style.routeMapColorMode = .gradient
-            style.routeMapProvider = .mapKit
             style.routeMapBackgroundStyle = .dark
             style.backgroundOpacity = 0.74
             style.foregroundColor = .cyan
@@ -1654,20 +1650,8 @@ final class ProjectDocument: ObservableObject {
         mutate(&overlayLayout.elements[index].style.zoneEdgeBar)
     }
 
-    func fetchWeatherForActivityLocation(_ elementID: OverlayElement.ID) {
-        fetchWeather(elementID, registersUndo: true)
-    }
-
     private func refreshOpenMeteoWeatherWidgetsAfterFitImport() {
         refreshComponentWeatherAfterFitImport()
-        let weatherWidgetIDs = overlayLayout.elements
-            .filter { $0.type == .weatherWidget && $0.style.weatherWidget.dataSource.isAPI }
-            .map(\.id)
-        guard !weatherWidgetIDs.isEmpty else { return }
-
-        for elementID in weatherWidgetIDs {
-            fetchWeatherForNewWeatherWidget(elementID, updatesStatusMessage: false)
-        }
     }
 
     /// One project-level snapshot serves every weather component. Refresh it
@@ -1684,58 +1668,6 @@ final class ProjectDocument: ObservableObject {
             updatesStatusMessage: false,
             source: weatherCache?.dataSource
         )
-    }
-
-    private func fetchWeatherForNewWeatherWidget(_ elementID: OverlayElement.ID, updatesStatusMessage: Bool = true) {
-        guard activity.routePoints.first != nil else {
-            if updatesStatusMessage {
-                statusMessage = "Added Weather Widget overlay. Weather unavailable until the activity route has GPS."
-            }
-            return
-        }
-        fetchWeather(elementID, registersUndo: false, updatesStatusMessage: updatesStatusMessage)
-    }
-
-    private func fetchWeather(
-        _ elementID: OverlayElement.ID,
-        registersUndo: Bool,
-        updatesStatusMessage: Bool = true
-    ) {
-        guard let element = overlayLayout.elements.first(where: { $0.id == elementID }) else {
-            return
-        }
-        let dataSource = element.style.weatherWidget.dataSource
-        // Manual and FIT sources render their own values; only API sources fetch.
-        guard dataSource.isAPI else { return }
-
-        let activity = activity
-        let openWeatherAPIKey = self.openWeatherAPIKey
-        if updatesStatusMessage {
-            statusMessage = "Fetching \(dataSource.label) weather from Activity Location..."
-        }
-
-        Task {
-            do {
-                let payload = try await Self.fetchWeatherPayload(
-                    for: activity,
-                    dataSource: dataSource,
-                    openWeatherAPIKey: openWeatherAPIKey
-                )
-                applyFetchedWeatherPayload(
-                    payload,
-                    dataSource: dataSource,
-                    to: elementID,
-                    registersUndo: registersUndo,
-                    updatesStatusMessage: updatesStatusMessage
-                )
-            } catch {
-                reportWeatherFetchFailure(
-                    error,
-                    registersUndo: registersUndo,
-                    updatesStatusMessage: updatesStatusMessage
-                )
-            }
-        }
     }
 
     /// Fetches one host weather snapshot and resolves its display location.
@@ -1793,27 +1725,6 @@ final class ProjectDocument: ObservableObject {
                 "OpenWeather 401: the API key or One Call 4.0 subscription may still be activating. Verify the key, subscribe to One Call 4.0, or use Open-Meteo.",
                 duration: 6
             )
-        }
-    }
-
-    private func applyFetchedWeatherPayload(
-        _ payload: WeatherPayload,
-        dataSource: WeatherDataSource,
-        to elementID: OverlayElement.ID,
-        registersUndo: Bool,
-        updatesStatusMessage: Bool = true
-    ) {
-        if registersUndo {
-            registerUndoPoint()
-        }
-        guard let index = overlayLayout.elements.firstIndex(where: { $0.id == elementID }) else { return }
-        overlayLayout.elements[index].style.weatherWidget.dataSource = dataSource
-        overlayLayout.elements[index].style.weatherWidget.cachedWeather = payload
-        if let location = payload.resolvedLocation, !location.isEmpty {
-            overlayLayout.elements[index].style.weatherWidget.locationText = location
-        }
-        if updatesStatusMessage {
-            statusMessage = "Weather updated from \(dataSource.label) · \(payload.fetchLocationMode?.label ?? "Activity Location")."
         }
     }
 
@@ -1932,7 +1843,6 @@ final class ProjectDocument: ObservableObject {
             return
         }
         overlayLayout.elements[index].style.foregroundColor = color
-        overlayLayout.elements[index].style.valueColor = color
         overlayLayout.elements[index].style.labelColor = color
         overlayLayout.elements[index].style.unitColor = color
     }
@@ -2058,7 +1968,6 @@ final class ProjectDocument: ObservableObject {
         let type = overlayLayout.elements[index].type
         var style = OverlayStyle.default
         if type == .routeMap {
-            style.routeMapProvider = .mapKit
             style.routeMapBackgroundStyle = .dark
             style.backgroundOpacity = 0.74
             style.foregroundColor = .cyan
