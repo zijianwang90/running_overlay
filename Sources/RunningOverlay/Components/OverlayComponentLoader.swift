@@ -921,17 +921,17 @@ final class OverlayComponentParser {
         case "segmentedBar":
             kind = parseSegmentedBarKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
         case "timelineStrip":
-            kind = parseTimelineStripKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
+            kind = parseTimelineStripNode(object, at: path).map(OverlayComponentNodeKind.timelineStrip)
         case "runningGauge":
-            kind = parseRunningGaugeKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
+            kind = parseRunningGaugeNode(object, at: path).map(OverlayComponentNodeKind.runningGauge)
         case "distanceTimeline":
-            kind = parseDistanceTimelineKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
+            kind = parseDistanceTimelineNode(object, at: path).map(OverlayComponentNodeKind.distanceTimeline)
         case "elevationChart":
-            kind = parseElevationChartKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
+            kind = parseElevationChartNode(object, at: path).map(OverlayComponentNodeKind.elevationChart)
         case "routeMap":
-            kind = parseRouteMapKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
+            kind = parseRouteMapNode(object, at: path).map(OverlayComponentNodeKind.routeMap)
         case "weatherWidget":
-            kind = parseWeatherWidgetKind(object: object, path: path, depth: depth, insideRepeat: insideRepeat, insideStack: insideStack, frame: frame)
+            kind = parseWeatherWidgetNode(object, at: path).map(OverlayComponentNodeKind.weatherWidget)
         default:
             return nil
         }
@@ -953,129 +953,117 @@ final class OverlayComponentParser {
         _ object: [String: OverlayJSONValue],
         at path: String
     ) -> OverlayComponentTimelineStrip? {
-            guard let segments = object["segments"].flatMap({ expression($0, at: "\(path).segments") }) else {
-                error(path, "timelineStrip requires segments")
+        guard let segments = object["segments"].flatMap({ expression($0, at: "\(path).segments") }) else {
+            error(path, "timelineStrip requires segments")
+            return nil
+        }
+        guard let colors = parseTimelineColors(object["colors"], at: "\(path).colors") else {
+            error("\(path).colors", "colors requires warmup, active, rest, cooldown and unknown")
+            return nil
+        }
+        let metricLabelModes: Set<String> = ["hidden", "elapsed", "remaining"]
+        var labels: OverlayComponentTimelineStrip.Labels?
+        if let rawLabels = object["labels"] {
+            let labelsPath = "\(path).labels"
+            guard case .object(let labelObject) = rawLabels,
+                  let font = parseFont(labelObject["font"], at: "\(labelsPath).font") else {
+                error(labelsPath, "labels requires font")
                 return nil
             }
-            guard let colors = parseTimelineColors(object["colors"], at: "\(path).colors") else {
-                error("\(path).colors", "colors requires warmup, active, rest, cooldown and unknown")
-                return nil
-            }
-            var labels: OverlayComponentTimelineStrip.Labels?
-            if let rawLabels = object["labels"] {
-                guard case .object(let labelObject) = rawLabels,
-                      let font = parseFont(labelObject["font"], at: "\(path).labels.font") else {
-                    error("\(path).labels", "labels requires font")
-                    return nil
-                }
-                checkUnknownKeys(labelObject, allowed: [
-                    "font", "currentWorkDistance", "currentWorkTime", "currentRestKind",
-                    "currentRestDistance", "currentRestTime", "neighbor"
-                ], at: "\(path).labels")
-                labels = OverlayComponentTimelineStrip.Labels(
-                    font: font,
-                    currentWorkDistance: labelObject["currentWorkDistance"].flatMap {
-                        timelineEnumSource($0, at: "\(path).labels.currentWorkDistance", allowed: ["hidden", "elapsed", "remaining"])
-                    },
-                    currentWorkTime: labelObject["currentWorkTime"].flatMap {
-                        timelineEnumSource($0, at: "\(path).labels.currentWorkTime", allowed: ["hidden", "elapsed", "remaining"])
-                    },
-                    currentRestKind: labelObject["currentRestKind"].flatMap {
-                        numberSource($0, at: "\(path).labels.currentRestKind")
-                    },
-                    currentRestDistance: labelObject["currentRestDistance"].flatMap {
-                        timelineEnumSource($0, at: "\(path).labels.currentRestDistance", allowed: ["hidden", "elapsed", "remaining"])
-                    },
-                    currentRestTime: labelObject["currentRestTime"].flatMap {
-                        timelineEnumSource($0, at: "\(path).labels.currentRestTime", allowed: ["hidden", "elapsed", "remaining"])
-                    },
-                    neighbor: labelObject["neighbor"].flatMap {
-                        timelineEnumSource($0, at: "\(path).labels.neighbor", allowed: ["hidden", "distance", "time"])
-                    }
-                )
-            }
-            var progress: OverlayComponentTimelineStrip.Progress?
-            if let rawProgress = object["progress"] {
-                guard case .object(let progressObject) = rawProgress,
-                      let value = progressObject["value"].flatMap({ numberSource($0, at: "\(path).progress.value") }),
-                      let progressColor = progressObject["color"].flatMap({ colorSource($0, at: "\(path).progress.color") }) else {
-                    error("\(path).progress", "progress requires value and color")
-                    return nil
-                }
-                checkUnknownKeys(progressObject, allowed: ["value", "color", "opacity"], at: "\(path).progress")
-                progress = OverlayComponentTimelineStrip.Progress(
-                    value: value,
-                    color: progressColor,
-                    opacity: progressObject["opacity"].flatMap { numberSource($0, at: "\(path).progress.opacity") }
-                )
-            }
-            var marker: OverlayComponentTimelineStrip.Marker?
-            if let rawMarker = object["marker"] {
-                guard case .object(let markerObject) = rawMarker,
-                      let markerColor = markerObject["color"].flatMap({ colorSource($0, at: "\(path).marker.color") }),
-                      let markerFont = parseFont(markerObject["font"], at: "\(path).marker.font") else {
-                    error("\(path).marker", "marker requires color and font")
-                    return nil
-                }
-                checkUnknownKeys(markerObject, allowed: [
-                    "enabled", "position", "color", "label", "showsLabel", "font"
-                ], at: "\(path).marker")
-                marker = OverlayComponentTimelineStrip.Marker(
-                    enabled: markerObject["enabled"].flatMap { numberSource($0, at: "\(path).marker.enabled") },
-                    position: markerObject["position"].flatMap {
-                        timelineEnumSource($0, at: "\(path).marker.position", allowed: ["progress", "center"])
-                    },
-                    color: markerColor,
-                    label: markerObject["label"].flatMap { stringSource($0, at: "\(path).marker.label") },
-                    showsLabel: markerObject["showsLabel"].flatMap { numberSource($0, at: "\(path).marker.showsLabel") },
-                    font: markerFont
-                )
-            }
-            var overflow: OverlayComponentTimelineStrip.Overflow?
-            if let rawOverflow = object["overflow"] {
-                guard case .object(let overflowObject) = rawOverflow,
-                      let overflowColor = overflowObject["color"].flatMap({ colorSource($0, at: "\(path).overflow.color") }) else {
-                    error("\(path).overflow", "overflow requires color")
-                    return nil
-                }
-                checkUnknownKeys(overflowObject, allowed: ["enabled", "text", "color", "inset"], at: "\(path).overflow")
-                overflow = OverlayComponentTimelineStrip.Overflow(
-                    enabled: overflowObject["enabled"].flatMap { numberSource($0, at: "\(path).overflow.enabled") },
-                    text: overflowObject["text"].flatMap { stringSource($0, at: "\(path).overflow.text") },
-                    color: overflowColor,
-                    inset: overflowObject["inset"].flatMap { numberSource($0, at: "\(path).overflow.inset") }
-                )
-            }
-        return OverlayComponentTimelineStrip(
-                segments: segments,
-                currentIndex: object["currentIndex"].flatMap { numberSource($0, at: "\(path).currentIndex") },
-                elapsed: object["elapsed"].flatMap { numberSource($0, at: "\(path).elapsed") },
-                mode: object["mode"].flatMap {
-                    timelineEnumSource($0, at: "\(path).mode", allowed: ["emphasized", "equal", "weighted"])
-                },
-                emphasisFraction: object["emphasisFraction"].flatMap { numberSource($0, at: "\(path).emphasisFraction") },
-                window: object["window"].flatMap { numberSource($0, at: "\(path).window") },
-                showsWarmup: object["showsWarmup"].flatMap { numberSource($0, at: "\(path).showsWarmup") },
-                showsRest: object["showsRest"].flatMap { numberSource($0, at: "\(path).showsRest") },
-                showsCooldown: object["showsCooldown"].flatMap { numberSource($0, at: "\(path).showsCooldown") },
-                segmentAreaHeight: object["segmentAreaHeight"].flatMap { numberSource($0, at: "\(path).segmentAreaHeight") },
-                segmentHeight: object["segmentHeight"].flatMap { numberSource($0, at: "\(path).segmentHeight") },
-                currentHeightScale: object["currentHeightScale"].flatMap { numberSource($0, at: "\(path).currentHeightScale") },
-                minSegmentWidth: object["minSegmentWidth"].flatMap { numberSource($0, at: "\(path).minSegmentWidth") },
-                gap: object["gap"].flatMap { numberSource($0, at: "\(path).gap") },
-                radius: object["radius"].flatMap { numberSource($0, at: "\(path).radius") },
-                currentBorderWidth: object["currentBorderWidth"].flatMap { numberSource($0, at: "\(path).currentBorderWidth") },
-                completedOpacity: object["completedOpacity"].flatMap { numberSource($0, at: "\(path).completedOpacity") },
-                futureOpacity: object["futureOpacity"].flatMap { numberSource($0, at: "\(path).futureOpacity") },
-                colors: colors,
-                labels: labels,
-                progress: progress,
-                marker: marker,
-                overflow: overflow,
-                repText: object["repText"].flatMap { stringSource($0, at: "\(path).repText") },
-                distanceProgress: object["distanceProgress"].flatMap { numberSource($0, at: "\(path).distanceProgress") }
+            checkUnknownKeys(labelObject, allowed: [
+                "font", "currentWorkDistance", "currentWorkTime", "currentRestKind",
+                "currentRestDistance", "currentRestTime", "neighbor"
+            ], at: labelsPath)
+            labels = OverlayComponentTimelineStrip.Labels(
+                font: font,
+                currentWorkDistance: enumField("currentWorkDistance", in: labelObject, at: labelsPath, allowed: metricLabelModes),
+                currentWorkTime: enumField("currentWorkTime", in: labelObject, at: labelsPath, allowed: metricLabelModes),
+                currentRestKind: numberField("currentRestKind", in: labelObject, at: labelsPath),
+                currentRestDistance: enumField("currentRestDistance", in: labelObject, at: labelsPath, allowed: metricLabelModes),
+                currentRestTime: enumField("currentRestTime", in: labelObject, at: labelsPath, allowed: metricLabelModes),
+                neighbor: enumField("neighbor", in: labelObject, at: labelsPath, allowed: ["hidden", "distance", "time"])
             )
-
+        }
+        var progress: OverlayComponentTimelineStrip.Progress?
+        if let rawProgress = object["progress"] {
+            let progressPath = "\(path).progress"
+            guard case .object(let progressObject) = rawProgress,
+                  let value = numberField("value", in: progressObject, at: progressPath),
+                  let progressColor = colorField("color", in: progressObject, at: progressPath) else {
+                error(progressPath, "progress requires value and color")
+                return nil
+            }
+            checkUnknownKeys(progressObject, allowed: ["value", "color", "opacity"], at: progressPath)
+            progress = OverlayComponentTimelineStrip.Progress(
+                value: value,
+                color: progressColor,
+                opacity: numberField("opacity", in: progressObject, at: progressPath)
+            )
+        }
+        var marker: OverlayComponentTimelineStrip.Marker?
+        if let rawMarker = object["marker"] {
+            let markerPath = "\(path).marker"
+            guard case .object(let markerObject) = rawMarker,
+                  let markerColor = colorField("color", in: markerObject, at: markerPath),
+                  let markerFont = parseFont(markerObject["font"], at: "\(markerPath).font") else {
+                error(markerPath, "marker requires color and font")
+                return nil
+            }
+            checkUnknownKeys(markerObject, allowed: [
+                "enabled", "position", "color", "label", "showsLabel", "font"
+            ], at: markerPath)
+            marker = OverlayComponentTimelineStrip.Marker(
+                enabled: numberField("enabled", in: markerObject, at: markerPath),
+                position: enumField("position", in: markerObject, at: markerPath, allowed: ["progress", "center"]),
+                color: markerColor,
+                label: stringField("label", in: markerObject, at: markerPath),
+                showsLabel: numberField("showsLabel", in: markerObject, at: markerPath),
+                font: markerFont
+            )
+        }
+        var overflow: OverlayComponentTimelineStrip.Overflow?
+        if let rawOverflow = object["overflow"] {
+            let overflowPath = "\(path).overflow"
+            guard case .object(let overflowObject) = rawOverflow,
+                  let overflowColor = colorField("color", in: overflowObject, at: overflowPath) else {
+                error(overflowPath, "overflow requires color")
+                return nil
+            }
+            checkUnknownKeys(overflowObject, allowed: ["enabled", "text", "color", "inset"], at: overflowPath)
+            overflow = OverlayComponentTimelineStrip.Overflow(
+                enabled: numberField("enabled", in: overflowObject, at: overflowPath),
+                text: stringField("text", in: overflowObject, at: overflowPath),
+                color: overflowColor,
+                inset: numberField("inset", in: overflowObject, at: overflowPath)
+            )
+        }
+        return OverlayComponentTimelineStrip(
+            segments: segments,
+            currentIndex: numberField("currentIndex", in: object, at: path),
+            elapsed: numberField("elapsed", in: object, at: path),
+            mode: enumField("mode", in: object, at: path, allowed: ["emphasized", "equal", "weighted"]),
+            emphasisFraction: numberField("emphasisFraction", in: object, at: path),
+            window: numberField("window", in: object, at: path),
+            showsWarmup: numberField("showsWarmup", in: object, at: path),
+            showsRest: numberField("showsRest", in: object, at: path),
+            showsCooldown: numberField("showsCooldown", in: object, at: path),
+            segmentAreaHeight: numberField("segmentAreaHeight", in: object, at: path),
+            segmentHeight: numberField("segmentHeight", in: object, at: path),
+            currentHeightScale: numberField("currentHeightScale", in: object, at: path),
+            minSegmentWidth: numberField("minSegmentWidth", in: object, at: path),
+            gap: numberField("gap", in: object, at: path),
+            radius: numberField("radius", in: object, at: path),
+            currentBorderWidth: numberField("currentBorderWidth", in: object, at: path),
+            completedOpacity: numberField("completedOpacity", in: object, at: path),
+            futureOpacity: numberField("futureOpacity", in: object, at: path),
+            colors: colors,
+            labels: labels,
+            progress: progress,
+            marker: marker,
+            overflow: overflow,
+            repText: stringField("repText", in: object, at: path),
+            distanceProgress: numberField("distanceProgress", in: object, at: path)
+        )
     }
 
     @inline(never)
@@ -1765,30 +1753,47 @@ final class OverlayComponentParser {
         ))
     }
 
-    @inline(never)
-    private func parseTimelineStripKind(
-        object: [String: OverlayJSONValue],
-        path: String,
-        depth: Int,
-        insideRepeat: Bool,
-        insideStack: Bool,
-        frame: OverlayComponentFrame?
-    ) -> OverlayComponentNodeKind? {
-        guard let strip = parseTimelineStripNode(object, at: path) else { return nil }
-        return .timelineStrip(strip)
+    private static let fontWeightRawValues = Set(OverlayComponentFontWeight.allCases.map(\.rawValue))
+
+    private func numberField(
+        _ key: String,
+        in object: [String: OverlayJSONValue],
+        at path: String
+    ) -> OverlayComponentNumberSource? {
+        object[key].flatMap { numberSource($0, at: "\(path).\(key)") }
     }
 
-    @inline(never)
-    private func parseRunningGaugeKind(
-        object: [String: OverlayJSONValue],
-        path: String,
-        depth: Int,
-        insideRepeat: Bool,
-        insideStack: Bool,
-        frame: OverlayComponentFrame?
-    ) -> OverlayComponentNodeKind? {
-        guard let gauge = parseRunningGaugeNode(object, at: path) else { return nil }
-        return .runningGauge(gauge)
+    private func colorField(
+        _ key: String,
+        in object: [String: OverlayJSONValue],
+        at path: String
+    ) -> OverlayComponentColorSource? {
+        object[key].flatMap { colorSource($0, at: "\(path).\(key)") }
+    }
+
+    private func stringField(
+        _ key: String,
+        in object: [String: OverlayJSONValue],
+        at path: String
+    ) -> OverlayComponentStringSource? {
+        object[key].flatMap { stringSource($0, at: "\(path).\(key)") }
+    }
+
+    private func enumField(
+        _ key: String,
+        in object: [String: OverlayJSONValue],
+        at path: String,
+        allowed: Set<String>
+    ) -> OverlayComponentStringSource? {
+        object[key].flatMap { timelineEnumSource($0, at: "\(path).\(key)", allowed: allowed) }
+    }
+
+    private func weightField(
+        _ key: String,
+        in object: [String: OverlayJSONValue],
+        at path: String
+    ) -> OverlayComponentStringSource? {
+        enumField(key, in: object, at: path, allowed: Self.fontWeightRawValues)
     }
 
     @inline(never)
@@ -1824,8 +1829,7 @@ final class OverlayComponentParser {
                     error(regionPath, "region must be an object")
                     return nil
                 }
-                guard let metricValue = regionObject["metric"],
-                      let metric = stringSource(metricValue, at: "\(regionPath).metric") else {
+                guard let metric = stringField("metric", in: regionObject, at: regionPath) else {
                     error("\(regionPath).metric", "region requires metric")
                     return nil
                 }
@@ -1833,102 +1837,58 @@ final class OverlayComponentParser {
                     error("\(regionPath).metric", "unknown metric '\(literal)'")
                     return nil
                 }
-                if let rawRegion = regionObject["region"] {
-                    _ = timelineEnumSource(rawRegion, at: "\(regionPath).region", allowed: regionNames)
-                }
-                for key in ["valueWeight", "labelWeight"] {
-                    if let rawWeight = regionObject[key] {
-                        _ = timelineEnumSource(
-                            rawWeight,
-                            at: "\(regionPath).\(key)",
-                            allowed: Set(OverlayComponentFontWeight.allCases.map(\.rawValue))
-                        )
-                    }
-                }
                 parsed.append(OverlayComponentRunningGauge.Region(
-                    region: regionObject["region"].flatMap {
-                        timelineEnumSource($0, at: "\(regionPath).region", allowed: regionNames)
-                    },
+                    region: enumField("region", in: regionObject, at: regionPath, allowed: regionNames),
                     metric: metric,
-                    customLabel: regionObject["customLabel"].flatMap { stringSource($0, at: "\(regionPath).customLabel") },
-                    showLabel: regionObject["showLabel"].flatMap { numberSource($0, at: "\(regionPath).showLabel") },
-                    showUnit: regionObject["showUnit"].flatMap { numberSource($0, at: "\(regionPath).showUnit") },
-                    valueFontScale: regionObject["valueFontScale"].flatMap { numberSource($0, at: "\(regionPath).valueFontScale") },
-                    labelFontScale: regionObject["labelFontScale"].flatMap { numberSource($0, at: "\(regionPath).labelFontScale") },
-                    unitFontScale: regionObject["unitFontScale"].flatMap { numberSource($0, at: "\(regionPath).unitFontScale") },
-                    valueWeight: regionObject["valueWeight"].flatMap {
-                        timelineEnumSource($0, at: "\(regionPath).valueWeight", allowed: Set(OverlayComponentFontWeight.allCases.map(\.rawValue)))
-                    },
-                    labelWeight: regionObject["labelWeight"].flatMap {
-                        timelineEnumSource($0, at: "\(regionPath).labelWeight", allowed: Set(OverlayComponentFontWeight.allCases.map(\.rawValue)))
-                    },
-                    valueColor: regionObject["valueColor"].flatMap { colorSource($0, at: "\(regionPath).valueColor") },
-                    labelColor: regionObject["labelColor"].flatMap { colorSource($0, at: "\(regionPath).labelColor") }
+                    customLabel: stringField("customLabel", in: regionObject, at: regionPath),
+                    showLabel: numberField("showLabel", in: regionObject, at: regionPath),
+                    showUnit: numberField("showUnit", in: regionObject, at: regionPath),
+                    valueFontScale: numberField("valueFontScale", in: regionObject, at: regionPath),
+                    labelFontScale: numberField("labelFontScale", in: regionObject, at: regionPath),
+                    unitFontScale: numberField("unitFontScale", in: regionObject, at: regionPath),
+                    valueWeight: weightField("valueWeight", in: regionObject, at: regionPath),
+                    labelWeight: weightField("labelWeight", in: regionObject, at: regionPath),
+                    valueColor: colorField("valueColor", in: regionObject, at: regionPath),
+                    labelColor: colorField("labelColor", in: regionObject, at: regionPath)
                 ))
             }
             regions = parsed
         }
-        func numberOrNil(_ key: String) -> OverlayComponentNumberSource? {
-            object[key].flatMap { numberSource($0, at: "\(path).\(key)") }
-        }
-        func colorOrNil(_ key: String) -> OverlayComponentColorSource? {
-            object[key].flatMap { colorSource($0, at: "\(path).\(key)") }
-        }
-        func weightOrNil(_ key: String) -> OverlayComponentStringSource? {
-            object[key].flatMap {
-                timelineEnumSource($0, at: "\(path).\(key)", allowed: Set(OverlayComponentFontWeight.allCases.map(\.rawValue)))
-            }
-        }
         return OverlayComponentRunningGauge(
-            layoutPreset: object["layoutPreset"].flatMap {
-                timelineEnumSource($0, at: "\(path).layoutPreset", allowed: layoutPresets)
-            },
-            progress: numberOrNil("progress"),
-            dialBackgroundColor: colorOrNil("dialBackgroundColor"),
-            dialBackgroundOpacity: numberOrNil("dialBackgroundOpacity"),
-            glassEffectEnabled: numberOrNil("glassEffectEnabled"),
-            outerRingEnabled: numberOrNil("outerRingEnabled"),
-            outerRingColor: colorOrNil("outerRingColor"),
-            outerRingOpacity: numberOrNil("outerRingOpacity"),
-            outerRingWidthScale: numberOrNil("outerRingWidthScale"),
-            tickMarksEnabled: numberOrNil("tickMarksEnabled"),
-            tickColor: colorOrNil("tickColor"),
-            tickOpacity: numberOrNil("tickOpacity"),
-            majorTickOpacity: numberOrNil("majorTickOpacity"),
-            tickCount: numberOrNil("tickCount"),
-            majorTickEvery: numberOrNil("majorTickEvery"),
-            progressRingEnabled: numberOrNil("progressRingEnabled"),
-            progressColor: colorOrNil("progressColor"),
-            progressTrackColor: colorOrNil("progressTrackColor"),
-            progressTrackOpacity: numberOrNil("progressTrackOpacity"),
-            progressRingWidthScale: numberOrNil("progressRingWidthScale"),
-            progressRoundedCaps: numberOrNil("progressRoundedCaps"),
-            dividerEnabled: numberOrNil("dividerEnabled"),
-            dividerColor: colorOrNil("dividerColor"),
-            dividerOpacity: numberOrNil("dividerOpacity"),
-            dividerWidth: numberOrNil("dividerWidth"),
+            layoutPreset: enumField("layoutPreset", in: object, at: path, allowed: layoutPresets),
+            progress: numberField("progress", in: object, at: path),
+            dialBackgroundColor: colorField("dialBackgroundColor", in: object, at: path),
+            dialBackgroundOpacity: numberField("dialBackgroundOpacity", in: object, at: path),
+            glassEffectEnabled: numberField("glassEffectEnabled", in: object, at: path),
+            outerRingEnabled: numberField("outerRingEnabled", in: object, at: path),
+            outerRingColor: colorField("outerRingColor", in: object, at: path),
+            outerRingOpacity: numberField("outerRingOpacity", in: object, at: path),
+            outerRingWidthScale: numberField("outerRingWidthScale", in: object, at: path),
+            tickMarksEnabled: numberField("tickMarksEnabled", in: object, at: path),
+            tickColor: colorField("tickColor", in: object, at: path),
+            tickOpacity: numberField("tickOpacity", in: object, at: path),
+            majorTickOpacity: numberField("majorTickOpacity", in: object, at: path),
+            tickCount: numberField("tickCount", in: object, at: path),
+            majorTickEvery: numberField("majorTickEvery", in: object, at: path),
+            progressRingEnabled: numberField("progressRingEnabled", in: object, at: path),
+            progressColor: colorField("progressColor", in: object, at: path),
+            progressTrackColor: colorField("progressTrackColor", in: object, at: path),
+            progressTrackOpacity: numberField("progressTrackOpacity", in: object, at: path),
+            progressRingWidthScale: numberField("progressRingWidthScale", in: object, at: path),
+            progressRoundedCaps: numberField("progressRoundedCaps", in: object, at: path),
+            dividerEnabled: numberField("dividerEnabled", in: object, at: path),
+            dividerColor: colorField("dividerColor", in: object, at: path),
+            dividerOpacity: numberField("dividerOpacity", in: object, at: path),
+            dividerWidth: numberField("dividerWidth", in: object, at: path),
             font: font,
-            monospacedDigits: numberOrNil("monospacedDigits"),
-            primaryFontWeight: weightOrNil("primaryFontWeight"),
-            secondaryFontWeight: weightOrNil("secondaryFontWeight"),
-            primaryTextColor: colorOrNil("primaryTextColor"),
-            secondaryTextColor: colorOrNil("secondaryTextColor"),
-            accentColor: colorOrNil("accentColor"),
+            monospacedDigits: numberField("monospacedDigits", in: object, at: path),
+            primaryFontWeight: weightField("primaryFontWeight", in: object, at: path),
+            secondaryFontWeight: weightField("secondaryFontWeight", in: object, at: path),
+            primaryTextColor: colorField("primaryTextColor", in: object, at: path),
+            secondaryTextColor: colorField("secondaryTextColor", in: object, at: path),
+            accentColor: colorField("accentColor", in: object, at: path),
             regions: regions
         )
-    }
-
-    @inline(never)
-    private func parseDistanceTimelineKind(
-        object: [String: OverlayJSONValue],
-        path: String,
-        depth: Int,
-        insideRepeat: Bool,
-        insideStack: Bool,
-        frame: OverlayComponentFrame?
-    ) -> OverlayComponentNodeKind? {
-        guard let timeline = parseDistanceTimelineNode(object, at: path) else { return nil }
-        return .distanceTimeline(timeline)
     }
 
     @inline(never)
@@ -1944,93 +1904,65 @@ final class OverlayComponentParser {
         let mediaModes: Set<String> = [
             "none", "systemIcon", "staticSVG", "animatedSVG", "image"
         ]
-        let weightValues: Set<String> = Set(OverlayComponentFontWeight.allCases.map(\.rawValue))
-        func numberOrNil(_ key: String) -> OverlayComponentNumberSource? {
-            object[key].flatMap { numberSource($0, at: "\(path).\(key)") }
-        }
-        func colorOrNil(_ key: String) -> OverlayComponentColorSource? {
-            object[key].flatMap { colorSource($0, at: "\(path).\(key)") }
-        }
-        func stringOrNil(_ key: String) -> OverlayComponentStringSource? {
-            object[key].flatMap { stringSource($0, at: "\(path).\(key)") }
-        }
-        func enumOrNil(_ key: String, allowed: Set<String>) -> OverlayComponentStringSource? {
-            object[key].flatMap {
-                timelineEnumSource($0, at: "\(path).\(key)", allowed: allowed)
-            }
-        }
         return OverlayComponentDistanceTimeline(
-            valueFontSize: numberOrNil("valueFontSize"),
-            valueUnitSystem: enumOrNil("valueUnitSystem", allowed: unitSystems),
-            showValue: numberOrNil("showValue"),
-            showTotalDistance: numberOrNil("showTotalDistance"),
-            showLabel: numberOrNil("showLabel"),
-            label: stringOrNil("label"),
-            labelFontFamily: stringOrNil("labelFontFamily"),
-            labelFontSize: numberOrNil("labelFontSize"),
-            labelFontWeight: enumOrNil("labelFontWeight", allowed: weightValues),
-            labelColor: colorOrNil("labelColor"),
-            labelValueSpacing: numberOrNil("labelValueSpacing"),
-            showAxisLabels: numberOrNil("showAxisLabels"),
-            axisLabelMode: enumOrNil("axisLabelMode", allowed: axisModes),
-            axisLabelOffset: numberOrNil("axisLabelOffset"),
-            axisLabelFontFamily: stringOrNil("axisLabelFontFamily"),
-            axisLabelFontSize: numberOrNil("axisLabelFontSize"),
-            axisLabelFontWeight: enumOrNil("axisLabelFontWeight", allowed: weightValues),
-            axisLabelColor: colorOrNil("axisLabelColor"),
-            showDistancePoints: numberOrNil("showDistancePoints"),
-            distancePointCount: numberOrNil("distancePointCount"),
-            distancePointOffset: numberOrNil("distancePointOffset"),
-            midpointAxisLabelOffset: numberOrNil("midpointAxisLabelOffset"),
-            axisEndpointLabelPlacement: enumOrNil("axisEndpointLabelPlacement", allowed: placements),
-            axisMidpointLabelPlacement: enumOrNil("axisMidpointLabelPlacement", allowed: placements),
-            markerDistanceLabelEnabled: numberOrNil("markerDistanceLabelEnabled"),
-            markerDistanceLabelPlacement: enumOrNil("markerDistanceLabelPlacement", allowed: placements),
-            markerDistanceLabelOffset: numberOrNil("markerDistanceLabelOffset"),
-            currentMarkerSizeMultiplier: numberOrNil("currentMarkerSizeMultiplier"),
-            backgroundEnabled: numberOrNil("backgroundEnabled"),
-            backgroundColor: colorOrNil("backgroundColor"),
-            backgroundOpacity: numberOrNil("backgroundOpacity"),
-            borderEnabled: numberOrNil("borderEnabled"),
-            borderColor: colorOrNil("borderColor"),
-            borderOpacity: numberOrNil("borderOpacity"),
-            borderWidth: numberOrNil("borderWidth"),
-            cornerRadius: numberOrNil("cornerRadius"),
-            paddingX: numberOrNil("paddingX"),
-            paddingY: numberOrNil("paddingY"),
-            trackHeight: numberOrNil("trackHeight"),
-            trackOpacity: numberOrNil("trackOpacity"),
-            fillColor: colorOrNil("fillColor"),
-            tickMarksEnabled: numberOrNil("tickMarksEnabled"),
-            tickDensity: numberOrNil("tickDensity"),
-            currentMarkerEnabled: numberOrNil("currentMarkerEnabled"),
-            currentMarkerStyle: enumOrNil("currentMarkerStyle", allowed: markerStyles),
-            currentMarkerColor: colorOrNil("currentMarkerColor"),
-            glowEnabled: numberOrNil("glowEnabled"),
-            fadeEnabled: numberOrNil("fadeEnabled"),
-            fadeEdge: enumOrNil("fadeEdge", allowed: fadeEdges),
-            fadeAmount: numberOrNil("fadeAmount"),
-            mediaSlotEnabled: numberOrNil("mediaSlotEnabled"),
-            mediaSlotMode: enumOrNil("mediaSlotMode", allowed: mediaModes),
-            mediaSystemImage: stringOrNil("mediaSystemImage"),
-            mediaSlotSize: numberOrNil("mediaSlotSize"),
-            elevationProfileVisible: numberOrNil("elevationProfileVisible"),
-            width: numberOrNil("width"),
-            height: numberOrNil("height")
+            valueFontSize: numberField("valueFontSize", in: object, at: path),
+            valueUnitSystem: enumField("valueUnitSystem", in: object, at: path, allowed: unitSystems),
+            showValue: numberField("showValue", in: object, at: path),
+            showTotalDistance: numberField("showTotalDistance", in: object, at: path),
+            showLabel: numberField("showLabel", in: object, at: path),
+            label: stringField("label", in: object, at: path),
+            labelFontFamily: stringField("labelFontFamily", in: object, at: path),
+            labelFontSize: numberField("labelFontSize", in: object, at: path),
+            labelFontWeight: weightField("labelFontWeight", in: object, at: path),
+            labelColor: colorField("labelColor", in: object, at: path),
+            labelValueSpacing: numberField("labelValueSpacing", in: object, at: path),
+            showAxisLabels: numberField("showAxisLabels", in: object, at: path),
+            axisLabelMode: enumField("axisLabelMode", in: object, at: path, allowed: axisModes),
+            axisLabelOffset: numberField("axisLabelOffset", in: object, at: path),
+            axisLabelFontFamily: stringField("axisLabelFontFamily", in: object, at: path),
+            axisLabelFontSize: numberField("axisLabelFontSize", in: object, at: path),
+            axisLabelFontWeight: weightField("axisLabelFontWeight", in: object, at: path),
+            axisLabelColor: colorField("axisLabelColor", in: object, at: path),
+            showDistancePoints: numberField("showDistancePoints", in: object, at: path),
+            distancePointCount: numberField("distancePointCount", in: object, at: path),
+            distancePointOffset: numberField("distancePointOffset", in: object, at: path),
+            midpointAxisLabelOffset: numberField("midpointAxisLabelOffset", in: object, at: path),
+            axisEndpointLabelPlacement: enumField("axisEndpointLabelPlacement", in: object, at: path, allowed: placements),
+            axisMidpointLabelPlacement: enumField("axisMidpointLabelPlacement", in: object, at: path, allowed: placements),
+            markerDistanceLabelEnabled: numberField("markerDistanceLabelEnabled", in: object, at: path),
+            markerDistanceLabelPlacement: enumField("markerDistanceLabelPlacement", in: object, at: path, allowed: placements),
+            markerDistanceLabelOffset: numberField("markerDistanceLabelOffset", in: object, at: path),
+            currentMarkerSizeMultiplier: numberField("currentMarkerSizeMultiplier", in: object, at: path),
+            backgroundEnabled: numberField("backgroundEnabled", in: object, at: path),
+            backgroundColor: colorField("backgroundColor", in: object, at: path),
+            backgroundOpacity: numberField("backgroundOpacity", in: object, at: path),
+            borderEnabled: numberField("borderEnabled", in: object, at: path),
+            borderColor: colorField("borderColor", in: object, at: path),
+            borderOpacity: numberField("borderOpacity", in: object, at: path),
+            borderWidth: numberField("borderWidth", in: object, at: path),
+            cornerRadius: numberField("cornerRadius", in: object, at: path),
+            paddingX: numberField("paddingX", in: object, at: path),
+            paddingY: numberField("paddingY", in: object, at: path),
+            trackHeight: numberField("trackHeight", in: object, at: path),
+            trackOpacity: numberField("trackOpacity", in: object, at: path),
+            fillColor: colorField("fillColor", in: object, at: path),
+            tickMarksEnabled: numberField("tickMarksEnabled", in: object, at: path),
+            tickDensity: numberField("tickDensity", in: object, at: path),
+            currentMarkerEnabled: numberField("currentMarkerEnabled", in: object, at: path),
+            currentMarkerStyle: enumField("currentMarkerStyle", in: object, at: path, allowed: markerStyles),
+            currentMarkerColor: colorField("currentMarkerColor", in: object, at: path),
+            glowEnabled: numberField("glowEnabled", in: object, at: path),
+            fadeEnabled: numberField("fadeEnabled", in: object, at: path),
+            fadeEdge: enumField("fadeEdge", in: object, at: path, allowed: fadeEdges),
+            fadeAmount: numberField("fadeAmount", in: object, at: path),
+            mediaSlotEnabled: numberField("mediaSlotEnabled", in: object, at: path),
+            mediaSlotMode: enumField("mediaSlotMode", in: object, at: path, allowed: mediaModes),
+            mediaSystemImage: stringField("mediaSystemImage", in: object, at: path),
+            mediaSlotSize: numberField("mediaSlotSize", in: object, at: path),
+            elevationProfileVisible: numberField("elevationProfileVisible", in: object, at: path),
+            width: numberField("width", in: object, at: path),
+            height: numberField("height", in: object, at: path)
         )
-    }
-
-    @inline(never)
-    private func parseElevationChartKind(
-        object: [String: OverlayJSONValue],
-        path: String,
-        depth: Int,
-        insideRepeat: Bool,
-        insideStack: Bool,
-        frame: OverlayComponentFrame?
-    ) -> OverlayComponentNodeKind? {
-        guard let chart = parseElevationChartNode(object, at: path) else { return nil }
-        return .elevationChart(chart)
     }
 
     @inline(never)
@@ -2043,81 +1975,53 @@ final class OverlayComponentParser {
         let bigMetrics: Set<String> = [
             "currentElevation", "elevationGain", "maxElevation", "minElevation"
         ]
-        let weightValues: Set<String> = Set(OverlayComponentFontWeight.allCases.map(\.rawValue))
-        func numberOrNil(_ key: String) -> OverlayComponentNumberSource? {
-            object[key].flatMap { numberSource($0, at: "\(path).\(key)") }
-        }
-        func colorOrNil(_ key: String) -> OverlayComponentColorSource? {
-            object[key].flatMap { colorSource($0, at: "\(path).\(key)") }
-        }
-        func stringOrNil(_ key: String) -> OverlayComponentStringSource? {
-            object[key].flatMap { stringSource($0, at: "\(path).\(key)") }
-        }
-        func enumOrNil(_ key: String, allowed: Set<String>) -> OverlayComponentStringSource? {
-            object[key].flatMap {
-                timelineEnumSource($0, at: "\(path).\(key)", allowed: allowed)
-            }
-        }
         return OverlayComponentElevationChart(
-            chartStyle: enumOrNil("chartStyle", allowed: renderStyles),
-            smoothingEnabled: numberOrNil("smoothingEnabled"),
-            smoothingAmount: numberOrNil("smoothingAmount"),
-            progressMode: enumOrNil("progressMode", allowed: progressModes),
-            chartPaddingX: numberOrNil("chartPaddingX"),
-            chartPaddingY: numberOrNil("chartPaddingY"),
-            lineColor: colorOrNil("lineColor"),
-            lineWidth: numberOrNil("lineWidth"),
-            lineOpacity: numberOrNil("lineOpacity"),
-            fillEnabled: numberOrNil("fillEnabled"),
-            fillStartColor: colorOrNil("fillStartColor"),
-            fillEndColor: colorOrNil("fillEndColor"),
-            fillOpacity: numberOrNil("fillOpacity"),
-            dualAreaEnabled: numberOrNil("dualAreaEnabled"),
-            upperFillColor: colorOrNil("upperFillColor"),
-            lowerFillColor: colorOrNil("lowerFillColor"),
-            currentMarkerEnabled: numberOrNil("currentMarkerEnabled"),
-            markerColor: colorOrNil("markerColor"),
-            markerSizeMultiplier: numberOrNil("markerSizeMultiplier"),
-            markerPlayheadLineEnabled: numberOrNil("markerPlayheadLineEnabled"),
-            markerLabelEnabled: numberOrNil("markerLabelEnabled"),
-            gridEnabled: numberOrNil("gridEnabled"),
-            axisLineEnabled: numberOrNil("axisLineEnabled"),
-            axisLabelsEnabled: numberOrNil("axisLabelsEnabled"),
-            bigNumbersEnabled: numberOrNil("bigNumbersEnabled"),
-            bigNumberMetric: enumOrNil("bigNumberMetric", allowed: bigMetrics),
-            bigNumberFontSize: numberOrNil("bigNumberFontSize"),
-            bigNumberFontFamily: stringOrNil("bigNumberFontFamily"),
-            bigNumberFontWeight: enumOrNil("bigNumberFontWeight", allowed: weightValues),
-            backgroundEnabled: numberOrNil("backgroundEnabled"),
-            backgroundColor: colorOrNil("backgroundColor"),
-            backgroundOpacity: numberOrNil("backgroundOpacity"),
-            cornerRadius: numberOrNil("cornerRadius"),
-            borderEnabled: numberOrNil("borderEnabled"),
-            borderOpacity: numberOrNil("borderOpacity"),
-            shadowEnabled: numberOrNil("shadowEnabled"),
-            shadowOpacity: numberOrNil("shadowOpacity"),
-            shadowRadius: numberOrNil("shadowRadius"),
-            glowEnabled: numberOrNil("glowEnabled"),
-            glowOpacity: numberOrNil("glowOpacity"),
-            fontFamily: stringOrNil("fontFamily"),
-            foregroundColor: colorOrNil("foregroundColor"),
-            valueFontSize: numberOrNil("valueFontSize"),
-            width: numberOrNil("width"),
-            height: numberOrNil("height")
+            chartStyle: enumField("chartStyle", in: object, at: path, allowed: renderStyles),
+            smoothingEnabled: numberField("smoothingEnabled", in: object, at: path),
+            smoothingAmount: numberField("smoothingAmount", in: object, at: path),
+            progressMode: enumField("progressMode", in: object, at: path, allowed: progressModes),
+            chartPaddingX: numberField("chartPaddingX", in: object, at: path),
+            chartPaddingY: numberField("chartPaddingY", in: object, at: path),
+            lineColor: colorField("lineColor", in: object, at: path),
+            lineWidth: numberField("lineWidth", in: object, at: path),
+            lineOpacity: numberField("lineOpacity", in: object, at: path),
+            fillEnabled: numberField("fillEnabled", in: object, at: path),
+            fillStartColor: colorField("fillStartColor", in: object, at: path),
+            fillEndColor: colorField("fillEndColor", in: object, at: path),
+            fillOpacity: numberField("fillOpacity", in: object, at: path),
+            dualAreaEnabled: numberField("dualAreaEnabled", in: object, at: path),
+            upperFillColor: colorField("upperFillColor", in: object, at: path),
+            lowerFillColor: colorField("lowerFillColor", in: object, at: path),
+            currentMarkerEnabled: numberField("currentMarkerEnabled", in: object, at: path),
+            markerColor: colorField("markerColor", in: object, at: path),
+            markerSizeMultiplier: numberField("markerSizeMultiplier", in: object, at: path),
+            markerPlayheadLineEnabled: numberField("markerPlayheadLineEnabled", in: object, at: path),
+            markerLabelEnabled: numberField("markerLabelEnabled", in: object, at: path),
+            gridEnabled: numberField("gridEnabled", in: object, at: path),
+            axisLineEnabled: numberField("axisLineEnabled", in: object, at: path),
+            axisLabelsEnabled: numberField("axisLabelsEnabled", in: object, at: path),
+            bigNumbersEnabled: numberField("bigNumbersEnabled", in: object, at: path),
+            bigNumberMetric: enumField("bigNumberMetric", in: object, at: path, allowed: bigMetrics),
+            bigNumberFontSize: numberField("bigNumberFontSize", in: object, at: path),
+            bigNumberFontFamily: stringField("bigNumberFontFamily", in: object, at: path),
+            bigNumberFontWeight: weightField("bigNumberFontWeight", in: object, at: path),
+            backgroundEnabled: numberField("backgroundEnabled", in: object, at: path),
+            backgroundColor: colorField("backgroundColor", in: object, at: path),
+            backgroundOpacity: numberField("backgroundOpacity", in: object, at: path),
+            cornerRadius: numberField("cornerRadius", in: object, at: path),
+            borderEnabled: numberField("borderEnabled", in: object, at: path),
+            borderOpacity: numberField("borderOpacity", in: object, at: path),
+            shadowEnabled: numberField("shadowEnabled", in: object, at: path),
+            shadowOpacity: numberField("shadowOpacity", in: object, at: path),
+            shadowRadius: numberField("shadowRadius", in: object, at: path),
+            glowEnabled: numberField("glowEnabled", in: object, at: path),
+            glowOpacity: numberField("glowOpacity", in: object, at: path),
+            fontFamily: stringField("fontFamily", in: object, at: path),
+            foregroundColor: colorField("foregroundColor", in: object, at: path),
+            valueFontSize: numberField("valueFontSize", in: object, at: path),
+            width: numberField("width", in: object, at: path),
+            height: numberField("height", in: object, at: path)
         )
-    }
-
-    @inline(never)
-    private func parseRouteMapKind(
-        object: [String: OverlayJSONValue],
-        path: String,
-        depth: Int,
-        insideRepeat: Bool,
-        insideStack: Bool,
-        frame: OverlayComponentFrame?
-    ) -> OverlayComponentNodeKind? {
-        guard let map = parseRouteMapNode(object, at: path) else { return nil }
-        return .routeMap(map)
     }
 
     @inline(never)
@@ -2130,66 +2034,38 @@ final class OverlayComponentParser {
         let markers: Set<String> = ["hidden", "dot", "pin", "flag"]
         let edgeFades: Set<String> = ["solid", "fadeOut"]
         let colorModes: Set<String> = ["solid", "gradient"]
-        let weightValues: Set<String> = Set(OverlayComponentFontWeight.allCases.map(\.rawValue))
-        func numberOrNil(_ key: String) -> OverlayComponentNumberSource? {
-            object[key].flatMap { numberSource($0, at: "\(path).\(key)") }
-        }
-        func colorOrNil(_ key: String) -> OverlayComponentColorSource? {
-            object[key].flatMap { colorSource($0, at: "\(path).\(key)") }
-        }
-        func stringOrNil(_ key: String) -> OverlayComponentStringSource? {
-            object[key].flatMap { stringSource($0, at: "\(path).\(key)") }
-        }
-        func enumOrNil(_ key: String, allowed: Set<String>) -> OverlayComponentStringSource? {
-            object[key].flatMap {
-                timelineEnumSource($0, at: "\(path).\(key)", allowed: allowed)
-            }
-        }
         return OverlayComponentRouteMap(
-            shape: enumOrNil("shape", allowed: shapes),
-            backgroundStyle: enumOrNil("backgroundStyle", allowed: backgrounds),
-            cornerRadius: numberOrNil("cornerRadius"),
-            backgroundOpacity: numberOrNil("backgroundOpacity"),
-            startMarkerStyle: enumOrNil("startMarkerStyle", allowed: markers),
-            endMarkerStyle: enumOrNil("endMarkerStyle", allowed: markers),
-            runnerMarkerStyle: enumOrNil("runnerMarkerStyle", allowed: markers),
-            startMarkerColor: colorOrNil("startMarkerColor"),
-            endMarkerColor: colorOrNil("endMarkerColor"),
-            runnerMarkerColor: colorOrNil("runnerMarkerColor"),
-            glowEnabled: numberOrNil("glowEnabled"),
-            mapOpacity: numberOrNil("mapOpacity"),
-            borderEnabled: numberOrNil("borderEnabled"),
-            borderColor: colorOrNil("borderColor"),
-            borderOpacity: numberOrNil("borderOpacity"),
-            borderWidth: numberOrNil("borderWidth"),
-            foregroundColor: colorOrNil("foregroundColor"),
-            fontFamily: stringOrNil("fontFamily"),
-            fontSize: numberOrNil("fontSize"),
-            fontWeight: enumOrNil("fontWeight", allowed: weightValues),
-            edgeFade: enumOrNil("edgeFade", allowed: edgeFades),
-            fadeAmount: numberOrNil("fadeAmount"),
-            colorMode: enumOrNil("colorMode", allowed: colorModes),
-            gradientStart: colorOrNil("gradientStart"),
-            gradientMiddle: colorOrNil("gradientMiddle"),
-            gradientEnd: colorOrNil("gradientEnd"),
-            zoom: numberOrNil("zoom"),
-            showsPointsOfInterest: numberOrNil("showsPointsOfInterest"),
-            width: numberOrNil("width"),
-            height: numberOrNil("height")
+            shape: enumField("shape", in: object, at: path, allowed: shapes),
+            backgroundStyle: enumField("backgroundStyle", in: object, at: path, allowed: backgrounds),
+            cornerRadius: numberField("cornerRadius", in: object, at: path),
+            backgroundOpacity: numberField("backgroundOpacity", in: object, at: path),
+            startMarkerStyle: enumField("startMarkerStyle", in: object, at: path, allowed: markers),
+            endMarkerStyle: enumField("endMarkerStyle", in: object, at: path, allowed: markers),
+            runnerMarkerStyle: enumField("runnerMarkerStyle", in: object, at: path, allowed: markers),
+            startMarkerColor: colorField("startMarkerColor", in: object, at: path),
+            endMarkerColor: colorField("endMarkerColor", in: object, at: path),
+            runnerMarkerColor: colorField("runnerMarkerColor", in: object, at: path),
+            glowEnabled: numberField("glowEnabled", in: object, at: path),
+            mapOpacity: numberField("mapOpacity", in: object, at: path),
+            borderEnabled: numberField("borderEnabled", in: object, at: path),
+            borderColor: colorField("borderColor", in: object, at: path),
+            borderOpacity: numberField("borderOpacity", in: object, at: path),
+            borderWidth: numberField("borderWidth", in: object, at: path),
+            foregroundColor: colorField("foregroundColor", in: object, at: path),
+            fontFamily: stringField("fontFamily", in: object, at: path),
+            fontSize: numberField("fontSize", in: object, at: path),
+            fontWeight: weightField("fontWeight", in: object, at: path),
+            edgeFade: enumField("edgeFade", in: object, at: path, allowed: edgeFades),
+            fadeAmount: numberField("fadeAmount", in: object, at: path),
+            colorMode: enumField("colorMode", in: object, at: path, allowed: colorModes),
+            gradientStart: colorField("gradientStart", in: object, at: path),
+            gradientMiddle: colorField("gradientMiddle", in: object, at: path),
+            gradientEnd: colorField("gradientEnd", in: object, at: path),
+            zoom: numberField("zoom", in: object, at: path),
+            showsPointsOfInterest: numberField("showsPointsOfInterest", in: object, at: path),
+            width: numberField("width", in: object, at: path),
+            height: numberField("height", in: object, at: path)
         )
-    }
-
-    @inline(never)
-    private func parseWeatherWidgetKind(
-        object: [String: OverlayJSONValue],
-        path: String,
-        depth: Int,
-        insideRepeat: Bool,
-        insideStack: Bool,
-        frame: OverlayComponentFrame?
-    ) -> OverlayComponentNodeKind? {
-        guard let widget = parseWeatherWidgetNode(object, at: path) else { return nil }
-        return .weatherWidget(widget)
     }
 
     @inline(never)
@@ -2200,72 +2076,57 @@ final class OverlayComponentParser {
         let conditions: Set<String> = Set(WeatherCondition.allCases.map(\.rawValue))
         let units: Set<String> = ["celsius", "fahrenheit"]
         let dataSources: Set<String> = ["manual", "openMeteo", "openWeather"]
-        let weightValues: Set<String> = Set(OverlayComponentFontWeight.allCases.map(\.rawValue))
-        func numberOrNil(_ key: String) -> OverlayComponentNumberSource? {
-            object[key].flatMap { numberSource($0, at: "\(path).\(key)") }
-        }
-        func colorOrNil(_ key: String) -> OverlayComponentColorSource? {
-            object[key].flatMap { colorSource($0, at: "\(path).\(key)") }
-        }
-        func stringOrNil(_ key: String) -> OverlayComponentStringSource? {
-            object[key].flatMap { stringSource($0, at: "\(path).\(key)") }
-        }
-        func enumOrNil(_ key: String, allowed: Set<String>) -> OverlayComponentStringSource? {
-            object[key].flatMap {
-                timelineEnumSource($0, at: "\(path).\(key)", allowed: allowed)
-            }
-        }
         return OverlayComponentWeatherWidget(
-            dataSource: enumOrNil("dataSource", allowed: dataSources),
-            condition: enumOrNil("condition", allowed: conditions),
-            temperatureCelsius: numberOrNil("temperatureC"),
-            humidity: numberOrNil("humidity"),
-            highCelsius: numberOrNil("highC"),
-            lowCelsius: numberOrNil("lowC"),
-            windKph: numberOrNil("windKph"),
-            feelsLikeCelsius: numberOrNil("feelsLikeC"),
-            temperatureUnit: enumOrNil("temperatureUnit", allowed: units),
-            useActivityTemperature: numberOrNil("useActivityTemperature"),
-            locationText: stringOrNil("locationText"),
-            showLocation: numberOrNil("showLocation"),
-            showWeekday: numberOrNil("showWeekday"),
-            showHumidity: numberOrNil("showHumidity"),
-            showHighLow: numberOrNil("showHighLow"),
-            showWind: numberOrNil("showWind"),
-            showFeelsLike: numberOrNil("showFeelsLike"),
-            showIcon: numberOrNil("showIcon"),
-            showConditionLabel: numberOrNil("showConditionLabel"),
-            conditionLabelOverride: stringOrNil("conditionLabelOverride"),
-            humiditySuffix: stringOrNil("humiditySuffix"),
-            humidityMetricLabel: stringOrNil("humidityMetricLabel"),
-            windMetricLabel: stringOrNil("windMetricLabel"),
-            feelsLikeMetricLabel: stringOrNil("feelsLikeMetricLabel"),
-            cardBackgroundOpacity: numberOrNil("cardBackgroundOpacity"),
-            cardCornerRadius: numberOrNil("cardCornerRadius"),
-            dividerEnabled: numberOrNil("dividerEnabled"),
-            dividerColor: colorOrNil("dividerColor"),
-            dividerThickness: numberOrNil("dividerThickness"),
-            dividerOpacity: numberOrNil("dividerOpacity"),
-            iconSize: numberOrNil("iconSize"),
-            slotBackgroundColor: colorOrNil("slotBackgroundColor"),
-            slotBackgroundOpacity: numberOrNil("slotBackgroundOpacity"),
-            slotSpacing: numberOrNil("slotSpacing"),
-            fontFamily: stringOrNil("fontFamily"),
-            locationFontSize: numberOrNil("locationFontSize"),
-            locationFontWeight: enumOrNil("locationFontWeight", allowed: weightValues),
-            locationColor: colorOrNil("locationColor"),
-            conditionFontSize: numberOrNil("conditionFontSize"),
-            conditionFontWeight: enumOrNil("conditionFontWeight", allowed: weightValues),
-            conditionColor: colorOrNil("conditionColor"),
-            temperatureFontSize: numberOrNil("temperatureFontSize"),
-            temperatureFontWeight: enumOrNil("temperatureFontWeight", allowed: weightValues),
-            temperatureColor: colorOrNil("temperatureColor"),
-            slotTitleFontSize: numberOrNil("slotTitleFontSize"),
-            slotTitleFontWeight: enumOrNil("slotTitleFontWeight", allowed: weightValues),
-            slotTitleColor: colorOrNil("slotTitleColor"),
-            slotLabelFontSize: numberOrNil("slotLabelFontSize"),
-            slotLabelFontWeight: enumOrNil("slotLabelFontWeight", allowed: weightValues),
-            slotLabelColor: colorOrNil("slotLabelColor")
+            dataSource: enumField("dataSource", in: object, at: path, allowed: dataSources),
+            condition: enumField("condition", in: object, at: path, allowed: conditions),
+            temperatureCelsius: numberField("temperatureC", in: object, at: path),
+            humidity: numberField("humidity", in: object, at: path),
+            highCelsius: numberField("highC", in: object, at: path),
+            lowCelsius: numberField("lowC", in: object, at: path),
+            windKph: numberField("windKph", in: object, at: path),
+            feelsLikeCelsius: numberField("feelsLikeC", in: object, at: path),
+            temperatureUnit: enumField("temperatureUnit", in: object, at: path, allowed: units),
+            useActivityTemperature: numberField("useActivityTemperature", in: object, at: path),
+            locationText: stringField("locationText", in: object, at: path),
+            showLocation: numberField("showLocation", in: object, at: path),
+            showWeekday: numberField("showWeekday", in: object, at: path),
+            showHumidity: numberField("showHumidity", in: object, at: path),
+            showHighLow: numberField("showHighLow", in: object, at: path),
+            showWind: numberField("showWind", in: object, at: path),
+            showFeelsLike: numberField("showFeelsLike", in: object, at: path),
+            showIcon: numberField("showIcon", in: object, at: path),
+            showConditionLabel: numberField("showConditionLabel", in: object, at: path),
+            conditionLabelOverride: stringField("conditionLabelOverride", in: object, at: path),
+            humiditySuffix: stringField("humiditySuffix", in: object, at: path),
+            humidityMetricLabel: stringField("humidityMetricLabel", in: object, at: path),
+            windMetricLabel: stringField("windMetricLabel", in: object, at: path),
+            feelsLikeMetricLabel: stringField("feelsLikeMetricLabel", in: object, at: path),
+            cardBackgroundOpacity: numberField("cardBackgroundOpacity", in: object, at: path),
+            cardCornerRadius: numberField("cardCornerRadius", in: object, at: path),
+            dividerEnabled: numberField("dividerEnabled", in: object, at: path),
+            dividerColor: colorField("dividerColor", in: object, at: path),
+            dividerThickness: numberField("dividerThickness", in: object, at: path),
+            dividerOpacity: numberField("dividerOpacity", in: object, at: path),
+            iconSize: numberField("iconSize", in: object, at: path),
+            slotBackgroundColor: colorField("slotBackgroundColor", in: object, at: path),
+            slotBackgroundOpacity: numberField("slotBackgroundOpacity", in: object, at: path),
+            slotSpacing: numberField("slotSpacing", in: object, at: path),
+            fontFamily: stringField("fontFamily", in: object, at: path),
+            locationFontSize: numberField("locationFontSize", in: object, at: path),
+            locationFontWeight: weightField("locationFontWeight", in: object, at: path),
+            locationColor: colorField("locationColor", in: object, at: path),
+            conditionFontSize: numberField("conditionFontSize", in: object, at: path),
+            conditionFontWeight: weightField("conditionFontWeight", in: object, at: path),
+            conditionColor: colorField("conditionColor", in: object, at: path),
+            temperatureFontSize: numberField("temperatureFontSize", in: object, at: path),
+            temperatureFontWeight: weightField("temperatureFontWeight", in: object, at: path),
+            temperatureColor: colorField("temperatureColor", in: object, at: path),
+            slotTitleFontSize: numberField("slotTitleFontSize", in: object, at: path),
+            slotTitleFontWeight: weightField("slotTitleFontWeight", in: object, at: path),
+            slotTitleColor: colorField("slotTitleColor", in: object, at: path),
+            slotLabelFontSize: numberField("slotLabelFontSize", in: object, at: path),
+            slotLabelFontWeight: weightField("slotLabelFontWeight", in: object, at: path),
+            slotLabelColor: colorField("slotLabelColor", in: object, at: path)
         )
     }
 
