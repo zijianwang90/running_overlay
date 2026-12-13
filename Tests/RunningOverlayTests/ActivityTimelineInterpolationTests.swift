@@ -93,4 +93,102 @@ struct ActivityTimelineInterpolationTests {
         let clampedStart = try #require(activity.routePoint(at: -1))
         #expect(clampedStart.elapsedTime == 0)
     }
+
+    @Test func elevationGainMatchesLinearScanAcrossGapsDescentsMutationsAndCodable() throws {
+        func makeRecord(_ time: Double, elevation: Double?) -> ActivityRecord {
+            ActivityRecord(
+                elapsedTime: time,
+                timestamp: Self.start.addingTimeInterval(time),
+                distanceMeters: time * 3,
+                heartRate: 140,
+                paceSecondsPerKilometer: 300,
+                elevationMeters: elevation,
+                cadence: nil,
+                powerWatts: nil,
+                calories: nil
+            )
+        }
+
+        // 0s has nil elevation, climbs 100 -> 120 across a missing sample at 15s,
+        // descends 120 -> 110, climbs 110 -> 135, then ends with a nil sample at 50s.
+        let records = [
+            makeRecord(0, elevation: nil),
+            makeRecord(10, elevation: 100),
+            makeRecord(15, elevation: nil),
+            makeRecord(20, elevation: 120),
+            makeRecord(30, elevation: 110),
+            makeRecord(40, elevation: 135),
+            makeRecord(50, elevation: nil),
+        ]
+        var activity = ActivityTimeline(
+            startDate: Self.start,
+            duration: 50,
+            distanceMeters: 150,
+            records: records,
+            laps: []
+        )
+
+        // Before the first usable elevation sample, cumulative gain is nil.
+        #expect(activity.elevationGain(at: 0) == nil)
+        #expect(activity.elevationGain(at: 9.5) == nil)
+
+        // Exact sample boundaries and interpolated mid-climb / descent points.
+        #expect(activity.elevationGain(at: 10) == 0)
+        #expect(abs((try #require(activity.elevationGain(at: 15))) - 10) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 20))) - 20) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 25))) - 20) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 30))) - 20) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 35))) - 32.5) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 40))) - 45) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 50))) - 45) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 999))) - 45) < 1e-9)
+
+        // JSON round-trip rebuilds the elevation gain index on decode.
+        let encoded = try JSONEncoder().encode(activity)
+        let decoded = try JSONDecoder().decode(ActivityTimeline.self, from: encoded)
+        #expect(decoded == activity)
+        #expect(abs((try #require(decoded.elevationGain(at: 35))) - 32.5) < 1e-9)
+
+        // Mutating `records` rebuilds the index via `didSet`.
+        activity.records.append(makeRecord(60, elevation: 150))
+        activity.duration = 60
+        #expect(abs((try #require(activity.elevationGain(at: 50))) - 52.5) < 1e-9)
+        #expect(abs((try #require(activity.elevationGain(at: 60))) - 60) < 1e-9)
+
+        // Empty records reset the index cleanly.
+        activity.records = []
+        #expect(activity.elevationGain(at: 10) == nil)
+    }
+
+    @Test func recoveryHeartRateSnapshotMatchesIndividualQueries() {
+        let records: [ActivityRecord] = [
+            ActivityRecord(elapsedTime: 0, timestamp: Self.start, distanceMeters: 0, heartRate: 150, paceSecondsPerKilometer: 300, elevationMeters: nil, cadence: nil, powerWatts: nil, calories: nil),
+            ActivityRecord(elapsedTime: 10, timestamp: Self.start.addingTimeInterval(10), distanceMeters: 50, heartRate: 185, paceSecondsPerKilometer: 300, elevationMeters: nil, cadence: nil, powerWatts: nil, calories: nil),
+            ActivityRecord(elapsedTime: 20, timestamp: Self.start.addingTimeInterval(20), distanceMeters: 100, heartRate: nil, paceSecondsPerKilometer: 300, elevationMeters: nil, cadence: nil, powerWatts: nil, calories: nil),
+            ActivityRecord(elapsedTime: 30, timestamp: Self.start.addingTimeInterval(30), distanceMeters: 150, heartRate: 165, paceSecondsPerKilometer: 300, elevationMeters: nil, cadence: nil, powerWatts: nil, calories: nil),
+            ActivityRecord(elapsedTime: 40, timestamp: Self.start.addingTimeInterval(40), distanceMeters: 200, heartRate: 195, paceSecondsPerKilometer: 300, elevationMeters: nil, cadence: nil, powerWatts: nil, calories: nil),
+        ]
+        let laps = [
+            LapRecord(lapIndex: 0, startElapsedTime: 0, endElapsedTime: 30, startDistanceMeters: 0, totalDistanceMeters: 150, totalElapsedTime: 30, avgPaceSecondsPerKm: 300, avgHeartRate: 165, maxHeartRate: 185, avgCadenceSPM: nil, avgPowerWatts: nil, totalAscent: nil, kind: .rest),
+            LapRecord(lapIndex: 1, startElapsedTime: 30, endElapsedTime: 40, startDistanceMeters: 150, totalDistanceMeters: 50, totalElapsedTime: 10, avgPaceSecondsPerKm: 300, avgHeartRate: 180, maxHeartRate: 195, avgCadenceSPM: nil, avgPowerWatts: nil, totalAscent: nil, kind: .active),
+        ]
+        let activity = ActivityTimeline(startDate: Self.start, duration: 40, distanceMeters: 200, records: records, laps: laps)
+
+        for t in [-5.0, 0, 10, 20, 29.5, 30, 35, 40, 50] {
+            let snapshot = activity.recoveryHeartRateSnapshot(at: t)
+            #expect(snapshot.peakHeartRate == activity.recoveryPeakHR(at: t))
+            #expect(snapshot.drop == activity.recoveryDrop(at: t))
+            #expect(snapshot.dropPercent == activity.recoveryDropPercent(at: t))
+        }
+
+        // At 20s (missing HR record), interpolated HR is 175 -> drop 10 from 185.
+        let mid = activity.recoveryHeartRateSnapshot(at: 20)
+        #expect(mid.peakHeartRate == 185)
+        #expect(mid.drop == 10)
+        // At 40s (in lap 1), HR rose from 165 to 195 -> drop is 0, not negative.
+        let rising = activity.recoveryHeartRateSnapshot(at: 40)
+        #expect(rising.peakHeartRate == 195)
+        #expect(rising.drop == 0)
+        #expect(rising.dropPercent == 0)
+    }
 }
