@@ -114,6 +114,12 @@ struct RunningOverlayApp: App {
 
                 Toggle("Show Safe Frames", isOn: $project.showPreviewGuides)
                     .keyboardShortcut("'", modifiers: [.command])
+
+                Divider()
+
+                Button("AI Component Studio (MCP)…") {
+                    componentDrafts.showingAIStudio = true
+                }
             }
 
             CommandGroup(after: .pasteboard) {

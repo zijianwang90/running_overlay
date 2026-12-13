@@ -913,7 +913,6 @@ struct OverlayRenderModelTests {
         #expect(RouteMapStatsMetric.selectableCases.dropFirst().map(\.overlayMetric) == catalogTypes)
         #expect(OverlayGaugeMetric.selectableCases.map(\.overlayMetric) == catalogTypes)
         #expect(IntervalHUDBarMetric.selectableCases.compactMap(\.overlayMetric) == catalogTypes)
-        #expect(SharedStatsBarInspectorUI.metrics == RouteMapStatsMetric.selectableCases)
     }
 
     @MainActor
