@@ -9,15 +9,40 @@ spec.loader.exec_module(scope)
 
 
 class SkiaCIScopeTests(unittest.TestCase):
-    def test_only_known_non_runtime_files_skip(self):
-        self.assertFalse(scope.requires_skia(["docs/testing.md", "AGENTS.md", ".github/ISSUE_TEMPLATE/bug_report.yml"]))
+    def test_docs(self):
+        self.assertEqual(scope.select_scope([
+            "docs/testing.md", "AGENTS.md", ".github/ISSUE_TEMPLATE/bug_report.yml"
+        ]), "docs")
 
-    def test_runtime_unknown_and_mixed_changes_run(self):
-        for paths in ([], ["Sources/RunningOverlay/UI/MainEditorView.swift"],
-                      ["scripts/check.sh"], [".github/workflows/ci.yml"],
-                      ["docs/testing.md", "Package.swift"], ["new-directory/file"]):
-            with self.subTest(paths=paths):
-                self.assertTrue(scope.requires_skia(paths))
+    def test_inspector_and_docs(self):
+        self.assertEqual(scope.select_scope([
+            "Sources/RunningOverlay/UI/EditorTheme.swift",
+            "Sources/RunningOverlay/UI/InspectorRows/InspectorDenseComponents.swift",
+            "Sources/RunningOverlay/UI/ParameterPanelView.swift",
+            "Tests/RunningOverlayTests/InspectorSectionHeaderTests.swift",
+            "docs/project-log.md",
+        ]), "ui")
+
+    def test_authoring_includes_skia_even_with_ui_edits(self):
+        for path in sorted(scope.AUTHORING_FILES) + ["docs/overlay-components/examples/card.json"]:
+            paths = [path, "Sources/RunningOverlay/UI/EditorTheme.swift", "docs/testing.md"]
+            for order in (paths, paths[::-1]):
+                self.assertEqual(scope.select_scope(order), "authoring")
+
+    def test_full_for_empty_unknown_and_mixed_changes(self):
+        self.assertEqual(scope.select_scope([]), "full")
+        for path in ("Sources/RunningOverlay/UI/MainEditorView.swift",
+                     "Sources/RunningOverlay/UI/PreviewCanvasView.swift",
+                     "Sources/RunningOverlay/Authoring/NewFile.swift",
+                     "Sources/RunningOverlay/Resources/Components/card.json",
+                     "Sources/RunningOverlay/Components/OverlayComponentLoader.swift",
+                     "Tests/RunningOverlayTests/SkiaSpikeTests.swift",
+                     "scripts/check.sh", ".github/workflows/ci.yml", "Package.swift", "unknown"):
+            with self.subTest(path=path):
+                paths = ["docs/testing.md", "Sources/RunningOverlay/UI/EditorTheme.swift",
+                         "Tests/RunningOverlayTests/ComponentAIAuthoringTests.swift", path]
+                self.assertEqual(scope.select_scope(paths), "full")
+                self.assertEqual(scope.select_scope(paths[::-1]), "full")
 
 
 if __name__ == "__main__":

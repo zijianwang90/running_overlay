@@ -18,20 +18,38 @@ concurrency:
 
 jobs:
   build-and-test:
-    if: github.event_name != 'schedule'
-    runs-on: macos-15
+    needs: skia-scope
+    if: always() && github.event_name != 'schedule'
+    runs-on: ${{ needs.skia-scope.outputs.mode == 'docs' && 'ubuntu-latest' || 'macos-15' }}
+    env:
+      MODE: ${{ needs.skia-scope.outputs.mode }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      - name: Require valid scope
+        env:
+          SCOPE_RESULT: ${{ needs.skia-scope.result }}
+        run: |
+          test "$SCOPE_RESULT" = success
+          case "$MODE" in docs|ui|authoring|full) ;; *) exit 1 ;; esac
+      - name: Documentation checks
+        if: env.MODE == 'docs'
+        run: |
+          python3 scripts/check-component-schema.py
+          ./scripts/check-doc-links.rb
       - name: Toolchain
+        if: env.MODE != 'docs'
         run: |
           swift --version
           xcodebuild -version
       - name: Build and test
+        if: env.MODE != 'docs'
         run: ./scripts/check.sh
       - name: Build and validate release app bundle
+        if: env.MODE == 'full'
         run: ./scripts/build-appstore-app.sh
       - name: Visual regression
+        if: env.MODE != 'docs'
         run: ./scripts/visual-test.sh
       - name: Publication audit
         run: ./scripts/publication-audit.sh
@@ -39,7 +57,7 @@ jobs:
   skia-scope:
     runs-on: ubuntu-latest
     outputs:
-      run: ${{ steps.scope.outputs.run }}
+      mode: ${{ steps.scope.outputs.mode }}
     steps:
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
@@ -55,27 +73,41 @@ jobs:
           if [ "$EVENT_NAME" = pull_request ]; then
             decision=$(python3 scripts/skia-ci-scope.py "$BASE_SHA" "$HEAD_SHA")
           else
-            decision=true
+            decision=full
           fi
-          echo "run=$decision" >> "$GITHUB_OUTPUT"
-          echo "Run Skia checks: $decision"
+          echo "mode=$decision" >> "$GITHUB_OUTPUT"
+          echo "CI scope: $decision"
 
   skia-tests:
     needs: skia-scope
-    if: needs.skia-scope.outputs.run == 'true'
+    if: needs.skia-scope.outputs.mode == 'full' || needs.skia-scope.outputs.mode == 'authoring'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-skia
+      - name: MCP authoring and PNG rendering
+        if: needs.skia-scope.outputs.mode == 'authoring'
+        run: caffeinate -d -u ./scripts/test.sh ComponentAIAuthoringTests
       - name: Skia build and tests
-        run: caffeinate -d -u ./scripts/check.sh --skip SkiaBuiltInTemplateTests
+        if: needs.skia-scope.outputs.mode == 'full'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          skip='SkiaBuiltInTemplateTests'
+          if [ "$EVENT_NAME" = pull_request ]; then
+            # Keep rendering and export assertions. Run timing probes after merge.
+            export SKIA_PR_SAMPLE_ONLY=1
+            skip+='|SkiaSpikeTests/(timeEachModule|timeDistanceTimeline)\(|SkiaGPUSpikeTests/resolutionScaling\('
+          fi
+          caffeinate -d -u ./scripts/check.sh --skip "$skip"
       - name: Skia visual regression
+        if: needs.skia-scope.outputs.mode == 'full'
         run: ./scripts/visual-test.sh
 
   skia-templates:
     needs: skia-scope
-    if: needs.skia-scope.outputs.run == 'true'
+    if: needs.skia-scope.outputs.mode == 'full'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -86,7 +118,7 @@ jobs:
 
   skia-native-archive:
     needs: skia-scope
-    if: needs.skia-scope.outputs.run == 'true'
+    if: needs.skia-scope.outputs.mode == 'full'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -102,7 +134,7 @@ jobs:
 
   skia-swiftpm-bundle:
     needs: skia-scope
-    if: needs.skia-scope.outputs.run == 'true'
+    if: needs.skia-scope.outputs.mode == 'full'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -130,9 +162,11 @@ jobs:
           for name, job in results.items():
               print(f"{name}: {job['result']}")
           scope = results.pop("skia-scope")
-          decision = scope.get("outputs", {}).get("run")
-          if scope["result"] != "success" or decision not in ("true", "false"):
+          mode = scope.get("outputs", {}).get("mode")
+          if scope["result"] != "success" or mode not in ("docs", "ui", "authoring", "full"):
               sys.exit(1)
-          expected = "success" if decision == "true" else "skipped"
-          sys.exit(any(job["result"] != expected for job in results.values()))
+          for name, job in results.items():
+              selected = mode == "full" or (mode == "authoring" and name == "skia-tests")
+              if job["result"] != ("success" if selected else "skipped"):
+                  sys.exit(1)
           PY
