@@ -70,12 +70,19 @@ struct EditorPanelHeader<Actions: View>: View {
             actions
         }
         .padding(.horizontal, EditorTheme.panelPaddingX)
-        .frame(height: EditorTheme.panelHeaderHeight)
-        .background(EditorTheme.panelHeader)
-        .overlay(alignment: .bottom) {
-            Divider()
-                .overlay(EditorTheme.borderSubtle)
-        }
+        .editorPanelHeaderStyle()
+    }
+}
+
+extension View {
+    func editorPanelHeaderStyle() -> some View {
+        self
+            .frame(height: EditorTheme.panelHeaderHeight)
+            .background(EditorTheme.panelHeader)
+            .overlay(alignment: .bottom) {
+                Divider()
+                    .overlay(EditorTheme.borderSubtle)
+            }
     }
 }
 
