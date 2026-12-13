@@ -13,15 +13,26 @@ extension OverlayComponentActivityData {
         let elapsed = max(time - start, 0)
         let remaining = max(end - time, 0)
         let traveled = min(max(activity.distance(at: time) - (lap?.startDistanceMeters ?? 0), 0), distance)
-        let active = activity.laps.filter { $0.kind == .active }
+        var activeCount = 0
+        var activeMatchIndex: Int?
+        var completedActiveBeforeLap = 0
+        for candidate in activity.laps where candidate.kind == .active {
+            activeCount += 1
+            if let lap {
+                if lap.kind == .active, activeMatchIndex == nil, candidate.id == lap.id {
+                    activeMatchIndex = activeCount
+                } else if candidate.endElapsedTime <= lap.startElapsedTime {
+                    completedActiveBeforeLap += 1
+                }
+            }
+        }
         let repIndex: Int?
-        if active.isEmpty {
+        if activeCount == 0 {
             repIndex = nil
-        } else if let lap, lap.kind == .active,
-                  let index = active.firstIndex(where: { $0.id == lap.id }) {
-            repIndex = index + 1
-        } else if let lap {
-            repIndex = min(active.filter { $0.endElapsedTime <= lap.startElapsedTime }.count + 1, active.count)
+        } else if let activeMatchIndex {
+            repIndex = activeMatchIndex
+        } else if lap != nil {
+            repIndex = min(completedActiveBeforeLap + 1, activeCount)
         } else {
             repIndex = 1
         }
@@ -55,8 +66,8 @@ extension OverlayComponentActivityData {
             "elapsedDistanceText": .string(OverlayWorkoutFormatting.distance(traveled)),
             "remainingDistanceText": .string(OverlayWorkoutFormatting.distance(max(distance - traveled, 0))),
             "repIndex": repIndex.map { .number(Double($0)) } ?? .null,
-            "repCount": .number(Double(active.count)),
-            "repText": .string(repIndex.map { "\($0) / \(active.count)" } ?? "-- / --")
+            "repCount": .number(Double(activeCount)),
+            "repText": .string(repIndex.map { "\($0) / \(activeCount)" } ?? "-- / --")
         ])
     }
 
@@ -74,10 +85,11 @@ extension OverlayComponentActivityData {
     }
 
     func recovery(at time: TimeInterval) -> OverlayComponentValue {
-        .record([
-            "peakHeartRate": activity.recoveryPeakHR(at: time).map { .number(Double($0)) } ?? .null,
-            "drop": activity.recoveryDrop(at: time).map { .number(Double($0)) } ?? .null,
-            "dropPercent": activity.recoveryDropPercent(at: time).map(OverlayComponentValue.number) ?? .null
+        let snapshot = activity.recoveryHeartRateSnapshot(at: time)
+        return .record([
+            "peakHeartRate": snapshot.peakHeartRate.map { .number(Double($0)) } ?? .null,
+            "drop": snapshot.drop.map { .number(Double($0)) } ?? .null,
+            "dropPercent": snapshot.dropPercent.map(OverlayComponentValue.number) ?? .null
         ])
     }
 
