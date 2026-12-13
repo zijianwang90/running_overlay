@@ -5211,7 +5211,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:caa88fa6e1d93f22ada0cf83f45d5be5bc712419df04bc252221ee1f9e9683de",
+        "digest" : "sha256:27cb30b684032bb799e9ec9d3e40ce1e652e615290a9b01a439133252630304a",
         "id" : "studio.interval-hud-bar",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -6554,7 +6554,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:9fffebdfe32ff563100bfa32a31d579ba2b65e67e7ec75f06c5c76a15e31ae32",
+        "digest" : "sha256:e923db32a29b266736bdde7a94d08e524972588f57eb49d67beda5f978544e96",
         "id" : "studio.interval-timeline",
         "source" : "bundled",
         "version" : "1.0.0"

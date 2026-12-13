@@ -24,9 +24,68 @@
   "bindings": {
     "work": {
       "signal": "structure.lastWork"
+    },
+    "summaryVisible": {
+      "value": "=(coalesce(work.completionAge, 1000000) <= displayDuration) || previewSummary"
+    },
+    "hasSurface": {
+      "value": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     }
   },
   "params": [
+    {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
+      "id": "previewSummary",
+      "type": "bool",
+      "label": {
+        "en": "Preview Summary",
+        "zh-Hans": "预览汇总"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": false,
+      "description": {
+        "en": "Show sample summary content when editing outside a work-end trigger.",
+        "zh-Hans": "在非触发时刻编辑时显示示例汇总内容。"
+      }
+    },
     {
       "id": "summaryWidth",
       "type": "number",
@@ -441,7 +500,7 @@
       "section": {
         "en": "Divider"
       },
-      "default": "#FF5C2E"
+      "default": "#FF8A1E"
     },
     {
       "id": "componentLabelFontFamily",
@@ -449,7 +508,7 @@
       "label": {
         "en": "Summary Label Text Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -459,7 +518,7 @@
       "label": {
         "en": "Summary Label Text Size"
       },
-      "default": 18.0,
+      "default": 14.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -542,7 +601,7 @@
       "section": {
         "en": "Text"
       },
-      "default": "#FF5C2E"
+      "default": "#FF8A1E"
     },
     {
       "id": "primaryValueFontFamily",
@@ -550,7 +609,7 @@
       "label": {
         "en": "Primary Value Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -560,7 +619,7 @@
       "label": {
         "en": "Primary Value Size"
       },
-      "default": 88.0,
+      "default": 64.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -651,7 +710,7 @@
       "label": {
         "en": "Primary Label Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -661,7 +720,7 @@
       "label": {
         "en": "Primary Label Size"
       },
-      "default": 20.0,
+      "default": 14.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -744,7 +803,7 @@
       "section": {
         "en": "Text"
       },
-      "default": "#FF5C2E"
+      "default": "#FF8A1E"
     },
     {
       "id": "secondaryValueFontFamily",
@@ -752,7 +811,7 @@
       "label": {
         "en": "Column Value Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -762,7 +821,7 @@
       "label": {
         "en": "Column Value Size"
       },
-      "default": 32.0,
+      "default": 26.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -853,7 +912,7 @@
       "label": {
         "en": "Column Label Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -863,7 +922,7 @@
       "label": {
         "en": "Column Label Size"
       },
-      "default": 14.0,
+      "default": 12.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -946,7 +1005,7 @@
       "section": {
         "en": "Text"
       },
-      "default": "#FF5C2E"
+      "default": "#FF8A1E"
     },
     {
       "id": "secondaryLabelTextVisible",
@@ -970,7 +1029,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": true
+      "default": true,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundColor",
@@ -983,7 +1043,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#0A121F"
+      "default": "#0C121D",
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundOpacity",
@@ -996,10 +1057,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.22,
+      "default": 0.65,
       "min": 0,
       "max": 1,
-      "step": 0.01
+      "step": 0.01,
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundRadius",
@@ -1012,10 +1074,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 6,
+      "default": 12,
       "min": 0,
       "max": 200,
-      "step": 0.5
+      "step": 0.5,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     },
     {
       "id": "paddingX",
@@ -1067,7 +1130,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.22,
+      "default": 0.14,
       "min": 0,
       "max": 1,
       "step": 0.01
@@ -1092,7 +1155,7 @@
   "nodes": [
     {
       "type": "group",
-      "if": "=backgroundEnabled && (coalesce(work.completionAge, 1000000) <= displayDuration)",
+      "if": "=hasSurface && summaryVisible",
       "frame": [
         0,
         0,
@@ -1118,8 +1181,8 @@
                 "=summaryHeight"
               ],
               "radius": "=backgroundRadius",
-              "fill": "=backgroundColor",
-              "opacity": "=backgroundOpacity"
+              "fill": "=stylePreset == \"contrast\" ? \"#06090F\" : backgroundColor",
+              "opacity": "=stylePreset == \"contrast\" ? 0.96 : backgroundOpacity"
             }
           ]
         },
@@ -1170,7 +1233,7 @@
                 "size": "=componentLabelFontSize",
                 "weight": "=componentLabelFontWeight"
               },
-              "color": "=componentLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : componentLabelCustomColor",
+              "color": "=componentLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : componentLabelCustomColor",
               "align": "center",
               "maxWidth": "=(summaryWidth - 2 * paddingX)"
             },
@@ -1192,25 +1255,25 @@
                   "spacing": "=7 / signal(\"host.scale\")",
                   "runs": [
                     {
-                      "text": "=unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).value : field(field(work.metrics, \"metric\"), primaryMetric).value",
+                      "text": "=coalesce(unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).value : field(field(work.metrics, \"metric\"), primaryMetric).value, \"3:52\")",
                       "font": {
                         "family": "=primaryValueFontFamily",
                         "size": "=primaryValueFontSize",
                         "weight": "=primaryValueFontWeight"
                       },
-                      "color": "=primaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : primaryValueCustomColor",
+                      "color": "=primaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : primaryValueCustomColor",
                       "minimumScaleFactor": 0.55,
                       "monospacedDigits": true
                     },
                     {
-                      "text": "=unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).unit : field(field(work.metrics, \"metric\"), primaryMetric).unit",
+                      "text": "=coalesce(unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).unit : field(field(work.metrics, \"metric\"), primaryMetric).unit, unitSystem == \"imperial\" ? \"/mi\" : \"/km\")",
                       "if": "=(unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).unit : field(field(work.metrics, \"metric\"), primaryMetric).unit) != \"\"",
                       "font": {
                         "family": "=primaryValueFontFamily",
                         "size": "=primaryValueFontSize * 0.34",
                         "weight": "=primaryValueFontWeight"
                       },
-                      "color": "=primaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : primaryValueCustomColor",
+                      "color": "=primaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : primaryValueCustomColor",
                       "minimumScaleFactor": 1,
                       "opacity": 0.9
                     }
@@ -1226,13 +1289,13 @@
             {
               "type": "text",
               "if": "=primaryMetricLabelVisible && primaryLabelTextVisible",
-              "text": "=(unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).label : field(field(work.metrics, \"metric\"), primaryMetric).label)",
+              "text": "=coalesce(unitSystem == \"imperial\" ? field(field(work.metrics, \"imperial\"), primaryMetric).label : field(field(work.metrics, \"metric\"), primaryMetric).label, \"AVG PACE\")",
               "font": {
                 "family": "=primaryLabelFontFamily",
                 "size": "=primaryLabelFontSize",
                 "weight": "=primaryLabelFontWeight"
               },
-              "color": "=primaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : primaryLabelCustomColor",
+              "color": "=primaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : primaryLabelCustomColor",
               "align": "center",
               "maxWidth": "=(summaryWidth - 2 * paddingX)"
             },
@@ -1267,7 +1330,7 @@
                             "size": "=secondaryValueFontSize",
                             "weight": "=secondaryValueFontWeight"
                           },
-                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryValueCustomColor",
+                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryValueCustomColor",
                           "minimumScaleFactor": 0.55,
                           "monospacedDigits": true
                         },
@@ -1279,7 +1342,7 @@
                             "size": "=secondaryValueFontSize * 0.38",
                             "weight": "=secondaryValueFontWeight"
                           },
-                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryValueCustomColor",
+                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryValueCustomColor",
                           "minimumScaleFactor": 1,
                           "opacity": 0.9
                         }
@@ -1297,7 +1360,7 @@
                             "size": "=secondaryLabelFontSize",
                             "weight": "=secondaryLabelFontWeight"
                           },
-                          "color": "=secondaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryLabelCustomColor",
+                          "color": "=secondaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryLabelCustomColor",
                           "minimumScaleFactor": 1
                         }
                       ]
@@ -1321,7 +1384,7 @@
                             "size": "=secondaryValueFontSize",
                             "weight": "=secondaryValueFontWeight"
                           },
-                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryValueCustomColor",
+                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryValueCustomColor",
                           "minimumScaleFactor": 0.55,
                           "monospacedDigits": true
                         },
@@ -1333,7 +1396,7 @@
                             "size": "=secondaryValueFontSize * 0.38",
                             "weight": "=secondaryValueFontWeight"
                           },
-                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryValueCustomColor",
+                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryValueCustomColor",
                           "minimumScaleFactor": 1,
                           "opacity": 0.9
                         }
@@ -1351,7 +1414,7 @@
                             "size": "=secondaryLabelFontSize",
                             "weight": "=secondaryLabelFontWeight"
                           },
-                          "color": "=secondaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryLabelCustomColor",
+                          "color": "=secondaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryLabelCustomColor",
                           "minimumScaleFactor": 1
                         }
                       ]
@@ -1375,7 +1438,7 @@
                             "size": "=secondaryValueFontSize",
                             "weight": "=secondaryValueFontWeight"
                           },
-                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryValueCustomColor",
+                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryValueCustomColor",
                           "minimumScaleFactor": 0.55,
                           "monospacedDigits": true
                         },
@@ -1387,7 +1450,7 @@
                             "size": "=secondaryValueFontSize * 0.38",
                             "weight": "=secondaryValueFontWeight"
                           },
-                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryValueCustomColor",
+                          "color": "=secondaryValueColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryValueCustomColor",
                           "minimumScaleFactor": 1,
                           "opacity": 0.9
                         }
@@ -1405,7 +1468,7 @@
                             "size": "=secondaryLabelFontSize",
                             "weight": "=secondaryLabelFontWeight"
                           },
-                          "color": "=secondaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? work.groupColor : accentColor) : secondaryLabelCustomColor",
+                          "color": "=secondaryLabelColorMode == \"followGroupColor\" ? (accentColorMode == \"followGroupColor\" ? coalesce(work.groupColor, \"#FF8A1E\") : accentColor) : secondaryLabelCustomColor",
                           "minimumScaleFactor": 1
                         }
                       ]
@@ -1420,7 +1483,7 @@
               "if": "=slot1Visible || slot2Visible || slot3Visible"
             }
           ],
-          "if": "=coalesce(work.completionAge, 1000000) <= displayDuration"
+          "if": "=summaryVisible"
         }
       ]
     }

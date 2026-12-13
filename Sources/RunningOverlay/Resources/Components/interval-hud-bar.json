@@ -184,6 +184,42 @@
   },
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
       "id": "barWidth",
       "type": "number",
       "label": {
@@ -242,8 +278,15 @@
       "section": {
         "en": "HUD"
       },
-      "default": "distance",
+      "default": "none",
       "options": [
+        {
+          "value": "none",
+          "label": {
+            "en": "None",
+            "zh-Hans": "无"
+          }
+        },
         {
           "value": "time",
           "label": "Time Left"
@@ -263,8 +306,15 @@
       "section": {
         "en": "HUD"
       },
-      "default": "distance",
+      "default": "none",
       "options": [
+        {
+          "value": "none",
+          "label": {
+            "en": "None",
+            "zh-Hans": "无"
+          }
+        },
         {
           "value": "time",
           "label": "Time Left"
@@ -1093,7 +1143,7 @@
       "label": {
         "en": "Labels Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "advanced": true
     },
     {
@@ -1161,7 +1211,7 @@
       "label": {
         "en": "Primary Values Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "advanced": true
     },
     {
@@ -1229,7 +1279,7 @@
       "label": {
         "en": "Phase Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "advanced": true
     },
     {
@@ -1297,7 +1347,7 @@
       "label": {
         "en": "Phase Detail Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "advanced": true
     },
     {
@@ -1365,7 +1415,7 @@
       "label": {
         "en": "Metric Values Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "advanced": true
     },
     {
@@ -1433,7 +1483,7 @@
       "label": {
         "en": "Metric Units Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "advanced": true
     },
     {
@@ -1565,7 +1615,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.85,
+      "default": 0.22,
       "min": 0,
       "max": 1,
       "step": 0.01
@@ -1597,7 +1647,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": true
+      "default": true,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundColor",
@@ -1610,7 +1661,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#000000"
+      "default": "#0C121D",
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundOpacity",
@@ -1623,10 +1675,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.22,
+      "default": 0.65,
       "min": 0,
       "max": 1,
-      "step": 0.01
+      "step": 0.01,
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundRadius",
@@ -1639,10 +1692,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 6,
+      "default": 12,
       "min": 0,
       "max": 200,
-      "step": 0.5
+      "step": 0.5,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     },
     {
       "id": "paddingX",
@@ -1707,7 +1761,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.22,
+      "default": 0.14,
       "min": 0,
       "max": 1,
       "step": 0.01
@@ -1743,7 +1797,7 @@
     },
     {
       "type": "group",
-      "if": "=backgroundEnabled",
+      "if": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)",
       "frame": [
         0,
         0,
@@ -1760,8 +1814,8 @@
             "=totalH + paddingY * 2"
           ],
           "radius": "=backgroundRadius",
-          "fill": "=backgroundColor",
-          "opacity": "=backgroundOpacity"
+          "fill": "=stylePreset == \"contrast\" ? \"#06090F\" : backgroundColor",
+          "opacity": "=stylePreset == \"contrast\" ? 0.96 : backgroundOpacity"
         }
       ]
     },
@@ -1859,7 +1913,8 @@
                   "minimumScaleFactor": 0.72,
                   "monospacedDigits": true
                 }
-              ]
+              ],
+              "if": "=exists(segment.index) && (segment.phaseText == \"REST\" ? restPhaseDetailMode != \"none\" : phaseDetailMode != \"none\")"
             }
           ],
           "if": "=showsPhase"
