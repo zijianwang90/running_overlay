@@ -163,20 +163,24 @@ contain local source paths.
 
 ## Native Skia Build Coverage
 
-The `skia-product` CI check aggregates parallel jobs using the pinned m159
-Graphite SDK. Full validation runs the built-in template suite separately.
-On PRs only, it defers three timing probes (`timeEachModule`,
-`timeDistanceTimeline`, `resolutionScaling`) to main and manual runs. The Easy Run
-numeric text comparison renders the first and last of 120 frames on PRs,
-preserving the comparison at 59.5 seconds. Tests with pixel comparisons and
-export assertions stay enabled. Authoring-only changes run
-`ComponentAIAuthoringTests` with Skia alongside the SDK-free
-suite. The MCP test decodes a metric card PNG and checks for visible pixels.
-This smoke test does not establish visual fidelity. UI-only and docs-only
-changes skip Skia. See [scope tests](../scripts/tests/test_skia_ci_scope.py)
-for examples.
+CI uses the pinned m159 Graphite SDK. Pull requests use the merge-base diff
+and pushes to `main` compare the previous and new tips. The
+[scope tests](../scripts/tests/test_skia_ci_scope.py) cover both events.
 
-In full validation, visual regression, an ad-hoc signed
+- Documentation and listed editor UI changes skip Skia.
+- Authoring changes run `ComponentAIAuthoringTests`, including the MCP
+  metric card PNG check for visible pixels.
+- Other changes run those tests, rich text rendering, and an Easy Run 1080p
+  smoke test at 0, 150 and 0 seconds. It compares preview and export pixels,
+  checks CPU output at 150 seconds, and verifies the rewind restores the
+  original frame. To reproduce with the Metal SDK enabled, run
+  `./scripts/test.sh 'ComponentAIAuthoringTests|OverlayComponentRichTextRenderTests|SkiaBuiltInTemplateTests/easyRunPreviewExportSmoke'`.
+
+Manual CI runs the complete suite, including all three templates at 1080p
+and 4K in a separate job. Release tags run the full suite via unfiltered
+`./scripts/check.sh` with Skia enabled. There is no scheduled run.
+
+In manual CI, visual regression, an ad-hoc signed
 native Xcode Release archive and an ad-hoc SwiftPM bundle are included in the check.
 Both packaging paths
 validate the SDK manifest and bundled dependency paths/notices. SDK build caches

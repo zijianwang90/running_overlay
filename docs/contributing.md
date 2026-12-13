@@ -54,16 +54,18 @@ Skia checks in the PR validation section.
   MCP changes must also pass `skia-product`, including real PNG rendering.
   These reduced scopes omit release packaging. Check the file lists in
   [the scope selector](../scripts/skia-ci-scope.py) before relying on a skip.
-- Unknown files, empty diffs and changes to shared rendering, bundled resources,
-  build or CI select full product validation. Mixed PRs take the broadest
-  applicable scope. A scope error fails both checks. If a listed file gains
-  rendering or packaging responsibilities, remove it from the allowlist and
-  run CI manually on that branch. Manual dispatch also runs timing probes.
+- PRs and pushes to `main` use the same scope rules. Unknown files, empty
+  diffs and changes to shared rendering, bundled resources, build or CI run
+  the SDK-free checks and a Skia smoke suite. Mixed changes take the broadest
+  applicable scope. A scope error fails both checks. Remove a file from the
+  allowlist if it gains rendering or packaging responsibilities.
 
-Full Skia validation also runs on every push to `main`, daily, and on manual
-dispatch. The release workflow retains Skia-enabled tests, visual regression,
-and signed bundle validation. Investigate
-failures on `main` or scheduled runs promptly; manual visual approval covers
+Only manual CI dispatch and Release tags run the complete Skia test suite.
+Use **Actions → CI → Run workflow** on the intended branch to verify all
+templates, timing probes and both packaging paths. A green automatic run
+does not establish 4K, codec or packaged-app coverage. Release tags retain
+Skia-enabled tests, visual regression and signed bundle validation.
+Investigate failures on `main` promptly. Manual visual approval covers
 the reviewed revision and does not replace tests for subsequent changes.
 Current repository rules require `build-and-test`, not `skia-product`; verify
 the actual rules and required checks before relying on this policy.
