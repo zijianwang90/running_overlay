@@ -123,9 +123,16 @@ point without duplicating it, reapplying it after uninstall from a reopened
 template store, and local name and UUID conflicts. They use a fake transport backed by the
 reference catalog; no test uses the network.
 
+`MarketplaceSubmissionTests` build submissions from releases installed out
+of the reference catalog: a component remix with a new ID, a template with
+bundled, marketplace and embedded dependencies, validator failures (missing
+credits and signals, a reused release key), opt-in prompts, privacy findings
+for paths, contacts, keys, coordinates and PNG/JPEG metadata, and export.
+
 ```sh
 ./scripts/test.sh MarketplaceCatalogTests
 ./scripts/test.sh MarketplaceBrowserTests
+./scripts/test.sh MarketplaceSubmissionTests
 ./scripts/marketplace-catalog.sh check-reference
 ```
 

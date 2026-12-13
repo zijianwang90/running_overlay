@@ -76,6 +76,15 @@ installs a component or template.
   and keep working after uninstall.
 - Explicit file imports of components and templates never contact the
   Marketplace.
+- **Prepare Submission…** builds a submission folder on this Mac and uploads
+  nothing. It contains only the files listed in its review step: the chosen
+  component or template, its license, credits, an optional design prompt the
+  author typed and a thumbnail rendered from synthetic sample data or chosen
+  by the author and re-encoded without metadata. It never includes the
+  project, activity data, videos, bookmarks, API keys or AI chat history. A
+  local check flags file paths, email addresses, key-like strings,
+  coordinates and image metadata before export. The creator ID and display
+  name are remembered in the app's local preferences.
 
 ## Credentials
 

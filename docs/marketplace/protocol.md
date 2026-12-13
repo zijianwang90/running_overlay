@@ -256,5 +256,8 @@ The underlying flags are `RunningOverlay --marketplace-validate`,
 Authoring a release: add the files, run `describe` with the catalog to see
 bound signals and the dependency inventory, choose each unpublished
 component's source explicitly in `dependencies`, then `seal` and `validate`.
+The app's **Prepare Submission…** wizard (Marketplace M5) does the same
+locally: it writes the release beside the installed releases, derives the
+dependencies, seals the artifact and runs this validator before export.
 Publishing and rollback follow the
 [content repository guide](reference-catalog/PUBLISHING.md).
