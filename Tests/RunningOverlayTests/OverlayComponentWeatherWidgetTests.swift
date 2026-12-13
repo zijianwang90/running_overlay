@@ -4,7 +4,7 @@ import Testing
 
 struct OverlayComponentWeatherWidgetTests {
     static func data() throws -> Data {
-        let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
+        let item = try #require(OverlayComponentLibraryItem.all.first {
             $0.resourceName == "weather-widget"
         })
         return try #require(OverlayComponentLibrary.data(for: item))

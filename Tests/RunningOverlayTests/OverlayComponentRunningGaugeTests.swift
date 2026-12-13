@@ -4,13 +4,11 @@ import Testing
 
 struct OverlayComponentRunningGaugeTests {
     static func data() throws -> Data {
-        let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
-            $0.resourceName == "running-gauge"
-        })
-        return try #require(OverlayComponentLibrary.data(for: item))
+        let json = try #require(ComponentAuthoringGuide.example(named: "running-gauge"))
+        return Data(json.utf8)
     }
 
-    @Test func bundledDefinitionResolves() throws {
+    @Test func authoringExampleResolves() throws {
         let package = try OverlayComponentLoader.load(data: Self.data())
         let activity = Self.activity()
         let data = OverlayComponentActivityData(
@@ -20,7 +18,7 @@ struct OverlayComponentRunningGaugeTests {
         let result = OverlayComponentResolver(definition: package.definition)
             .resolve(parameters: [:], data: data)
         #expect(result.diagnostics.isEmpty, "\(result.diagnostics)")
-        #expect(package.definition.id == "studio.running-gauge")
+        #expect(package.definition.id == "example.running-gauge")
         #expect(!result.nodes.isEmpty)
     }
 

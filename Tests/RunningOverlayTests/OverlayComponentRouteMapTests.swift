@@ -4,7 +4,7 @@ import Testing
 
 struct OverlayComponentRouteMapTests {
     static func data() throws -> Data {
-        let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
+        let item = try #require(OverlayComponentLibraryItem.all.first {
             $0.resourceName == "route-map"
         })
         return try #require(OverlayComponentLibrary.data(for: item))

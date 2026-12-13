@@ -245,7 +245,7 @@
   },
   "overlayPool": {
     "purpose": "catalog of addable overlay modules; replaces Inspector Add Overlay section",
-    "dataSourceRule": "reuse the OverlayTileInfo-style definitions currently backing Inspector add tiles",
+    "dataSourceRule": "use OverlayComponentLibraryItem sections",
     "header": {
       "title": "Overlay Pool",
       "status": "Add overlays",
@@ -253,8 +253,8 @@
     },
     "categories": [
       { "id": "metrics", "label": "Metrics" },
-      { "id": "charts", "label": "Charts" },
-      { "id": "route", "label": "Route" }
+      { "id": "visuals", "label": "Visuals" },
+      { "id": "components", "label": "Components" }
     ],
     "categoryControl": {
       "height": 24,
@@ -276,7 +276,7 @@
       "featuredStyle": "small blue accent line only; icons and primary labels stay text.primary"
     },
     "interaction": {
-      "tap": "project.addOverlayElement(tile.type)",
+      "tap": "project.addComponentFromLibrary(item)",
       "afterAdd": "prefer selecting the new overlay and opening its detail Inspector"
     },
     "availability": {

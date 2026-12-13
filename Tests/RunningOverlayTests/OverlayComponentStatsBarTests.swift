@@ -4,7 +4,7 @@ import Testing
 
 struct OverlayComponentStatsBarTests {
     static func data() throws -> Data {
-        let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
+        let item = try #require(OverlayComponentLibraryItem.all.first {
             $0.resourceName == "stats-bar"
         })
         return try #require(OverlayComponentLibrary.data(for: item))
@@ -134,7 +134,7 @@ struct OverlayComponentStatsBarTests {
 
     @Test func chartComponentsNoLongerDeclareAttachedStatsBars() throws {
         for resource in ["distance-timeline", "elevation-chart", "route-map"] {
-            let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
+            let item = try #require(OverlayComponentLibraryItem.all.first {
                 $0.resourceName == resource
             })
             let data = try #require(OverlayComponentLibrary.data(for: item))
@@ -145,7 +145,7 @@ struct OverlayComponentStatsBarTests {
 
     @Test func resolverKeepsPresetStatsBarsHidden() throws {
         func styleNodes(_ resource: String) throws -> [OverlayComponentResolvedNode] {
-            let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
+            let item = try #require(OverlayComponentLibraryItem.all.first {
                 $0.resourceName == resource
             })
             let data = try #require(OverlayComponentLibrary.data(for: item))

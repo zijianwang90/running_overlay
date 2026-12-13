@@ -5,15 +5,6 @@ import Foundation
 /// formatting stays in `OverlayValueFormatter`, so components share the text
 /// every other overlay shows for a metric.
 enum OverlayComponentMetricCatalog {
-    /// Overlay Pool order for the `studio.numeric` presets, matching the
-    /// former native Metrics tiles.
-    static let presetOrder: [OverlayMetric] = [
-        .heartRate, .heartRateZone, .pace, .avgPace, .lapPace, .calories,
-        .elapsedTime, .realTime, .date, .distance, .elevation, .elevationGain,
-        .cadence, .power, .verticalOscillation, .groundContactTime,
-        .strideLength, .verticalRatio, .groundContactBalance, .temperature, .grade
-    ]
-
     /// Display-unit identifiers accepted for a metric id, default first.
     static func units(for id: String) -> [String] {
         OverlayMetric(rawValue: id)?.unitOptions.map(\.rawValue) ?? []

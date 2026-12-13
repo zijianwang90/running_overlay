@@ -1,6 +1,6 @@
 {
   "spec": "ros.component/0.1",
-  "id": "studio.running-gauge",
+  "id": "example.running-gauge",
   "version": "1.0.0",
   "name": {
     "en": "Running Gauge",

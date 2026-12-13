@@ -30,7 +30,7 @@ struct OverlayPoolView: View {
                 HStack {
                     Spacer()
                     Picker("", selection: $activeCategory) {
-                        ForEach(OverlayCategory.allCases.filter { $0 != .decor }) { category in
+                        ForEach(OverlayCategory.allCases) { category in
                             Text(category.label)
                                 .font(EditorTheme.bodyStrongFont)
                                 .tag(category)
@@ -51,20 +51,6 @@ struct OverlayPoolView: View {
                 ScrollView {
                     if activeCategory == .components {
                         VStack(alignment: .leading, spacing: EditorTheme.space3) {
-                            draftsSection
-                            componentSectionHeader("Bundled")
-                            LazyVGrid(columns: columns, spacing: EditorTheme.space2) {
-                                ForEach(OverlayComponentLibraryItem.componentsTabItems) { item in
-                                    OverlayComponentAddTile(
-                                        displayName: item.displayName,
-                                        hint: item.hint,
-                                        systemImage: item.systemImage
-                                    ) {
-                                        project.addComponentFromLibrary(item)
-                                    }
-                                }
-                            }
-
                             componentSectionHeader("My Components")
                             if project.projectComponentEntries.isEmpty {
                                 Text("Imported and duplicated components appear here.")
@@ -78,36 +64,17 @@ struct OverlayPoolView: View {
                                     }
                                 }
                             }
-                        }
-                        .padding(.bottom, EditorTheme.space4)
-                    } else if activeCategory == .metrics {
-                        // Numeric readings are presets of the bundled
-                        // `studio.numeric` component (ADR 0014).
-                        LazyVGrid(columns: columns, spacing: EditorTheme.space2) {
-                            ForEach(OverlayComponentLibraryItem.numericPresets) { item in
-                                OverlayComponentAddTile(
-                                    displayName: item.displayName,
-                                    hint: item.hint,
-                                    systemImage: item.systemImage
-                                ) {
-                                    project.addComponentFromLibrary(item)
-                                }
-                            }
+                            draftsSection
+                            librarySection("Basics", items: OverlayComponentLibraryItem.decor)
                         }
                         .padding(.bottom, EditorTheme.space4)
                     } else {
-                        LazyVGrid(columns: columns, spacing: EditorTheme.space2) {
-                            ForEach(OverlayTileInfo.tiles(for: activeCategory)) { tile in
-                                OverlayAddTile(tile: tile) {
-                                    // Tiles create the declarative component,
-                                    // never the legacy native element. Native
-                                    // types still decode until their bundled
-                                    // templates convert (ADR 0013, ADR 0015).
-                                    guard let item = OverlayComponentLibraryItem.all.first(
-                                        where: { $0.id == tile.componentID }
-                                    ) else { return }
-                                    project.addComponentFromLibrary(item)
-                                }
+                        let sections = activeCategory == .metrics
+                            ? OverlayComponentLibraryItem.metricSections
+                            : OverlayComponentLibraryItem.visualSections
+                        LazyVStack(alignment: .leading, spacing: EditorTheme.space3) {
+                            ForEach(sections) { section in
+                                librarySection(section.title, items: section.items)
                             }
                         }
                         .padding(.bottom, EditorTheme.space4)
@@ -130,6 +97,22 @@ struct OverlayPoolView: View {
             }
         } message: {
             Text(alert?.message ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func librarySection(_ title: String, items: [OverlayComponentLibraryItem]) -> some View {
+        componentSectionHeader(title)
+        LazyVGrid(columns: columns, spacing: EditorTheme.space2) {
+            ForEach(items) { item in
+                OverlayComponentAddTile(
+                    displayName: item.displayName,
+                    hint: item.hint,
+                    systemImage: item.systemImage
+                ) {
+                    project.addComponentFromLibrary(item)
+                }
+            }
         }
     }
 
@@ -382,7 +365,6 @@ enum OverlayCategory: String, CaseIterable, Identifiable {
     case metrics
     case visuals
     case components
-    case decor
 
     var id: String { rawValue }
 
@@ -391,80 +373,7 @@ enum OverlayCategory: String, CaseIterable, Identifiable {
         case .metrics: "Metrics"
         case .visuals: "Visuals"
         case .components: "Components"
-        case .decor: "Decor"
         }
-    }
-}
-
-struct OverlayTileInfo: Identifiable {
-    /// Stable pool entry identity, independent of legacy element types.
-    var id: String
-    var label: String
-    /// Bundled component this tile creates.
-    var componentID: String
-    var hint: String
-    var systemImage: String
-    var category: OverlayCategory
-    var isAccent = false
-
-    static let all: [OverlayTileInfo] = [
-        OverlayTileInfo(id: "distance-timeline", label: "Distance Timeline", componentID: "studio.distance-timeline", hint: "progress", systemImage: "waveform.path.ecg", category: .visuals),
-        OverlayTileInfo(id: "elevation-chart", label: "Elevation Chart", componentID: "studio.elevation-chart", hint: "profile", systemImage: "chart.line.uptrend.xyaxis", category: .visuals),
-        OverlayTileInfo(id: "running-gauge", label: "Running Gauge", componentID: "studio.running-gauge", hint: "live gauge", systemImage: "gauge", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "interval-hud-bar", label: "Interval HUD Bar", componentID: "studio.interval-hud-bar", hint: "interval HUD", systemImage: "rectangle.split.3x1", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "interval-timeline", label: "Interval Timeline", componentID: "studio.interval-timeline", hint: "interval plan", systemImage: "timeline.selection", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "interval-countdown", label: "Interval Countdown", componentID: "studio.interval-countdown", hint: "set timer", systemImage: "timer.circle", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "interval-work-summary", label: "Interval Work Summary", componentID: "studio.interval-work-summary", hint: "work summary", systemImage: "flag.checkered.2.crossed", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "zone-edge-bar", label: "Zone Edge Bar", componentID: "studio.zone-edge-bar", hint: "HR / Pace zones", systemImage: "rectangle.compress.vertical", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "route-map", label: "Route Map", componentID: "studio.route-map", hint: "GPS path", systemImage: "map", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "stats-bar", label: "Stats Bar", componentID: "studio.stats-bar", hint: "metric strip", systemImage: "rectangle.split.2x1", category: .visuals),
-        OverlayTileInfo(id: "weather-widget", label: "Weather Widget", componentID: "studio.weather-widget", hint: "current weather", systemImage: "cloud.sun.fill", category: .visuals, isAccent: true),
-        OverlayTileInfo(id: "decor-shape", label: "Solid Color", componentID: "studio.decor-shape", hint: "shape", systemImage: "square.fill", category: .decor),
-        OverlayTileInfo(id: "decor-icon", label: "Icon", componentID: "studio.decor-icon", hint: "symbol", systemImage: "star", category: .decor),
-        OverlayTileInfo(id: "decor-text", label: "Text", componentID: "studio.decor-text", hint: "label", systemImage: "textformat", category: .decor)
-    ]
-
-    static func tiles(for category: OverlayCategory) -> [OverlayTileInfo] {
-        all.filter { $0.category == category }
-    }
-}
-
-struct OverlayAddTile: View {
-    let tile: OverlayTileInfo
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: EditorTheme.space3) {
-                Image(systemName: tile.systemImage)
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(EditorTheme.textPrimary)
-                    .frame(width: 22)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(tile.label)
-                        .font(EditorTheme.bodyStrongFont)
-                        .foregroundStyle(EditorTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(tile.hint)
-                        .font(EditorTheme.captionFont)
-                        .foregroundStyle(EditorTheme.textMuted)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: EditorTheme.space1)
-
-                Image(systemName: "plus")
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(EditorTheme.textSecondary)
-                    .frame(width: 18, alignment: .center)
-            }
-            .padding(.horizontal, 10)
-            .frame(minHeight: 56)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(OverlayTileButtonStyle(isAccent: tile.isAccent))
-        .help("Add \(tile.label)")
     }
 }
 
@@ -506,21 +415,19 @@ struct OverlayComponentAddTile: View {
             .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
-        .buttonStyle(OverlayTileButtonStyle(isAccent: false))
+        .buttonStyle(OverlayTileButtonStyle())
         .help("Add \(displayName)")
     }
 }
 
 private struct OverlayTileButtonStyle: ButtonStyle {
-    var isAccent: Bool
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? EditorTheme.surfacePressed : background)
             .clipShape(RoundedRectangle(cornerRadius: EditorTheme.controlRadius))
             .overlay {
                 RoundedRectangle(cornerRadius: EditorTheme.controlRadius)
-                    .stroke(isAccent ? EditorTheme.borderStrong : EditorTheme.borderSubtle, lineWidth: 1)
+                    .stroke(EditorTheme.borderSubtle, lineWidth: 1)
             }
             .opacity(configuration.isPressed ? 0.88 : 1)
     }

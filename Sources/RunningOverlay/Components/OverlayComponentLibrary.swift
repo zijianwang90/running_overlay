@@ -17,10 +17,28 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
     /// Initial parameter values for a new instance.
     var parameters: [String: OverlayJSONValue] = [:]
 
-    /// Every bundled entry: numeric presets (Overlay Pool → Metrics),
-    /// interval and chart modules (Overlay Pool → Visuals), and decor and
-    /// example components (Overlay Pool → Components → Bundled).
-    static let all: [OverlayComponentLibraryItem] = numericPresets + decor + intervalComponents + chartComponents + examples
+    struct Section: Identifiable, Sendable {
+        let title: String
+        let items: [OverlayComponentLibraryItem]
+        var id: String { title }
+    }
+
+    static let metricSections = [
+        metrics("Essentials", [.pace, .heartRate, .distance, .elapsedTime, .avgPace]),
+        metrics("Training", [.lapPace, .heartRateZone, .cadence, .power, .calories]),
+        metrics("Terrain", [.elevation, .elevationGain, .grade]),
+        metrics("Running Dynamics", [
+            .verticalOscillation, .groundContactTime, .strideLength, .verticalRatio, .groundContactBalance
+        ]),
+        metrics("Environment & Time", [.temperature, .realTime, .date])
+    ]
+    static let visualSections = [
+        Section(title: "Route & Progress", items: routeComponents),
+        Section(title: "Training", items: intervalComponents),
+        Section(title: "Information", items: informationComponents)
+    ]
+    static let numericPresets = metricSections.flatMap(\.items)
+    static let all = numericPresets + visualSections.flatMap(\.items) + decor
 
     static let decor: [OverlayComponentLibraryItem] = [
         OverlayComponentLibraryItem(
@@ -86,15 +104,7 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
         )
     ]
 
-    /// Chart and dial modules whose data and formatting stay host-owned.
-    static let chartComponents: [OverlayComponentLibraryItem] = [
-        OverlayComponentLibraryItem(
-            id: "studio.running-gauge",
-            displayName: "Running Gauge",
-            hint: "dial + rings + metrics",
-            systemImage: "gauge.with.dots.needle.67percent",
-            resourceName: "running-gauge"
-        ),
+    static let routeComponents: [OverlayComponentLibraryItem] = [
         OverlayComponentLibraryItem(
             id: "studio.distance-timeline",
             displayName: "Distance Timeline",
@@ -115,7 +125,10 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
             hint: "route + markers",
             systemImage: "map",
             resourceName: "route-map"
-        ),
+        )
+    ]
+
+    static let informationComponents: [OverlayComponentLibraryItem] = [
         OverlayComponentLibraryItem(
             id: "studio.stats-bar",
             displayName: "Stats Bar",
@@ -132,34 +145,8 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
         )
     ]
 
-    /// Bundled entries listed under Overlay Pool → Components → Bundled.
-    /// Interval and chart modules are created only from the Visuals tiles, so
-    /// the same component is not offered twice.
-    static let componentsTabItems: [OverlayComponentLibraryItem] = decor + examples
-
-    static let examples: [OverlayComponentLibraryItem] = [
-        OverlayComponentLibraryItem(
-            id: "studio.builtin.heart-rate-pill",
-            displayName: "Heart Rate Pill",
-            hint: "HR + trend",
-            systemImage: "heart.text.square.fill",
-            resourceName: "hr-pill"
-        ),
-        OverlayComponentLibraryItem(
-            id: "studio.examples.lap-splits",
-            displayName: "Lap Splits",
-            hint: "repeat rows",
-            systemImage: "list.number",
-            resourceName: "lap-splits"
-        )
-    ]
-
-    /// One Overlay Pool → Metrics entry per metric of the generic
-    /// `studio.numeric` definition, which replaced the native numeric
-    /// overlays (ADR 0014).
-    static let numericPresets: [OverlayComponentLibraryItem] = OverlayComponentMetricCatalog
-        .presetOrder
-        .map { metric in
+    private static func metrics(_ title: String, _ metrics: [OverlayMetric]) -> Section {
+        Section(title: title, items: metrics.map { metric in
             OverlayComponentLibraryItem(
                 id: "studio.numeric#\(metric.rawValue)",
                 displayName: metric.displayName,
@@ -168,7 +155,8 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
                 resourceName: "numeric",
                 parameters: ["metricId": .string(metric.rawValue)]
             )
-        }
+        })
+    }
 }
 
 enum OverlayComponentLibrary {
