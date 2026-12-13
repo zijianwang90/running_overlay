@@ -132,8 +132,8 @@ codec and output dimensions fixed when comparing changes.
   shadow.
 - The moving current marker renders separately for each unique Layer Data
   sample and composites over the cached static route image.
-- Route Map static caching is disabled when the route map stats bar is visible,
-  because those values can change with elapsed time.
+- Route Map static caching requires route geometry. A separate Stats Bar
+  samples its own metrics. Legacy bar settings never invalidate the map cache.
 - Test8 confirmed a performance win but exposed a per-overlay compositing
   coordinate issue: overlay render rects are top-left SwiftUI coordinates,
   while pixel-buffer drawing needs CoreGraphics bitmap coordinates. The

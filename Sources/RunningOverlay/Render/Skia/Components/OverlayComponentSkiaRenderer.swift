@@ -2994,8 +2994,8 @@ enum OverlayComponentSkiaRenderer {
     ) {
         guard frame.width > 0, frame.height > 0 else { return }
         // The native layout sizes the element from its style. Feed it the
-        // node's frame so preview and export reuse the same track, labels,
-        // marker and stats-bar layout.
+        // node's frame so preview and export reuse the same layout for
+        // the track, labels and marker.
         var resolvedStyle = style
         let scale = max(renderContext.canvasScale * space.elementScale, 0.0001)
         resolvedStyle.width = frame.width / scale
@@ -3144,7 +3144,7 @@ enum OverlayComponentSkiaRenderer {
             elementScale: space.elementScale,
             renderContext: renderContext
         )
-        // The host module owns the map snapshot, mask and stats-bar drawing.
+        // The host module owns the map snapshot and mask.
         // Components carry no render assets of their own, so an empty store
         // falls back to the module's generated background.
         SkiaRouteMapModule.draw(

@@ -9,6 +9,44 @@ import Testing
 /// the SwiftUI export oracle and the Skia candidate, writes both PNGs, and
 /// prints pixel deviation for review.
 @Suite(.serialized, .skiaSerialized) struct SkiaChartsGoldenTests {
+    @Test func onlyStandaloneStatsBarAddsPixelsBesideCharts() throws {
+        try OverlayPreferenceFixtures.withDefaults {
+            let size = CGSize(width: 1280, height: 720)
+            let activity = OverlayComponentStatsBarTests.activity()
+            var style = OverlayStyle.default
+            style.distanceTimeline.statsBar.visible = false
+            style.elevationChart.statsBar.visible = false
+            var timeline = OverlayElement(
+                type: .distanceTimeline, position: CGPoint(x: 0.25, y: 0.2), scale: 1, style: style
+            )
+            var chart = OverlayElement(
+                type: .elevationChart, position: CGPoint(x: 0.25, y: 0.65), scale: 1, style: style
+            )
+            let baseline = OverlayLayout(elements: [timeline, chart])
+            timeline.style.distanceTimeline.statsBar.visible = true
+            chart.style.elevationChart.statsBar.visible = true
+            chart.style.elevationChart.statsBar.inside = true
+            try NativeComponentParityHarness.assertParity(
+                label: "legacy-chart-bars", native: baseline, component: OverlayLayout(elements: [timeline, chart]),
+                activity: activity, elapsedTime: 300, size: size, thresholds: .exact
+            )
+
+            let reference = try OverlayComponentReference(
+                definitionData: OverlayComponentStatsBarTests.data(), source: .bundled
+            )
+            let bar = OverlayElement(
+                type: .component, position: CGPoint(x: 0.6, y: 0.1), scale: 1, style: .default,
+                component: OverlayComponentInstance(reference: reference, parameters: [:])
+            )
+            let result = try NativeComponentParityHarness.compare(
+                label: "standalone-stats-bar", native: baseline, component: OverlayLayout(elements: [timeline, chart, bar]),
+                activity: activity, elapsedTime: 300, size: size
+            )
+            let bounds = try #require(result.changedBounds)
+            #expect(bounds.minX >= Int(size.width / 2))
+        }
+    }
+
     @Test func distanceTimelineMinimal() async throws {
         try await OverlayPreferenceFixtures.withDefaults {
             var layout = try easyRunLayout()
@@ -45,14 +83,6 @@ import Testing
                 DistanceTimelineCustomValue(visible: true, metric: .pace),
                 DistanceTimelineCustomValue(visible: true, metric: .heartRate)
             ]
-            dt.statsBar.visible = true
-            dt.statsBar.placement = .bottomAttached
-            dt.statsBar.inside = false
-            dt.statsBar.height = 46
-            dt.statsBar.valueFontName = "Helvetica Neue"
-            dt.statsBar.labelFontName = "Helvetica Neue"
-            dt.statsBar.valueFontSize = 26
-            dt.statsBar.labelFontSize = 10
             dt.customValueFontSize = 14
             dt.mediaSlotEnabled = true
             dt.mediaSlotMode = .systemIcon
@@ -200,8 +230,6 @@ import Testing
         var style = OverlayStyle.default
         var elevation = ElevationChartStyle.preset(preset)
         elevation.bigNumberFontName = "Helvetica Neue"
-        elevation.statsBar.valueFontName = "Helvetica Neue"
-        elevation.statsBar.labelFontName = "Helvetica Neue"
         style.elevationChart = elevation
         style.fontName = "Helvetica Neue"
         return OverlayElement(

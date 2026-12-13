@@ -12,11 +12,9 @@ Last updated: 2026-12-13
 > caching and privacy sections below still describe the rendering
 > architecture.
 >
-> **Stats Bar is no longer attached (2026-11-09).** The map draws only its own
-> container, route and markers. Metric strips are the standalone
-> `studio.stats-bar` component, placed freely by the user; the `statsBar` field
-> was removed from the component node format and attached bars are always
-> hidden by the resolver. Phase F below is historical.
+> Add `studio.stats-bar` as a separate component for a metric strip.
+> Projects retain `routeMapStatsBar` for compatibility. The host
+> ignores this field during layout, preview and export.
 
 > The [bundled definition](../../Sources/RunningOverlay/Resources/Components/route-map.json)
 > declares current controls. The [design notes](../design/overlays/route-map/route-map-overlay-ui.md)
@@ -220,7 +218,7 @@ Phase E: Container presets, map dim controls, edge fade fix
   edgeFade / fadeAmount / mapOpacity / shadow 默认值。
 - 新增 `OverlayStyle.routeMapMapOpacity` (默认 0.72)，preview 与 export 共同消费。
 - Inspector 用新的分组布局 (Layout / Container / Background Map /
-  Route Line / Markers / Stats Bar / shared Background / Border / Effects)，与
+  Route Line / Markers / shared Background / Border / Effects)，与
   `docs/design/overlays/route-map/route-map-overlay-ui.spec.json` 对齐。
 - **Bug fix**: Edge Fade "Fade Out" 在 SwiftUI preview 中无效。根本原因：
   `RouteMapMaskRenderer` 输出的是灰度 CGImage（无 alpha 通道），
@@ -244,20 +242,9 @@ Phase E: Container presets, map dim controls, edge fade fix
   fade amount 下圆角退化成尖角；共享 Background Padding 现在会扩大地图容器，
   同时 route content rect 反向预留该 padding，避免路线本体随背景一起外扩。
 
-Phase F: Stats Bar
+Phase F (retired)
 
-- 新增 `RouteMapStatsMetric` / `RouteMapStatsBarSlot` / `OverlayRouteMapStatsBarConfig` 数据模型。
-- 替换左下角 Start/Finish legend 小卡片为横向 Stats Bar（附在地图容器正下方）。
-- 支持 1~4 个可配置指标槽位，各自独立开关和 metric 选择。
-- `OverlayRouteMapRenderLayout` 新增 `statsBarLayout?: OverlayRouteMapStatsBarLayout`。
-- Preview（VStack）和 Export 渲染器均实现 Stats Bar 绘制。
-- 旧字段 `routeMapLegendVisible` / `routeMapLegendMode` 保留在 OverlayStyle 中（向后兼容），但不再渲染或出现在 Inspector。
-- Inspector 的 Stats Bar 区域改为复用统一组件：`CollapsibleStatsBarInspectorSection` + `OverlayStatsBarInspectorRows`。
-- Enabled 开关位于 Stats Bar 标题行（箭头左侧），展开内容不再包含独立 Enabled 行。
-- Route Map 与 Distance Timeline 使用相同 Stats Bar 图标（`tablecells`）和同一套完整控制：Placement / Inside / Layout / Size / Width / Offset / Item Gap / Background / Dividers / Radius / Slot 1-4。
-- 当 Route Map Stats Bar 为 `Inside` 时，路线内容绘制区域自动为 bar 预留内边距，避免 bar 覆盖路线折线。
-- `Inside` 模式下 Stats Bar 背景不再使用 bar 自身圆角，改为按外层容器形状/圆角裁切，实现与容器底边（或顶边）一体化视觉。
-- Stats Bar 位于 Left/Right 时，渲染强制使用纵向堆叠（top-to-bottom），并将 `Item Gap` 作为纵向行间距。
+- 原附属数据条已由独立组件 `studio.stats-bar` 替代。旧配置仅用于项目读写。
 
 Phase G: Export Map Snapshot Preload
 
@@ -271,7 +258,7 @@ Phase G: Export Map Snapshot Preload
   导出路径把预取图片直接传入 SwiftUI 树，因此 `ImageRenderer` 不再依赖
   `RouteMapOverlayView.task` 的异步加载时序。
 - 如果 MapKit snapshot 请求失败或没有 GPS geometry，Route Map 仍回退到本地
-  grid 背景，路线、marker、Stats Bar 继续正常导出。
+  grid 背景，路线和 marker 继续正常导出。
 
 Phase G.1: Route line and marker inspector cleanup
 

@@ -18,13 +18,7 @@ enum SkiaElevationChartRenderer {
         let backgroundRect = card.insetBy(dx: -padX, dy: -padY)
         let backgroundRadius = element.style.backgroundRadius * element.scale
 
-        var effectBounds = card.union(backgroundRect)
-        if let statsBar = layout.statsBarLayout {
-            effectBounds = effectBounds.union(
-                statsBar.rect.offsetBy(dx: card.minX, dy: card.minY)
-            )
-        }
-        effectBounds = effectBounds.insetBy(dx: -16, dy: -16)
+        let effectBounds = card.union(backgroundRect).insetBy(dx: -16, dy: -16)
 
         var restores = 0
         let alpha = min(max(element.opacity, 0), 1)
@@ -90,27 +84,6 @@ enum SkiaElevationChartRenderer {
             layout: layout,
             chartRect: chartRect
         )
-
-        if let statsBar = layout.statsBarLayout {
-            SkiaStatsBar.draw(
-                canvas: canvas,
-                items: statsBar.items,
-                rect: statsBar.rect.offsetBy(dx: card.minX, dy: card.minY),
-                stacked: statsBar.stacked,
-                itemSpacing: statsBar.itemSpacing,
-                dividerOpacity: statsBar.dividerOpacity,
-                cornerRadius: statsBar.cornerRadius,
-                backgroundOpacity: statsBar.backgroundOpacity,
-                valueFontName: statsBar.valueFontName,
-                valueFontSize: statsBar.valueFontSize,
-                valueFontWeight: statsBar.valueFontWeight,
-                valueColor: statsBar.valueColor,
-                labelFontName: statsBar.labelFontName,
-                labelFontSize: statsBar.labelFontSize,
-                labelFontWeight: statsBar.labelFontWeight,
-                labelColor: statsBar.labelColor
-            )
-        }
     }
 
     // MARK: - Big numbers

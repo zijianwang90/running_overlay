@@ -20,30 +20,16 @@ enum SkiaDistanceTimelineRenderer {
             : 1
         let alpha = min(max(element.opacity * fadeOpacity, 0), 1)
 
-        let statsRect = layout.distanceTimelineStatsBarRect()
-        var backgroundRect = layout.distanceTimelineContentBounds().insetBy(
+        let backgroundRect = layout.distanceTimelineContentBounds().insetBy(
             dx: -element.style.backgroundPaddingX * styleScale,
             dy: -element.style.backgroundPaddingY * styleScale
         )
-        if style.statsBar.visible,
-           style.statsBar.inside,
-           let statsRect {
-            backgroundRect = backgroundRect.union(
-                statsRect.insetBy(
-                    dx: -element.style.backgroundPaddingX * styleScale,
-                    dy: -element.style.backgroundPaddingY * styleScale
-                )
-            )
-        }
 
         var effectBounds = layout.rect.union(
             layout.distanceTimelineContentBounds(axisPadding: 32)
         )
         if element.style.backgroundEnabled || element.style.borderEnabled {
             effectBounds = effectBounds.union(backgroundRect)
-        }
-        if let statsRect {
-            effectBounds = effectBounds.union(statsRect)
         }
 
         var restores = 0
@@ -114,29 +100,6 @@ enum SkiaDistanceTimelineRenderer {
 
         if style.markerDistanceLabelEnabled, style.currentMarkerEnabled {
             drawMarkerDistanceLabel(canvas: canvas, layout: layout)
-        }
-
-        if style.statsBar.visible, let statsRect {
-            let config = style.statsBar
-            SkiaStatsBar.draw(
-                canvas: canvas,
-                items: layout.statsBarItems,
-                rect: statsRect,
-                stacked: config.placement.isVertical
-                    || config.layoutMode == .stack,
-                itemSpacing: config.itemSpacing * styleScale,
-                dividerOpacity: config.dividerOpacity,
-                cornerRadius: config.cornerRadius,
-                backgroundOpacity: config.backgroundOpacity,
-                valueFontName: config.valueFontName,
-                valueFontSize: config.valueFontSize * styleScale,
-                valueFontWeight: config.valueFontWeight,
-                valueColor: config.valueColor,
-                labelFontName: config.labelFontName,
-                labelFontSize: config.labelFontSize * styleScale,
-                labelFontWeight: config.labelFontWeight,
-                labelColor: config.labelColor
-            )
         }
     }
 

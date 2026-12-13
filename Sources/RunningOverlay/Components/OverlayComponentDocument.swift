@@ -745,7 +745,7 @@ struct OverlayComponentRunningGauge: Equatable {
 }
 
 /// A distance progress track for one activity snapshot. The host computes the
-/// current/total distance, axis labels and stats bar; the node owns the track,
+/// current/total distance and axis labels. The node owns the track,
 /// marker, labels and appearance, matching the native Distance Timeline module.
 struct OverlayComponentDistanceTimeline: Equatable {
     /// Value text size in design units (native element `fontSize`).
@@ -817,7 +817,7 @@ struct OverlayComponentDistanceTimeline: Equatable {
 }
 
 /// An elevation profile chart for one activity snapshot. The host builds the
-/// sample series, smoothing, axis and stats-bar data; the node owns the card,
+/// sample series, smoothing and axis data. The node owns the card,
 /// line, fill, marker and typography, matching the native Elevation Chart.
 struct OverlayComponentElevationChart: Equatable {
     /// `area` or `lineOnly`.

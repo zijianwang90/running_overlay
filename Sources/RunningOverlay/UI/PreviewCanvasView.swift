@@ -1200,85 +1200,6 @@ private struct PreviewEmptyState: View {
     }
 }
 
-private struct SharedStatsBarItemData {
-    let value: String
-    let unit: String
-    let label: String
-}
-
-private struct SharedStatsBarContentView: View {
-    let items: [SharedStatsBarItemData]
-    let stacked: Bool
-    let itemSpacing: Double
-    let dividerOpacity: Double
-    let cornerRadius: Double
-    let backgroundOpacity: Double
-    let valueFontName: String
-    let valueFontWeight: OverlayFontWeight
-    let valueColor: Color
-    let labelFontName: String
-    let labelFontWeight: OverlayFontWeight
-    let labelColor: Color
-    let valueFontSize: Double
-    let labelFontSize: Double
-
-    var body: some View {
-        Group {
-            if stacked {
-                VStack(spacing: itemSpacing) {
-                    rows
-                }
-            } else {
-                HStack(spacing: itemSpacing) {
-                    rows
-                }
-            }
-        }
-        .background(
-            RoundedRectangle(cornerRadius: cornerRadius)
-                .fill(Color.black.opacity(backgroundOpacity))
-        )
-        .clipped()
-    }
-
-    @ViewBuilder
-    private var rows: some View {
-        ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-            itemView(item)
-            if index < items.count - 1 && dividerOpacity > 0 {
-                if stacked {
-                    Rectangle()
-                        .fill(labelColor.opacity(dividerOpacity))
-                        .frame(height: 1)
-                        .padding(.horizontal, 6)
-                } else {
-                    Rectangle()
-                        .fill(labelColor.opacity(dividerOpacity))
-                        .frame(width: 1)
-                        .padding(.vertical, 6)
-                }
-            }
-        }
-    }
-
-    private func itemView(_ item: SharedStatsBarItemData) -> some View {
-        VStack(alignment: .center, spacing: 1) {
-            Text(item.value + (item.unit.isEmpty ? "" : " \(item.unit)"))
-                .font(.overlayFont(family: valueFontName, size: valueFontSize, weight: Font.Weight(valueFontWeight)))
-                .foregroundStyle(valueColor)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(item.label.uppercased())
-                .font(.overlayFont(family: labelFontName, size: labelFontSize, weight: Font.Weight(labelFontWeight)))
-                .foregroundStyle(labelColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
 struct RouteMapOverlayView: View {
     let element: OverlayElement
     let layout: OverlayRouteMapRenderLayout
@@ -1291,75 +1212,8 @@ struct RouteMapOverlayView: View {
     @State private var alphaMask: NSImage?
 
     var body: some View {
-        placementContainer
+        maskedMapView
             .task(id: renderIdentity) { await updateRenderAssets() }
-    }
-
-    @ViewBuilder
-    private var placementContainer: some View {
-        if showsBaseContent, let statsBar = layout.statsBarLayout, !statsBar.items.isEmpty {
-            if statsBar.isInside {
-                switch statsBar.placement {
-                case .topAttached, .insideTop:
-                    maskedMapView.overlay(alignment: .top) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                    .compositingGroup()
-                    .mask { shapeFill }
-                case .bottomAttached, .insideBottom:
-                    maskedMapView.overlay(alignment: .bottom) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                    .compositingGroup()
-                    .mask { shapeFill }
-                case .leftAttached:
-                    maskedMapView.overlay(alignment: .leading) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                    .compositingGroup()
-                    .mask { shapeFill }
-                case .rightAttached:
-                    maskedMapView.overlay(alignment: .trailing) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                    .compositingGroup()
-                    .mask { shapeFill }
-                }
-            } else {
-                switch statsBar.placement {
-                case .bottomAttached:
-                    VStack(spacing: 0) {
-                        maskedMapView
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                case .topAttached:
-                    VStack(spacing: 0) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                        maskedMapView
-                    }
-                case .leftAttached:
-                    HStack(spacing: 0) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                        maskedMapView
-                    }
-                case .rightAttached:
-                    HStack(spacing: 0) {
-                        maskedMapView
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                case .insideBottom:
-                    maskedMapView.overlay(alignment: .bottom) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                case .insideTop:
-                    maskedMapView.overlay(alignment: .top) {
-                        statsBarContent(statsBar).frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    }
-                }
-            }
-        } else {
-            maskedMapView
-        }
     }
 
     private var maskedMapView: some View {
@@ -1444,26 +1298,6 @@ struct RouteMapOverlayView: View {
                 )
             }
         }
-    }
-
-    @ViewBuilder
-    private func statsBarContent(_ statsBar: OverlayRouteMapStatsBarLayout) -> some View {
-        SharedStatsBarContentView(
-            items: statsBar.items.map { .init(value: $0.value, unit: $0.unit, label: $0.label) },
-            stacked: statsBar.placement.isVertical || statsBar.layoutMode == .stack,
-            itemSpacing: statsBar.itemSpacing,
-            dividerOpacity: statsBar.dividerOpacity,
-            cornerRadius: statsBar.cornerRadius,
-            backgroundOpacity: statsBar.backgroundOpacity,
-            valueFontName: statsBar.valueFontName,
-            valueFontWeight: statsBar.valueFontWeight,
-            valueColor: Color(statsBar.valueColor),
-            labelFontName: statsBar.labelFontName,
-            labelFontWeight: statsBar.labelFontWeight,
-            labelColor: Color(statsBar.labelColor),
-            valueFontSize: statsBar.valueFontSize,
-            labelFontSize: statsBar.labelFontSize
-        )
     }
 
     private var renderIdentity: String {
@@ -1870,10 +1704,6 @@ struct DistanceTimelineOverlayView: View {
                 markerDistanceLabelLayer
             }
 
-            if layout.style.statsBar.visible {
-                statsBar
-            }
-
             if isSelected {
                 let selection = backgroundLocalRect
                 RoundedRectangle(cornerRadius: 4)
@@ -1900,13 +1730,7 @@ struct DistanceTimelineOverlayView: View {
     private var backgroundLocalRect: CGRect {
         let padX = scaled(element.style.backgroundPaddingX)
         let padY = scaled(element.style.backgroundPaddingY)
-        var rect = localRect(layout.distanceTimelineContentBounds()).insetBy(dx: -padX, dy: -padY)
-        if layout.style.statsBar.visible,
-           layout.style.statsBar.inside,
-           let statsRect = statsBarDisplayRect {
-            rect = rect.union(statsRect.insetBy(dx: -padX, dy: -padY))
-        }
-        return rect
+        return localRect(layout.distanceTimelineContentBounds()).insetBy(dx: -padX, dy: -padY)
     }
 
     private var valueLayer: some View {
@@ -2069,33 +1893,6 @@ struct DistanceTimelineOverlayView: View {
         .frame(width: layout.rect.width, height: layout.rect.height)
     }
 
-    private var statsBar: some View {
-        guard let rect = statsBarDisplayRect else {
-            return AnyView(EmptyView())
-        }
-        let config = layout.style.statsBar
-        return AnyView(
-            SharedStatsBarContentView(
-                items: layout.statsBarItems.map { .init(value: $0.value, unit: $0.unit, label: $0.label) },
-                stacked: config.placement.isVertical || config.layoutMode == .stack,
-                itemSpacing: scaled(config.itemSpacing),
-                dividerOpacity: config.dividerOpacity,
-                cornerRadius: config.cornerRadius,
-                backgroundOpacity: config.backgroundOpacity,
-                valueFontName: config.valueFontName,
-                valueFontWeight: config.valueFontWeight,
-                valueColor: Color(config.valueColor),
-                labelFontName: config.labelFontName,
-                labelFontWeight: config.labelFontWeight,
-                labelColor: Color(config.labelColor),
-                valueFontSize: scaled(config.valueFontSize),
-                labelFontSize: scaled(config.labelFontSize)
-            )
-            .frame(width: rect.width, height: rect.height)
-            .position(x: rect.midX, y: rect.midY)
-        )
-    }
-
     private var trackShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: layout.trackRect.height / 2)
     }
@@ -2171,10 +1968,6 @@ struct DistanceTimelineOverlayView: View {
 
     private func localPoint(_ point: CGPoint) -> CGPoint {
         CGPoint(x: point.x - layout.trackRect.minX, y: point.y - layout.trackRect.minY)
-    }
-
-    private var statsBarDisplayRect: CGRect? {
-        layout.distanceTimelineStatsBarRect().map(localRect)
     }
 
     private var styleScale: Double {
@@ -2375,12 +2168,6 @@ struct ElevationChartOverlayView: View {
             .padding(.horizontal, layout.horizontalPadding)
             .padding(.vertical, layout.verticalPadding)
             .frame(width: layout.rect.width, height: layout.rect.height, alignment: .topLeading)
-
-            if visibility.showsStatsBar, let statsBar = layout.statsBarLayout {
-                statsBarContent(statsBar)
-                    .frame(width: statsBar.rect.width, height: statsBar.rect.height)
-                    .position(x: statsBar.rect.midX, y: statsBar.rect.midY)
-            }
         }
         .frame(width: layout.rect.width, height: layout.rect.height)
         .overlayLayeredShadow(
@@ -2453,25 +2240,6 @@ struct ElevationChartOverlayView: View {
 
     private var sharedBackgroundCornerRadius: Double {
         element.style.backgroundRadius * element.scale
-    }
-
-    private func statsBarContent(_ statsBar: OverlayElevationChartStatsBarLayout) -> some View {
-        SharedStatsBarContentView(
-            items: statsBar.items.map { .init(value: $0.value, unit: $0.unit, label: $0.label) },
-            stacked: statsBar.stacked,
-            itemSpacing: statsBar.itemSpacing,
-            dividerOpacity: statsBar.dividerOpacity,
-            cornerRadius: statsBar.cornerRadius,
-            backgroundOpacity: statsBar.backgroundOpacity,
-            valueFontName: statsBar.valueFontName,
-            valueFontWeight: statsBar.valueFontWeight,
-            valueColor: Color(statsBar.valueColor),
-            labelFontName: statsBar.labelFontName,
-            labelFontWeight: statsBar.labelFontWeight,
-            labelColor: Color(statsBar.labelColor),
-            valueFontSize: statsBar.valueFontSize,
-            labelFontSize: statsBar.labelFontSize
-        )
     }
 
     private func elevationFillGradient(start: OverlayColor, end: OverlayColor) -> LinearGradient {

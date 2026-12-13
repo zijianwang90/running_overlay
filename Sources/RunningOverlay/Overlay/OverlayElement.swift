@@ -315,8 +315,7 @@ struct OverlayStyle: Equatable, Codable {
     /// See `docs/design/overlays/elevation-chart/elevation-chart-overlay-ui.md`.
     var elevationChart: ElevationChartStyle
 
-    /// Stats bar attached below the route map container. Visible = false by
-    /// default so existing projects are unaffected.
+    /// Retained for project serialization. Only standalone components render stats bars.
     var routeMapStatsBar: OverlayRouteMapStatsBarConfig
 
     /// Weather Widget configuration. Used only by `.weatherWidget`.
@@ -820,6 +819,7 @@ struct ElevationChartStyle: Equatable, Codable {
     var shadowRadius: Double
     var glowEnabled: Bool
     var glowOpacity: Double
+    /// Retained for project serialization. Only standalone components render stats bars.
     var statsBar: DistanceTimelineStatsBarConfig
 
     static let `default` = ElevationChartStyle.preset(.gradientArea)
@@ -883,12 +883,6 @@ struct ElevationChartStyle: Equatable, Codable {
             style.markerColor = OverlayColor.orange
             style.backgroundOpacity = 0.50
             style.shadowOpacity = 0.30
-            style.statsBar.slots = [
-                DistanceTimelineStatsBarSlot(metric: .distance, visible: true, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .elevation, visible: true, customLabel: "ELEV"),
-                DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: true, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .grade, visible: false, customLabel: ""),
-            ]
         case .techGlow:
             style.lineColor = OverlayColor.cyan
             style.fillStartColor = OverlayColor.cyan
@@ -961,16 +955,6 @@ struct ElevationChartStyle: Equatable, Codable {
             DistanceTimelineStatsBarSlot(metric: .grade, visible: false, customLabel: ""),
         ]
     )
-
-    mutating func setStatsBarMetric(_ metric: RouteMapStatsMetric, at index: Int) {
-        guard statsBar.slots.indices.contains(index) else { return }
-        statsBar.slots[index].metric = metric
-    }
-
-    mutating func setStatsBarVisible(_ visible: Bool, at index: Int) {
-        guard statsBar.slots.indices.contains(index) else { return }
-        statsBar.slots[index].visible = visible
-    }
 }
 
 extension ElevationChartStyle {
@@ -1475,6 +1459,7 @@ struct DistanceTimelineStyle: Equatable, Codable {
     var markerDistanceLabelPlacement: DistanceTimelineAxisLabelTrackPlacement
     var markerDistanceLabelOffset: Double
     var currentMarkerSizeMultiplier: Double
+    /// Retained for project serialization. Only standalone components render stats bars.
     var statsBar: DistanceTimelineStatsBarConfig
     var backgroundEnabled: Bool
     var backgroundColor: OverlayColor
@@ -1504,10 +1489,6 @@ struct DistanceTimelineStyle: Equatable, Codable {
     var mediaSlotSize: Double
     var mediaSlot: OverlayIconSlot
     var elevationProfileVisible: Bool
-
-    var showPercent: Bool {
-        statsBar.visible && statsBar.slots.contains { $0.visible && $0.metric == .progress }
-    }
 
     static let `default` = preset(.minimal)
 
@@ -1817,6 +1798,21 @@ struct DistanceTimelineStyle: Equatable, Codable {
         case showStartFinishLabels
     }
 
+    private static let legacyProgressBar: DistanceTimelineStatsBarConfig = {
+        var bar = DistanceTimelineStatsBarConfig.default
+        bar.visible = true
+        bar.placement = .rightAttached
+        bar.layoutMode = .compact
+        bar.height = 58
+        bar.slots = [
+            DistanceTimelineStatsBarSlot(metric: .progress, visible: true, customLabel: ""),
+            DistanceTimelineStatsBarSlot(metric: .pace, visible: false, customLabel: ""),
+            DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: false, customLabel: ""),
+            DistanceTimelineStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
+        ]
+        return bar
+    }()
+
     static func preset(_ presetValue: DistanceTimelinePreset) -> DistanceTimelineStyle {
         switch presetValue {
         case .minimal:
@@ -1877,17 +1873,7 @@ struct DistanceTimelineStyle: Equatable, Codable {
             style.width = 340
             style.height = 86
             style.showLabel = true
-            style.statsBar.visible = true
-            style.statsBar.placement = .rightAttached
-            style.statsBar.inside = false
-            style.statsBar.layoutMode = .compact
-            style.statsBar.height = 58
-            style.statsBar.slots = [
-                DistanceTimelineStatsBarSlot(metric: .progress, visible: true, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .pace, visible: false, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: false, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
-            ]
+            style.statsBar = legacyProgressBar
             style.backgroundOpacity = 0.76
             style.cornerRadius = 14
             style.paddingX = 16
@@ -1934,17 +1920,7 @@ struct DistanceTimelineStyle: Equatable, Codable {
             style.preset = presetValue
             style.width = 330
             style.height = 72
-            style.statsBar.visible = true
-            style.statsBar.placement = .rightAttached
-            style.statsBar.inside = false
-            style.statsBar.layoutMode = .compact
-            style.statsBar.height = 58
-            style.statsBar.slots = [
-                DistanceTimelineStatsBarSlot(metric: .progress, visible: true, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .pace, visible: false, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: false, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
-            ]
+            style.statsBar = legacyProgressBar
             style.backgroundOpacity = 0.60
             style.fillColor = .cyan
             style.trackOpacity = 0.18
@@ -1958,17 +1934,8 @@ struct DistanceTimelineStyle: Equatable, Codable {
             style.width = 460
             style.height = 82
             style.showLabel = true
-            style.statsBar.visible = true
-            style.statsBar.placement = .rightAttached
-            style.statsBar.inside = false
-            style.statsBar.layoutMode = .compact
+            style.statsBar = legacyProgressBar
             style.statsBar.height = 72
-            style.statsBar.slots = [
-                DistanceTimelineStatsBarSlot(metric: .progress, visible: true, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .pace, visible: false, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .elapsedTime, visible: false, customLabel: ""),
-                DistanceTimelineStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
-            ]
             style.backgroundOpacity = 0.62
             style.cornerRadius = 7
             style.paddingX = 18
@@ -2319,7 +2286,7 @@ enum RouteMapStatsMetric: String, CaseIterable, Identifiable, Codable {
 
 // MARK: - Stats Bar enums
 
-enum RouteMapStatsBarPlacement: String, CaseIterable, Identifiable, Codable {
+enum RouteMapStatsBarPlacement: String, Codable {
     case bottomAttached
     case topAttached
     case leftAttached
@@ -2327,20 +2294,6 @@ enum RouteMapStatsBarPlacement: String, CaseIterable, Identifiable, Codable {
     case insideBottom
     case insideTop
 
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .bottomAttached: "Bottom"
-        case .topAttached:    "Top"
-        case .leftAttached:   "Left"
-        case .rightAttached:  "Right"
-        case .insideBottom:   "Inside Bottom"
-        case .insideTop:      "Inside Top"
-        }
-    }
-
-    var isVertical: Bool { self == .leftAttached || self == .rightAttached }
     var isInside: Bool   { self == .insideBottom || self == .insideTop }
 
     var attachedDistanceTimelinePlacement: RouteMapStatsBarPlacement {
@@ -2352,7 +2305,7 @@ enum RouteMapStatsBarPlacement: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-enum RouteMapStatsBarLayoutMode: String, CaseIterable, Identifiable, Codable {
+enum RouteMapStatsBarLayoutMode: String, Codable {
     /// All slots the same width, horizontal.
     case equalColumns
     /// First slot prominent (wider, larger font), rest equal.
@@ -2363,18 +2316,6 @@ enum RouteMapStatsBarLayoutMode: String, CaseIterable, Identifiable, Codable {
     case stack
     /// Single dense row with inline value+unit and tiny label.
     case compact
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .equalColumns: "Equal"
-        case .emphasis:     "Emphasis"
-        case .grid2x2:      "2×2 Grid"
-        case .stack:        "Stack"
-        case .compact:      "Compact"
-        }
-    }
 }
 
 // MARK: - Stats Bar model

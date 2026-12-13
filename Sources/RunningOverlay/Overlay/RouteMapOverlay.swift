@@ -170,37 +170,6 @@ enum RouteGeometryBuilder {
     }
 }
 
-struct OverlayRouteMapStatsBarItemLayout {
-    var value: String
-    var unit: String
-    var label: String
-}
-
-struct OverlayRouteMapStatsBarLayout {
-    var rect: CGRect
-    var isInside: Bool
-    var containerRect: CGRect
-    var containerShape: OverlayRouteMapShape
-    var containerCornerRadius: Double
-    var backgroundOpacity: Double
-    var blurRadius: Double
-    var dividerOpacity: Double
-    var cornerRadius: Double
-    var itemSpacing: Double
-    var layoutMode: RouteMapStatsBarLayoutMode
-    var placement: RouteMapStatsBarPlacement
-    var items: [OverlayRouteMapStatsBarItemLayout]
-    var fontName: String
-    var valueFontName: String
-    var valueFontSize: Double
-    var valueFontWeight: OverlayFontWeight
-    var valueColor: OverlayColor
-    var labelFontName: String
-    var labelFontSize: Double
-    var labelFontWeight: OverlayFontWeight
-    var labelColor: OverlayColor
-}
-
 struct OverlayRouteMapRenderLayout {
     var provider: OverlayRouteMapProvider
     var rect: CGRect
@@ -217,7 +186,6 @@ struct OverlayRouteMapRenderLayout {
     var progress: Double
     var geometry: RouteGeometry?
     var currentPoint: RoutePoint?
-    var statsBarLayout: OverlayRouteMapStatsBarLayout?
 
     var projectedPoints: [CGPoint] {
         guard let geometry else {

@@ -35,7 +35,7 @@ struct SkiaRouteWeatherGPUParityTests {
         cpu.preloadAssets(layout: layout, activity: activity)
         gpu.preloadAssets(layout: layout, activity: activity)
         try Self.compare(
-            label: "route-gradient-glow-fade-stats",
+            label: "route-gradient-glow-fade",
             layout: layout,
             activity: activity,
             elapsedTime: 30,
@@ -264,17 +264,6 @@ struct SkiaRouteWeatherGPUParityTests {
         style.routeMapGradientStart = .green
         style.routeMapGradientMiddle = .yellow
         style.routeMapGradientEnd = .red
-        style.routeMapStatsBar.visible = true
-        style.routeMapStatsBar.placement = .bottomAttached
-        style.routeMapStatsBar.inside = false
-        style.routeMapStatsBar.height = 64
-        style.routeMapStatsBar.valueFontName = "Menlo"
-        style.routeMapStatsBar.labelFontName = "Menlo"
-        style.routeMapStatsBar.slots = [
-            RouteMapStatsBarSlot(metric: .distance, visible: true, customLabel: ""),
-            RouteMapStatsBarSlot(metric: .pace, visible: true, customLabel: ""),
-            RouteMapStatsBarSlot(metric: .elapsedTime, visible: true, customLabel: ""),
-        ]
         return OverlayElement(
             type: .routeMap,
             position: CGPoint(x: 0.5, y: 0.5),

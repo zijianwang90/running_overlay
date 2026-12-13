@@ -63,7 +63,6 @@ import Testing
         var timeline = DistanceTimelineStyle.preset(.sport)
         timeline.width = 420
         timeline.height = 96
-        timeline.statsBar.visible = false
         timeline.mediaSlotEnabled = true
         timeline.mediaSlotMode = .animatedSVG
         timeline.mediaSlotSize = 44

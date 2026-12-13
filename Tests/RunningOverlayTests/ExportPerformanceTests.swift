@@ -675,7 +675,7 @@ struct ExportPerformanceTests {
         #expect(plan.overlayRenderAreaRatio < ExportRenderPlan.perOverlayAreaThreshold)
     }
 
-    @Test func renderPlanEnablesRouteMapStaticCacheOnlyWithoutStatsBar() {
+    @Test func routeMapStaticCacheRequiresGeometryAndIgnoresLegacyStatsBar() {
         var style = OverlayStyle.default
         style.routeMapProvider = .mapKit
         style.routeMapStatsBar.visible = false
@@ -688,7 +688,10 @@ struct ExportPerformanceTests {
         statsStyle.routeMapStatsBar.visible = true
         let statsElement = OverlayElement(type: .routeMap, position: CGPoint(x: 0.5, y: 0.5), scale: 1, style: statsStyle)
 
-        #expect(!ExportRenderPlan.canUseRouteMapStaticCache(for: statsElement, context: context))
+        #expect(ExportRenderPlan.canUseRouteMapStaticCache(for: statsElement, context: context))
+        let empty = ActivityTimeline(startDate: Date(timeIntervalSince1970: 0), duration: 60, distanceMeters: 0, records: [], laps: [])
+        let noRoute = OverlayRenderContext(canvasSize: context.canvasSize, activity: empty, elapsedTime: 0)
+        #expect(!ExportRenderPlan.canUseRouteMapStaticCache(for: element, context: noRoute))
     }
 
     @Test func topLeftOverlayRectsConvertToPixelBufferDrawRects() {
@@ -816,7 +819,6 @@ struct ExportPerformanceTests {
         chartStyle.elevationChart.chartStyle = .area
         chartStyle.elevationChart.fillEnabled = true
         chartStyle.elevationChart.bigNumbersEnabled = false
-        chartStyle.elevationChart.statsBar.visible = false
         chartStyle.glowEnabled = false
 
         let overlays = [
@@ -934,29 +936,28 @@ struct ExportPerformanceTests {
     }
 
     @Test func elevationChartStaticFillCacheEligibilityRespectsConstraints() {
-        let context = OverlayRenderContext(canvasSize: CGSize(width: 1280, height: 720), activity: sampleRouteActivity(), elapsedTime: 0)
         let eligible = dualAreaElevationElement()
-        #expect(ExportRenderPlan.canUseElevationChartStaticFillCache(for: eligible, context: context))
+        #expect(ExportRenderPlan.canUseElevationChartStaticFillCache(for: eligible))
 
         var progressMode = eligible
         progressMode.style.elevationChart.progressMode = .progressToCurrent
-        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: progressMode, context: context))
+        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: progressMode))
 
         var bigNumbers = eligible
         bigNumbers.style.elevationChart.bigNumbersEnabled = true
-        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: bigNumbers, context: context))
+        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: bigNumbers))
 
         var statsBar = eligible
         statsBar.style.elevationChart.statsBar.visible = true
-        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: statsBar, context: context))
+        #expect(ExportRenderPlan.canUseElevationChartStaticFillCache(for: statsBar))
 
         var glow = eligible
         glow.style.glowEnabled = true
-        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: glow, context: context))
+        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: glow))
 
         var noFill = eligible
         noFill.style.elevationChart.fillEnabled = false
-        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: noFill, context: context))
+        #expect(!ExportRenderPlan.canUseElevationChartStaticFillCache(for: noFill))
     }
 
     @Test func elevationChartCutXMapsProgressToColumn() throws {
@@ -1073,7 +1074,6 @@ struct ExportPerformanceTests {
         chartStyle.elevationChart.chartStyle = .area
         chartStyle.elevationChart.fillEnabled = true
         chartStyle.elevationChart.bigNumbersEnabled = false
-        chartStyle.elevationChart.statsBar.visible = false
         chartStyle.glowEnabled = false
 
         // Small dynamic stand-ins where the template's numeric readings sit;

@@ -114,18 +114,11 @@ enum OverlayRenderModel {
         let distancePointLabels = style.showDistancePoints && style.distancePointCount > 0
             ? Self.distancePointLabels(totalDistance: totalDistance, unit: unit, count: style.distancePointCount)
             : []
-        let statsBarItems = distanceStatsBarItems(
-            style: style,
-            activity: context.activity,
-            elapsedTime: context.elapsedTime,
-            progress: clamped
-        )
 
         return OverlayDistanceTimelineRenderLayout(
             style: style,
             valueText: valueText,
             label: style.label.isEmpty ? "Distance" : style.label,
-            percentText: "\(Int((clamped * 100).rounded()))%",
             customValues: distanceCustomValues(
                 style: style,
                 activity: context.activity,
@@ -136,7 +129,6 @@ enum OverlayRenderModel {
             finishText: style.axisLabelMode == .startFinish ? "FINISH" : "\(totalComponents.value) \(unit)",
             distancePointLabels: distancePointLabels,
             markerDistanceText: markerDistanceText,
-            statsBarItems: statsBarItems,
             rect: rect,
             contentRect: contentRect,
             trackRect: trackRect,
@@ -144,7 +136,6 @@ enum OverlayRenderModel {
             elapsedTime: context.elapsedTime,
             valueFontSize: valueFontSize,
             labelFontSize: labelFontSize,
-            percentFontSize: context.scaled(max(9, element.style.fontSize * 0.44 * element.scale)),
             unitFontSize: axisLabelFontSize,
             cornerRadius: context.scaled(style.cornerRadius * element.scale),
             borderWidth: max(context.scaled(style.borderWidth * element.scale), 0.5),
@@ -160,30 +151,6 @@ enum OverlayRenderModel {
         return (1...count).map { index in
             let value = totalDistance * Double(index) / Double(count + 1)
             return String(format: value >= 10 ? "%.1f %@" : "%.2f %@", value, unit)
-        }
-    }
-
-    private static func distanceStatsBarItems(
-        style: DistanceTimelineStyle,
-        activity: ActivityTimeline,
-        elapsedTime: TimeInterval,
-        progress: Double
-    ) -> [OverlayDistanceTimelineStatsBarItemLayout] {
-        style.statsBar.slots.prefix(4).compactMap { slot in
-            guard slot.visible else { return nil }
-            if slot.metric == .progress {
-                return OverlayDistanceTimelineStatsBarItemLayout(
-                    label: slot.customLabel.isEmpty ? "PROGRESS" : slot.customLabel,
-                    value: "\(Int((progress * 100).rounded()))%",
-                    unit: ""
-                )
-            }
-            let components = OverlayValueFormatter.components(for: slot.metric.overlayMetric, activity: activity, elapsedTime: elapsedTime)
-            return OverlayDistanceTimelineStatsBarItemLayout(
-                label: slot.customLabel.isEmpty ? components.shortLabel : slot.customLabel,
-                value: components.value,
-                unit: components.unit
-            )
         }
     }
 
@@ -222,45 +189,24 @@ enum OverlayRenderModel {
         let renderedSamples = style.smoothingEnabled
             ? smoothedElevationChartSamples(visibleSamples, amount: style.smoothingAmount)
             : visibleSamples
-        let statsBarItems = elevationChartStatsBarItems(
-            style: style,
-            activity: context.activity,
-            elapsedTime: context.elapsedTime,
-            progress: progress
-        )
         let compactVerticalPadding = min(style.chartPaddingY, max(6, style.height * 0.10))
-        let statsBarConsumesChartSpace = style.statsBar.visible && style.statsBar.inside
-        let chartVerticalReserve = statsBarConsumesChartSpace
-            ? style.statsBar.height + 8
-            : 0
         let valueFontSize = style.bigNumbersEnabled && style.height < 140
             ? min(style.bigNumberFontSize, max(18, style.height * 0.28))
             : style.bigNumberFontSize
         let chartHeight: Double
         if style.bigNumbersEnabled {
             chartHeight = style.height < 140
-                ? max(style.height - compactVerticalPadding * 3 - valueFontSize * 1.25 - chartVerticalReserve, 1)
-                : max(style.height * 0.40 - chartVerticalReserve, 1)
+                ? max(style.height - compactVerticalPadding * 3 - valueFontSize * 1.25, 1)
+                : max(style.height * 0.40, 1)
         } else {
-            chartHeight = max(style.height - compactVerticalPadding * 2 - chartVerticalReserve, 1)
+            chartHeight = max(style.height - compactVerticalPadding * 2, 1)
         }
         let scaledHorizontalPadding = context.scaled(style.chartPaddingX * element.scale)
         let scaledVerticalPadding = context.scaled(compactVerticalPadding * element.scale)
-        let statsBarLayout = elevationChartStatsBarLayout(
-            style: style,
-            items: statsBarItems,
-            rect: rect,
-            horizontalPadding: scaledHorizontalPadding,
-            verticalPadding: scaledVerticalPadding,
-            context: context,
-            element: element
-        )
         return OverlayElevationChartRenderLayout(
             style: style,
             bigNumberText: elevationBigNumber(style: style, activity: context.activity, elapsedTime: context.elapsedTime),
             label: OverlayValueFormatter.value(for: element.type, activity: context.activity, elapsedTime: context.elapsedTime),
-            statsBarItems: statsBarItems,
-            statsBarLayout: statsBarLayout,
             rect: rect,
             labelFontSize: context.scaled(max(10, element.style.fontSize * 0.38 * element.scale)),
             valueFontSize: context.scaled(max(18, valueFontSize * element.scale)),
@@ -278,89 +224,6 @@ enum OverlayRenderModel {
             progress: progress,
             samples: renderedSamples
         )
-    }
-
-    /// Builds the scaled, card-local Stats Bar layout for an elevation chart.
-    /// All geometry is expressed in the same scaled space as the chart card so
-    /// preview (fitted canvas) and export (project resolution) stay
-    /// proportionally identical. The chart card already reserves space for the
-    /// inside bar via `chartVerticalReserve` in design-point space; this method
-    /// only positions the rendered bar.
-    private static func elevationChartStatsBarLayout(
-        style: ElevationChartStyle,
-        items: [OverlayDistanceTimelineStatsBarItemLayout],
-        rect: CGRect,
-        horizontalPadding: Double,
-        verticalPadding: Double,
-        context: OverlayRenderContext,
-        element: OverlayElement
-    ) -> OverlayElevationChartStatsBarLayout? {
-        let config = style.statsBar
-        guard config.visible, !items.isEmpty else { return nil }
-
-        let available = max(rect.width - horizontalPadding * 2, 1)
-        let width = config.width > 0
-            ? min(context.scaled(config.width * element.scale), available)
-            : available
-        let height = context.scaled(config.height * element.scale)
-        let offsetX = context.scaled(config.offsetX * element.scale)
-        let offsetY = context.scaled(config.offsetY * element.scale)
-        let outsideGap = context.scaled(8 * element.scale)
-
-        let centerX = rect.width / 2 + offsetX
-        let centerY = config.inside
-            ? rect.height - verticalPadding - height / 2 + offsetY
-            : rect.height + outsideGap + height / 2 + offsetY
-
-        let localRect = CGRect(
-            x: centerX - width / 2,
-            y: centerY - height / 2,
-            width: width,
-            height: height
-        )
-
-        return OverlayElevationChartStatsBarLayout(
-            rect: localRect,
-            items: items,
-            stacked: config.placement.isVertical || config.layoutMode == .stack,
-            itemSpacing: context.scaled(config.itemSpacing * element.scale),
-            dividerOpacity: config.dividerOpacity,
-            cornerRadius: config.inside ? 0 : context.scaled(config.cornerRadius * element.scale),
-            backgroundOpacity: config.backgroundOpacity,
-            valueFontName: config.valueFontName,
-            valueFontSize: context.scaled(config.valueFontSize * element.scale),
-            valueFontWeight: config.valueFontWeight,
-            valueColor: config.valueColor,
-            labelFontName: config.labelFontName,
-            labelFontSize: context.scaled(config.labelFontSize * element.scale),
-            labelFontWeight: config.labelFontWeight,
-            labelColor: config.labelColor
-        )
-    }
-
-    private static func elevationChartStatsBarItems(
-        style: ElevationChartStyle,
-        activity: ActivityTimeline,
-        elapsedTime: TimeInterval,
-        progress: Double
-    ) -> [OverlayDistanceTimelineStatsBarItemLayout] {
-        guard style.statsBar.visible else { return [] }
-        return style.statsBar.slots.prefix(4).compactMap { slot in
-            guard slot.visible else { return nil }
-            if slot.metric == .progress {
-                return OverlayDistanceTimelineStatsBarItemLayout(
-                    label: slot.customLabel.isEmpty ? "PROGRESS" : slot.customLabel,
-                    value: "\(Int((progress * 100).rounded()))%",
-                    unit: ""
-                )
-            }
-            let components = OverlayValueFormatter.components(for: slot.metric.overlayMetric, activity: activity, elapsedTime: elapsedTime)
-            return OverlayDistanceTimelineStatsBarItemLayout(
-                label: slot.customLabel.isEmpty ? components.shortLabel : slot.customLabel,
-                value: components.value,
-                unit: components.unit
-            )
-        }
     }
 
     private static func elevationBigNumber(
@@ -1418,196 +1281,10 @@ enum OverlayRenderModel {
         let provider: OverlayRouteMapProvider = backgroundEnabled ? .mapKit : .none
         let progress = context.activity.duration > 0 ? context.elapsedTime / context.activity.duration : 0
 
-        // Stats bar: placement-aware layout relative to the map container.
-        let statsBarConfig = element.style.routeMapStatsBar
-        let statsBarVisible = statsBarConfig.visible && statsBarConfig.slots.contains { $0.visible }
-        let placement = statsBarConfig.placement
-        let isInside = statsBarConfig.inside
-        let barThickness = statsBarVisible ? context.scaled(statsBarConfig.height * element.scale) : 0
-
-        // Total element size expands for attached placements; inside placements
-        // overlay the map so the total size stays at mapSize.
-        let totalSize: CGSize
-        if isInside || !statsBarVisible {
-            totalSize = mapSize
-        } else if placement.isVertical {
-            totalSize = CGSize(width: mapSize.width + barThickness, height: mapSize.height)
-        } else {
-            totalSize = CGSize(width: mapSize.width, height: mapSize.height + barThickness)
-        }
-        let totalRect = centeredRect(for: element, size: totalSize, canvasSize: context.canvasSize)
-
-        let mapRect: CGRect
-        let barRect: CGRect
-        if statsBarVisible {
-            let autoSpan = placement.isVertical ? mapSize.height : mapSize.width
-            let span = isInside
-                ? autoSpan
-                : (statsBarConfig.width > 0
-                ? min(context.scaled(statsBarConfig.width * element.scale), autoSpan)
-                : autoSpan)
-            let xOffset = context.scaled(statsBarConfig.offsetX * element.scale)
-            let yOffset = context.scaled(statsBarConfig.offsetY * element.scale)
-
-            switch placement {
-            case .bottomAttached:
-                mapRect = CGRect(origin: totalRect.origin, size: mapSize)
-                if isInside {
-                    barRect = CGRect(
-                        x: mapRect.midX - span * 0.5 + xOffset,
-                        y: mapRect.maxY - barThickness + yOffset,
-                        width: span,
-                        height: barThickness
-                    )
-                } else {
-                    barRect = CGRect(
-                        x: mapRect.midX - span * 0.5 + xOffset,
-                        y: mapRect.maxY + yOffset,
-                        width: span,
-                        height: barThickness
-                    )
-                }
-            case .topAttached:
-                if isInside {
-                    mapRect = totalRect
-                    barRect = CGRect(
-                        x: totalRect.midX - span * 0.5 + xOffset,
-                        y: totalRect.minY + yOffset,
-                        width: span,
-                        height: barThickness
-                    )
-                } else {
-                    barRect = CGRect(
-                        x: totalRect.midX - span * 0.5 + xOffset,
-                        y: totalRect.minY + yOffset,
-                        width: span,
-                        height: barThickness
-                    )
-                    mapRect = CGRect(x: totalRect.minX, y: barRect.maxY, width: mapSize.width, height: mapSize.height)
-                }
-            case .leftAttached:
-                if isInside {
-                    mapRect = totalRect
-                    barRect = CGRect(
-                        x: totalRect.minX + xOffset,
-                        y: totalRect.midY - span * 0.5 + yOffset,
-                        width: barThickness,
-                        height: span
-                    )
-                } else {
-                    barRect = CGRect(
-                        x: totalRect.minX + xOffset,
-                        y: totalRect.midY - span * 0.5 + yOffset,
-                        width: barThickness,
-                        height: span
-                    )
-                    mapRect = CGRect(x: barRect.maxX, y: totalRect.minY, width: mapSize.width, height: mapSize.height)
-                }
-            case .rightAttached:
-                mapRect = CGRect(origin: totalRect.origin, size: mapSize)
-                if isInside {
-                    barRect = CGRect(
-                        x: mapRect.maxX - barThickness + xOffset,
-                        y: totalRect.midY - span * 0.5 + yOffset,
-                        width: barThickness,
-                        height: span
-                    )
-                } else {
-                    barRect = CGRect(
-                        x: mapRect.maxX + xOffset,
-                        y: totalRect.midY - span * 0.5 + yOffset,
-                        width: barThickness,
-                        height: span
-                    )
-                }
-            case .insideBottom:
-                mapRect = totalRect
-                barRect = CGRect(
-                    x: totalRect.midX - span * 0.5 + xOffset,
-                    y: totalRect.maxY - barThickness + yOffset,
-                    width: span,
-                    height: barThickness
-                )
-            case .insideTop:
-                mapRect = totalRect
-                barRect = CGRect(
-                    x: totalRect.midX - span * 0.5 + xOffset,
-                    y: totalRect.minY + yOffset,
-                    width: span,
-                    height: barThickness
-                )
-            }
-        } else {
-            mapRect = totalRect
-            barRect = .zero
-        }
-
-        let statsBarLayout: OverlayRouteMapStatsBarLayout? = statsBarVisible ? {
-            let visibleSlots = statsBarConfig.slots.filter { $0.visible }
-            let items = visibleSlots.map { slot -> OverlayRouteMapStatsBarItemLayout in
-                if slot.metric == .progress {
-                    let progress = context.activity.distanceMeters > 0
-                        ? context.activity.distance(at: context.elapsedTime) / context.activity.distanceMeters
-                        : context.elapsedTime / max(context.activity.duration, 1)
-                    let label = slot.customLabel.isEmpty ? slot.metric.label : slot.customLabel
-                    return OverlayRouteMapStatsBarItemLayout(value: "\(Int((clampedProgress(progress) * 100).rounded()))%", unit: "", label: label)
-                }
-                let comps = OverlayValueFormatter.components(
-                    for: slot.metric.overlayMetric,
-                    activity: context.activity,
-                    elapsedTime: context.elapsedTime
-                )
-                let label = slot.customLabel.isEmpty ? slot.metric.label : slot.customLabel
-                return OverlayRouteMapStatsBarItemLayout(value: comps.value, unit: comps.unit, label: label)
-            }
-            return OverlayRouteMapStatsBarLayout(
-                rect: barRect,
-                isInside: isInside,
-                containerRect: mapRect,
-                containerShape: mapShape,
-                containerCornerRadius: mapShape == .circle ? 0 : context.scaled(element.style.backgroundRadius * element.scale),
-                backgroundOpacity: statsBarConfig.backgroundOpacity,
-                blurRadius: context.scaled(statsBarConfig.blurRadius * element.scale),
-                dividerOpacity: statsBarConfig.dividerOpacity,
-                cornerRadius: isInside ? 0 : context.scaled(statsBarConfig.cornerRadius * element.scale),
-                itemSpacing: context.scaled(statsBarConfig.itemSpacing * element.scale),
-                layoutMode: statsBarConfig.layoutMode,
-                placement: placement,
-                items: items,
-                fontName: element.style.fontName,
-                valueFontName: statsBarConfig.valueFontName,
-                valueFontSize: context.scaled(statsBarConfig.valueFontSize * element.scale),
-                valueFontWeight: statsBarConfig.valueFontWeight,
-                valueColor: statsBarConfig.valueColor,
-                labelFontName: statsBarConfig.labelFontName,
-                labelFontSize: context.scaled(statsBarConfig.labelFontSize * element.scale),
-                labelFontWeight: statsBarConfig.labelFontWeight,
-                labelColor: statsBarConfig.labelColor
-            )
-        }() : nil
-
+        let mapRect = centeredRect(for: element, size: mapSize, canvasSize: context.canvasSize)
         let contentInsetX = padding + (mapShape == .circle ? max(backgroundPadX, backgroundPadY) : backgroundPadX)
         let contentInsetY = padding + (mapShape == .circle ? max(backgroundPadX, backgroundPadY) : backgroundPadY)
-        var routeContentRect = mapRect.insetBy(dx: contentInsetX, dy: contentInsetY)
-        if let statsBar = statsBarLayout, statsBar.isInside {
-            // Reserve chart area so inside Stats Bar never covers route geometry.
-            let reserved = statsBar.rect.height + context.scaled(6 * element.scale)
-            if placement.isVertical {
-                if placement == .leftAttached {
-                    routeContentRect.origin.x += reserved
-                    routeContentRect.size.width = max(routeContentRect.width - reserved, 1)
-                } else {
-                    routeContentRect.size.width = max(routeContentRect.width - reserved, 1)
-                }
-            } else {
-                if placement == .topAttached {
-                    routeContentRect.origin.y += reserved
-                    routeContentRect.size.height = max(routeContentRect.height - reserved, 1)
-                } else {
-                    routeContentRect.size.height = max(routeContentRect.height - reserved, 1)
-                }
-            }
-        }
+        let routeContentRect = mapRect.insetBy(dx: contentInsetX, dy: contentInsetY)
 
         return OverlayRouteMapRenderLayout(
             provider: provider,
@@ -1624,8 +1301,7 @@ enum OverlayRenderModel {
             mapOpacity: element.style.routeMapMapOpacity,
             progress: clampedProgress(progress),
             geometry: RouteGeometryBuilder.geometry(from: context.activity),
-            currentPoint: context.activity.routePoint(at: context.elapsedTime),
-            statsBarLayout: statsBarLayout
+            currentPoint: context.activity.routePoint(at: context.elapsedTime)
         )
     }
 
@@ -1693,13 +1369,11 @@ struct OverlayDistanceTimelineRenderLayout {
     var style: DistanceTimelineStyle
     var valueText: String
     var label: String
-    var percentText: String
     var customValues: [DistanceTimelineCustomValue]
     var startText: String
     var finishText: String
     var distancePointLabels: [String]
     var markerDistanceText: String
-    var statsBarItems: [OverlayDistanceTimelineStatsBarItemLayout]
     var rect: CGRect
     var contentRect: CGRect
     var trackRect: CGRect
@@ -1707,7 +1381,6 @@ struct OverlayDistanceTimelineRenderLayout {
     var elapsedTime: TimeInterval
     var valueFontSize: Double
     var labelFontSize: Double
-    var percentFontSize: Double
     var unitFontSize: Double
     var cornerRadius: Double
     var borderWidth: Double
@@ -1766,114 +1439,12 @@ extension OverlayDistanceTimelineRenderLayout {
         }
         return bounds
     }
-
-    func distanceTimelineStatsBarRect() -> CGRect? {
-        guard style.statsBar.visible, !statsBarItems.isEmpty else { return nil }
-
-        let config = style.statsBar
-        let scale = distanceTimelineStyleScale
-        let baseHeight = config.height * scale
-        let autoWidth = config.placement.isVertical
-            ? max(min(baseHeight, rect.width * 0.34), distanceTimelineStatsBarMinimumVerticalWidth)
-            : rect.width
-        let width = config.width > 0 ? min(config.width * scale, rect.width * 1.4) : autoWidth
-        let height = config.placement.isVertical
-            ? max(baseHeight, distanceTimelineStatsBarMinimumVerticalHeight)
-            : baseHeight
-        let offsetX = config.offsetX * scale
-        let offsetY = config.offsetY * scale
-        let attachmentGap = 6 * scale
-        let contentBounds = distanceTimelineContentBounds()
-        let centeredX = rect.minX + (rect.width - width) / 2 + offsetX
-
-        return switch config.placement {
-        case .topAttached, .insideTop:
-            CGRect(
-                x: centeredX,
-                y: contentBounds.minY - attachmentGap - height - offsetY,
-                width: width,
-                height: height
-            )
-        case .bottomAttached, .insideBottom:
-            CGRect(
-                x: centeredX,
-                y: contentBounds.maxY + attachmentGap + offsetY,
-                width: width,
-                height: height
-            )
-        case .leftAttached:
-            CGRect(
-                x: contentBounds.minX - attachmentGap - width - offsetX,
-                y: contentBounds.midY - height / 2 + offsetY,
-                width: width,
-                height: height
-            )
-        case .rightAttached:
-            CGRect(
-                x: contentBounds.maxX + attachmentGap + offsetX,
-                y: contentBounds.midY - height / 2 + offsetY,
-                width: width,
-                height: height
-            )
-        }
-    }
-
-    private var distanceTimelineStatsBarMinimumVerticalHeight: Double {
-        let count = max(statsBarItems.count, 1)
-        let gap = style.statsBar.itemSpacing * distanceTimelineStyleScale
-        let rowHeight = percentFontSize * 1.25
-            + max(unitFontSize * 0.72, 7)
-            + 8 * distanceTimelineStyleScale
-        return Double(count) * rowHeight + Double(max(count - 1, 0)) * gap
-    }
-
-    private var distanceTimelineStatsBarMinimumVerticalWidth: Double {
-        let valueFont = percentFontSize
-        let labelFont = max(unitFontSize * 0.72, 7)
-        let maxValueWidth = statsBarItems.map {
-            Double(($0.value + ($0.unit.isEmpty ? "" : " \($0.unit)")).count) * valueFont * 0.62
-        }.max() ?? 0
-        let maxLabelWidth = statsBarItems.map {
-            Double($0.label.uppercased().count) * labelFont * 0.58
-        }.max() ?? 0
-        return max(maxValueWidth, maxLabelWidth) + 20 * distanceTimelineStyleScale
-    }
-}
-
-struct OverlayDistanceTimelineStatsBarItemLayout {
-    var label: String
-    var value: String
-    var unit: String
-}
-
-/// Scaled, card-local layout for the Elevation Chart Stats Bar. Built once in
-/// the render model so preview and SwiftUI export share identical geometry and
-/// typography instead of reading raw design-point values from the style.
-struct OverlayElevationChartStatsBarLayout {
-    /// Bar frame in the elevation chart card's local (already scaled) space.
-    var rect: CGRect
-    var items: [OverlayDistanceTimelineStatsBarItemLayout]
-    var stacked: Bool
-    var itemSpacing: Double
-    var dividerOpacity: Double
-    var cornerRadius: Double
-    var backgroundOpacity: Double
-    var valueFontName: String
-    var valueFontSize: Double
-    var valueFontWeight: OverlayFontWeight
-    var valueColor: OverlayColor
-    var labelFontName: String
-    var labelFontSize: Double
-    var labelFontWeight: OverlayFontWeight
-    var labelColor: OverlayColor
 }
 
 struct OverlayElevationChartRenderLayout {
     var style: ElevationChartStyle
     var bigNumberText: OverlayValueComponents
     var label: String
-    var statsBarItems: [OverlayDistanceTimelineStatsBarItemLayout]
-    var statsBarLayout: OverlayElevationChartStatsBarLayout?
     var rect: CGRect
     var labelFontSize: Double
     var valueFontSize: Double

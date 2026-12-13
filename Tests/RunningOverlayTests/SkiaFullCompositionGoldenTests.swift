@@ -84,8 +84,6 @@ import Testing
         style.labelFontName = "Menlo"
         style.distanceTimeline.labelFontName = "Menlo"
         style.distanceTimeline.axisLabelFontName = "Menlo"
-        style.routeMapStatsBar.valueFontName = "Menlo"
-        style.routeMapStatsBar.labelFontName = "Menlo"
         style.intervalTimeline.markerFontName = "Menlo"
         style.zoneEdgeBar.markerText.fontName = "Menlo"
         return style
