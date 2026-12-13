@@ -161,7 +161,7 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
 
 enum OverlayComponentLibrary {
     /// One item per bundled resource; presets share a definition.
-    private static var uniqueResources: [OverlayComponentLibraryItem] {
+    static var uniqueResources: [OverlayComponentLibraryItem] {
         var seen: Set<String> = []
         return OverlayComponentLibraryItem.all.filter { seen.insert($0.resourceName).inserted }
     }

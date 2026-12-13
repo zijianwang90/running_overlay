@@ -19,6 +19,12 @@ These files are canonical; do not infer protocol features from similarly named
 UI frameworks. Outside the repository, locate these docs or request the
 current protocol and CLI before claiming validation.
 
+With MCP, start from `list_builtin_components` or `list_component_presets`.
+Use `get_builtin_component` for read-only JSON. To create an editable draft,
+call `fork_component` with its ID and a new name. Preserve the new user ID
+when editing. Check workout transitions with `render_component_states` and
+compare parameter sets with `render_component_variants`.
+
 Use the examples in `docs/overlay-components/examples/` as starting points:
 `metric-card` for scalar metrics and auto layout, `hr-pill` for a time series,
 `lap-splits` for a list, and `weather-card` for a host-drawn `weatherWidget`
