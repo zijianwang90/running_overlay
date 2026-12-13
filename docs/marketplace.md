@@ -1,6 +1,6 @@
 # Component and template Marketplace
 
-**M1 implemented offline · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
+**M1 implemented offline · M2 local library implemented offline · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
 · [M1 handoff](#m1-implementation-handoff) · [Roadmap](roadmap.md)
 · [ADR 0020](adr/0020-marketplace-distribution.md)
 
@@ -225,6 +225,28 @@ installation.
 ## M2 through M4 delivery
 
 ### M2 — Local library and installer
+
+**Status** — Implemented offline: `MarketplaceLibrary` and
+`MarketplaceInstaller` in `Sources/RunningOverlay/Marketplace/`, the
+`--marketplace-install`, `--marketplace-uninstall` and `--marketplace-list`
+commands, and `MarketplaceLibraryTests`. Packages come from a local catalog
+directory; the HTTPS source for the trusted origin, the network entitlement
+and the privacy and security updates ship with M3 (ADR 0020 decision 7).
+Decisions: the library mirrors the catalog layout under
+`Application Support/RunningOverlay/Marketplace/Library/` so the M1 release
+validator re-checks installs unchanged; `library.json` records explicit
+installs and template dependencies; an update installs the newer version
+beside the old one; uninstall keeps components an installed template still
+needs. Installed components resolve as `source: imported` references with
+a `distribution` record, and installed templates materialize with that
+record on their marketplace instances. Applying them to a project is M4.
+
+```sh
+RunningOverlay --marketplace-install community.example.open-water@1.0.0 \
+  --marketplace-catalog docs/marketplace/reference-catalog [--marketplace-library <dir>]
+RunningOverlay --marketplace-list [--marketplace-library <dir>]
+RunningOverlay --marketplace-uninstall community.example.open-water@1.0.0 [--marketplace-library <dir>]
+```
 
 Keep installed components in a cross-project library separate from bundled
 presets, project definitions and AI drafts. Support side-by-side versions,

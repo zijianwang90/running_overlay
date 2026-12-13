@@ -184,6 +184,28 @@ contains no timestamps or local paths, so identical inputs give identical
 bytes. A client can search and filter locally from the index and load
 thumbnails lazily without listing repository files or using a token.
 
+## Client installation
+
+The app's installer (Marketplace M2) treats the index as untrusted input:
+
+1. A listing's `path` must equal `<type>s/<creator>/<slug>/<version>` derived
+   from its ID, and its manifest must be `<path>/manifest.json`.
+2. Every artifact file must be a safe release-relative path, the file count
+   and total size must stay within the release limits, `artifact.size` must
+   equal the sum of file sizes, and the file entries must aggregate to
+   `artifact.sha256`.
+3. A template's marketplace dependencies must exist in the index with the
+   pinned release hash. An installed release with the same `id@version` but
+   a different hash is a conflict.
+4. Each file is read within its declared size and must match its declared
+   size and hash; the manifest must match `manifest.sha256`.
+5. The staged release must pass the same release validation as
+   `--marketplace-validate`, and a template's dependencies must match its
+   manifest and the index.
+
+Only then are releases moved into the library and its state written. Any
+failure leaves the previous library unchanged.
+
 ## Validation errors
 
 Every diagnostic prints as `<catalog-relative file>: <JSON field>:

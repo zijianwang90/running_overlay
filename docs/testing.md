@@ -106,6 +106,13 @@ reference images.
 
 ## Marketplace reference catalog
 
+`MarketplaceLibraryTests` install from a temporary copy of the reference
+catalog through the local directory source into a temporary library. They
+cover dependency installation and reuse, tampered bytes, a self-consistent
+index whose release fails validation, unsafe index entries, uninstall with
+shared dependencies, update detection and the CLI parser. No test uses the
+network.
+
 ```sh
 ./scripts/test.sh MarketplaceCatalogTests
 ./scripts/marketplace-catalog.sh check-reference
