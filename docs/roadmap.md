@@ -2,6 +2,24 @@
 
 Last updated: 2026-12-13
 
+## Component and template Marketplace
+
+Planned. Start with the [M1 implementation handoff](marketplace.md#m1-implementation-handoff).
+These milestones belong to the [Marketplace plan](marketplace.md) and are
+independent of the app and component engine milestone numbers.
+
+| Milestone | Deliverable |
+|---|---|
+| M1 | Versioned manifests, extensible activity taxonomy, reproducible catalog generation and GitHub repository layout |
+| M2 | Local library, pinned versions, dependency resolution and atomic installation |
+| M3 | Browse, filter, preview and install components |
+| M4 | Install a template with its components in one action and apply it offline |
+| M5 | Guided submissions, optional public design prompts and AI remix attribution |
+| M6 | Additional activity data, units and compatibility checks across sports |
+
+The [distribution proposal](adr/0020-marketplace-distribution.md) preserves
+local rendering. Current releases still use explicit file imports.
+
 ## Native Editor Integration (2026-11-05)
 
 Status: in progress on the local plugin branch; no production native effect
