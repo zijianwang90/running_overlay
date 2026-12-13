@@ -56,21 +56,29 @@ native renderer at a matched bar position. Cases cover HR, pace, vertical
 and horizontal layouts, scale, border, glow and marker options. The edge
 cases supply a position explicitly. They do not imply automatic pinning.
 
-The vertical current marker uses an 84-pixel allowance for its value pill.
-Check the visible text on both sides of the bar when changing margins.
-A correct bar frame alone cannot establish that the entire pill is visible.
+### Vertical value bounds
 
-### Known baseline failure at `090447b`
+The Skia renderer uses the original 84-pixel value allowance to position
+the outside marker. If the measured arrow, spacing and text pill would
+cross the bar, the renderer moves the callout outward until it fits.
 
-With a vertical bar and the current value enabled, the value pill can be
-clipped. The vertical free, left-edge and right-edge cases each differ from
-the native reference by 538 pixels on the 1280 × 720 test canvas. The
-maximum channel delta is 255 against a limit of 80. Preserve the threshold
-when fixing the bounds. The horizontal default should keep its compact frame.
+The component reserves width for the gap, arrow and pill. The pill budget
+is at least 84 pixels and scales with the configured font size, using five
+em for heart rate and eight em for pace plus 12 pixels of spacing and
+padding. Fixed pixel distances are divided by `host.scale` to obtain design
+units. The width stays stable as the reading changes.
 
-To reproduce with the [Skia SDK](../development/skia-sdk.md), run
-`./scripts/test.sh OverlayComponentZoneEdgeBarParityTests`. For a standalone
-PNG, use the [component rendering example](../development/component-development.md#try-a-component-locally)
+The wider frame applies only to vertical bars with the current marker and
+its value enabled. The glow margin stays at 24 design units and the normal
+margin at 8. A trailing marker sits on the right. Other side values resolve
+to the left for vertical bars, including the default when switching from
+horizontal. The component stays anchored at its top left, so a leading
+marker moves the bar right within the wider frame.
+
+Run `./scripts/test.sh OverlayComponentZoneEdgeBar` with the
+[Skia SDK](../development/skia-sdk.md) to compare both sides, pace, half
+scale, hidden values and 48-point pace text. For a standalone PNG, use the
+[component rendering example](../development/component-development.md#try-a-component-locally)
 with `zone-edge-bar.json` and pass the following JSON file via `--component-params`.
 
 ```json
