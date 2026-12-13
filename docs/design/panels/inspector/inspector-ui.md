@@ -205,6 +205,10 @@ The detail screen appears when `project.selection == .overlayElement(elementID)`
 
 ### Detail Header
 
+Clip and overlay headers use the same `editorPanelHeaderStyle()` as Preview
+and the Inspector overview. The single bottom divider is drawn inside the
+54 pt header so changing selection keeps the panel boundaries aligned.
+
 Every overlay detail view sits below one shared `OverlayDetailHeader`
 rendered by `ParameterPanelView`. Individual detail views must not draw their
 own header or footer. The header contains:

@@ -688,7 +688,6 @@ enum NumericTokens {
     static let labelColumnWidth: CGFloat = 104
     static let controlHeight: CGFloat = 22
     static let segmentedVisibleHeight: CGFloat = 22
-    static let detailHeaderHeight: CGFloat = 40
     static let iconButtonSize: CGFloat = 24
     static let valueFieldWidth: CGFloat = 46
     static let swatchSize: CGFloat = 18
