@@ -14,7 +14,7 @@ final class OverlayComponentThumbnailCache: ObservableObject {
 
     /// Representative sample timestamp in the synthetic workout fixture
     /// (mid-work interval so HUD, timeline, countdown and metrics all show live data).
-    static let sampleElapsedTime: TimeInterval = 420
+    nonisolated static let sampleElapsedTime: TimeInterval = 420
 
     /// Returns parameter overrides used when rendering a library item's thumbnail.
     static func thumbnailParameters(for item: OverlayComponentLibraryItem) -> [String: OverlayJSONValue] {
@@ -40,10 +40,10 @@ final class OverlayComponentThumbnailCache: ObservableObject {
         let itemID = item.id
         let params = Self.thumbnailParameters(for: item)
         Task.detached(priority: .utility) {
-            let rendered = Self.renderThumbnail(item: item, parameters: params)
+            let pngData = Self.renderThumbnailPNG(item: item, parameters: params)
             await MainActor.run {
                 self.inFlight.remove(itemID)
-                if let rendered {
+                if let pngData, let rendered = NSImage(data: pngData) {
                     self.images[itemID] = rendered
                 }
             }
@@ -54,10 +54,10 @@ final class OverlayComponentThumbnailCache: ObservableObject {
     }
 
     #if canImport(CSkiaBridge)
-    private nonisolated static func renderThumbnail(
+    private nonisolated static func renderThumbnailPNG(
         item: OverlayComponentLibraryItem,
         parameters: [String: OverlayJSONValue]
-    ) -> NSImage? {
+    ) -> Data? {
         guard let reference = try? OverlayComponentLibrary.reference(for: item),
               let definition = OverlayComponentRegistry.definition(for: reference) else {
             return nil
@@ -74,7 +74,7 @@ final class OverlayComponentThumbnailCache: ObservableObject {
         ) else {
             return nil
         }
-        return NSImage(data: result.png)
+        return result.png
     }
     #endif
 }
