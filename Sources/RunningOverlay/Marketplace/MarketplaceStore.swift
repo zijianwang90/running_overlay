@@ -1,10 +1,11 @@
 import Foundation
 
-/// State behind the in-app Marketplace window (M3). Nothing touches the
+/// State behind the in-app Marketplace window (M3, M4). Nothing touches the
 /// network until the window opens: `open()` shows the last verified catalog
 /// from the cache and then refreshes it from the trusted origin. Installs
 /// download into a temporary directory, then the M2 installer re-verifies,
-/// stages and commits them. Installing never edits the open project.
+/// stages and commits them. Installing never edits the open project;
+/// adding or applying is a separate, explicit step.
 @MainActor
 final class MarketplaceStore: ObservableObject {
     struct Notice: Identifiable, Equatable {
@@ -107,6 +108,12 @@ final class MarketplaceStore: ObservableObject {
         return (try? library.updates(in: index)) ?? []
     }
 
+    /// What installing a template needs, against the current library.
+    func inventory(of template: MarketplaceIndex.Listing) -> MarketplaceBrowser.TemplateInventory? {
+        guard template.type == .template, let index = snapshot?.index else { return nil }
+        return MarketplaceBrowser.inventory(of: template, index: index, installed: installedItems)
+    }
+
     func install(_ listing: MarketplaceIndex.Listing) {
         guard installingKey == nil, let index = snapshot?.index else { return }
         installingKey = "\(listing.id)@\(listing.version)"
@@ -168,6 +175,29 @@ final class MarketplaceStore: ObservableObject {
             project.statusMessage = "Added \(item.id) \(item.version) from the Marketplace."
         } catch {
             notice = Notice(title: "Could Not Add Component", message: Self.explain(error))
+        }
+    }
+
+    /// Materializes an installed template into the user's templates. The
+    /// saved copy embeds every definition, so it works without the library.
+    func addTemplateToMyTemplates(_ item: MarketplaceLibrary.Item, project: ProjectDocument) {
+        do {
+            let template = try library.template(id: item.id, version: item.version)
+            let saved = project.addMarketplaceOverlayTemplate(template)
+            project.statusMessage = "Saved \(saved.name) to My Templates."
+        } catch {
+            notice = Notice(title: "Could Not Add Template", message: Self.explain(error))
+        }
+    }
+
+    /// Materializes an installed template and applies it to the project as
+    /// one undoable edit.
+    func applyTemplate(_ item: MarketplaceLibrary.Item, project: ProjectDocument) {
+        do {
+            let template = try library.template(id: item.id, version: item.version)
+            project.applyMarketplaceOverlayTemplate(template)
+        } catch {
+            notice = Notice(title: "Could Not Apply Template", message: Self.explain(error))
         }
     }
 

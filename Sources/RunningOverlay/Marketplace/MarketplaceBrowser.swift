@@ -1,7 +1,8 @@
 import Foundation
 
-/// Pure browsing logic for the in-app Marketplace (M3): latest versions,
-/// local search and filters, featured collections and app compatibility.
+/// Pure browsing logic for the in-app Marketplace (M3, M4): latest versions,
+/// local search and filters, featured collections, app compatibility and
+/// template dependency inventories.
 /// Everything works on a verified catalog snapshot, online or cached.
 enum MarketplaceBrowser {
     struct Query: Equatable {
@@ -98,8 +99,6 @@ enum MarketplaceBrowser {
         case available
         /// The listing needs a newer app build.
         case requiresApp(String)
-        /// Template installation arrives with Marketplace M4.
-        case templatesNotYetSupported
     }
 
     static var hostAppVersion: String? {
@@ -122,9 +121,81 @@ enum MarketplaceBrowser {
         if let spec = listing.compatibility.componentSpec, spec != MarketplaceContract.componentSpec {
             return .requiresApp(required)
         }
-        if listing.type == .template {
-            return .templatesNotYetSupported
-        }
         return .available
+    }
+
+    // MARK: - Template inventory
+
+    /// What installing a template involves (M4): every dependency with where
+    /// it comes from, and what still has to be downloaded.
+    struct TemplateInventory: Equatable {
+        enum Status: Equatable {
+            /// Ships with the app.
+            case bundled
+            /// Carried inside the template itself.
+            case embedded
+            /// Already in the library with the pinned hash.
+            case installed
+            /// Downloaded on install, with its size in bytes.
+            case download(Int)
+            /// Pinned to a release the catalog does not offer.
+            case unavailable
+        }
+
+        struct Entry: Equatable, Identifiable {
+            var dependency: MarketplaceDependency
+            var name: String
+            var status: Status
+            var id: String { "\(dependency.source.rawValue):\(dependency.key)" }
+        }
+
+        var entries: [Entry]
+        /// Size of the template release itself; zero when installed.
+        var templateBytes: Int
+
+        var downloads: [Entry] {
+            entries.filter { if case .download = $0.status { true } else { false } }
+        }
+
+        var totalDownloadBytes: Int {
+            templateBytes + entries.reduce(0) { total, entry in
+                if case .download(let size) = entry.status { total + size } else { total }
+            }
+        }
+
+        var isComplete: Bool {
+            !entries.contains { $0.status == .unavailable }
+        }
+    }
+
+    static func inventory(
+        of template: MarketplaceIndex.Listing,
+        index: MarketplaceIndex,
+        installed: [MarketplaceLibrary.Item]
+    ) -> TemplateInventory {
+        let installedHashes = Dictionary(installed.map { ($0.key, $0.sha256) }, uniquingKeysWith: { first, _ in first })
+        let entries = (template.dependencies ?? []).map { dependency in
+            switch dependency.source {
+            case .bundled:
+                return TemplateInventory.Entry(dependency: dependency, name: dependency.id, status: .bundled)
+            case .embedded:
+                return TemplateInventory.Entry(dependency: dependency, name: dependency.id, status: .embedded)
+            case .marketplace:
+                let release = index.listings.first {
+                    $0.type == .component && $0.id == dependency.id && $0.version == dependency.version
+                        && $0.artifact.sha256 == dependency.sha256
+                }
+                let name = release?.name ?? dependency.id
+                if let pinned = dependency.sha256, installedHashes[dependency.key] == pinned {
+                    return TemplateInventory.Entry(dependency: dependency, name: name, status: .installed)
+                }
+                guard let release else {
+                    return TemplateInventory.Entry(dependency: dependency, name: name, status: .unavailable)
+                }
+                return TemplateInventory.Entry(dependency: dependency, name: name, status: .download(release.artifact.size))
+            }
+        }
+        let templateInstalled = installedHashes["\(template.id)@\(template.version)"] == template.artifact.sha256
+        return TemplateInventory(entries: entries, templateBytes: templateInstalled ? 0 : template.artifact.size)
     }
 }

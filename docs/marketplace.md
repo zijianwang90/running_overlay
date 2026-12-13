@@ -1,6 +1,6 @@
 # Component and template Marketplace
 
-**M1 implemented offline · M2 local library implemented offline · M3 in-app browser implemented · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
+**M1 implemented offline · M2 local library implemented offline · M3 in-app browser implemented · M4 template installation implemented · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
 · [M1 handoff](#m1-implementation-handoff) · [Roadmap](roadmap.md)
 · [ADR 0020](adr/0020-marketplace-distribution.md)
 
@@ -279,8 +279,8 @@ origin only when the window opens or the user refreshes or installs
 last verified catalog and preview images under
 `Application Support/RunningOverlay/Marketplace/Cache/`. Offline, the cached
 catalog stays browsable with its save date and installs explain why they are
-unavailable. Template listings are shown but install in M4; activity-based
-compatibility ("works with my activity") is deferred. Logic lives in
+unavailable. Activity-based compatibility ("works with my activity") is
+deferred. Logic lives in
 `MarketplaceBrowser`, state in `MarketplaceStore`; tests are
 `MarketplaceBrowserTests`.
 
@@ -290,6 +290,19 @@ for offline browsing. Explain unavailable downloads. Keep existing local file
 imports usable without Marketplace access.
 
 ### M4 — Template installation
+
+**Status** — Implemented: a Templates section; the template detail lists
+every component as bundled, embedded, installed, download (with size) or not
+in the catalog (`MarketplaceBrowser.inventory`), with the total download
+size. **Install All…** confirms the whole set once and installs through the
+M2 installer, which reuses installed components with the pinned hash. An
+installed template offers **Apply to Project** (asks first when the layout
+is not empty; one undo point) and **Add to My Templates**. Both materialize
+the template into the user's templates through
+`ProjectDocument.addMarketplaceOverlayTemplate`, which keeps the file-import
+name and UUID conflict rules and does not duplicate an unchanged release.
+The saved copy embeds every definition, so it applies offline after
+uninstall or delisting. Tests: `MarketplaceBrowserTests`.
 
 Show the user which packages are bundled, installed, embedded or missing,
 the exact versions and total download size. One **Install All** confirmation

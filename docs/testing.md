@@ -117,7 +117,10 @@ network.
 verification and its offline cache, listing filters and availability, store
 offline and refresh states, Add to Project, and installs through
 `MarketplaceRemote`, including a tampered download that leaves the library
-unchanged. They use a fake transport backed by the
+unchanged. M4 tests cover template inventories (bundled, embedded,
+installed, missing downloads and sizes), applying a template as one undo
+point without duplicating it, reapplying it after uninstall from a reopened
+template store, and local name and UUID conflicts. They use a fake transport backed by the
 reference catalog; no test uses the network.
 
 ```sh

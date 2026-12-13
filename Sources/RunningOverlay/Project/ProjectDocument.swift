@@ -2387,7 +2387,35 @@ final class ProjectDocument: ObservableObject {
     }
 
     func importOverlayTemplate(from url: URL) throws {
-        var template = try overlayTemplateStore.loadTemplateFile(from: url)
+        let template = try overlayTemplateStore.loadTemplateFile(from: url)
+        let imported = insertImportedOverlayTemplate(template)
+        statusMessage = "Imported overlay template: \(imported.name)."
+    }
+
+    /// Saves a template materialized from the Marketplace library into the
+    /// user's templates. Saving the same release again returns the existing
+    /// copy; other name or UUID clashes follow the file-import rules.
+    @discardableResult
+    func addMarketplaceOverlayTemplate(_ template: OverlayTemplate) -> OverlayTemplate {
+        if let existing = overlayTemplates.first(where: {
+            $0.id == template.id && $0.elements == template.elements && $0.assets == template.assets
+        }) {
+            return existing
+        }
+        let added = insertImportedOverlayTemplate(template)
+        statusMessage = "Added overlay template: \(added.name)."
+        return added
+    }
+
+    /// Saves a Marketplace template to the user's templates, then replaces
+    /// the overlay layout with it as one undoable edit.
+    func applyMarketplaceOverlayTemplate(_ template: OverlayTemplate) {
+        let saved = addMarketplaceOverlayTemplate(template)
+        applyUserOverlayTemplate(saved, registersUndo: true, remembersLastUsed: true, showsToast: true)
+    }
+
+    private func insertImportedOverlayTemplate(_ template: OverlayTemplate) -> OverlayTemplate {
+        var template = template
         if overlayTemplates.contains(where: { $0.name.localizedCaseInsensitiveCompare(template.name) == .orderedSame }) {
             template.name = nextOverlayTemplateName(base: "\(template.name) Copy")
         }
@@ -2396,7 +2424,7 @@ final class ProjectDocument: ObservableObject {
         }
         overlayTemplates.insert(template, at: 0)
         persistOverlayTemplates()
-        statusMessage = "Imported overlay template: \(template.name)."
+        return template
     }
 
     func exportOverlayTemplateFile(_ templateID: OverlayTemplate.ID) {

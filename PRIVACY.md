@@ -57,20 +57,23 @@ and export remain deterministic without repeated requests.
 
 ## Marketplace Requests
 
-The Marketplace window downloads the public component catalog only from the
+The Marketplace window downloads the public component and template catalog only from the
 project's GitHub Pages origin
 (`https://zijianwang90.github.io/running-overlay-marketplace/`). Requests are
 made only while the Marketplace window is open: when it opens, when the user
 presses Refresh, when it shows listing preview images, and when the user
-installs a component.
+installs a component or template.
 
 - Requests contain no project, activity, video, location, health, or account
   data, and no cookies or credentials. GitHub receives the Mac's IP address
   and standard HTTP request headers, as with any web request.
-- The last verified catalog, preview images, and installed components are
+- The last verified catalog, preview images, and installed components and
+  templates are
   stored under `Application Support/RunningOverlay/Marketplace/` so the
-  window and installed components keep working offline. Uninstalling removes
-  a component from the library; deleting that folder removes everything.
+  window and installed items keep working offline. Uninstalling removes an
+  item from the library; deleting that folder removes everything. Templates
+  applied or saved to My Templates are copied into the local template list
+  and keep working after uninstall.
 - Explicit file imports of components and templates never contact the
   Marketplace.
 
