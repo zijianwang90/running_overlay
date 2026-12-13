@@ -1,0 +1,75 @@
+{
+  "schema": "ros.marketplace/1",
+  "type": "template",
+  "id": "community.example.open-water",
+  "version": "1.0.0",
+  "creator": {
+    "id": "example",
+    "name": "Example Studio"
+  },
+  "name": "Open Water",
+  "description": "Elapsed time top and bottom, heart rate and distance for open-water swims and the swim leg of a triathlon.",
+  "activities": [
+    "open-water-swimming",
+    "triathlon"
+  ],
+  "tags": [
+    "minimal",
+    "landscape"
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "templateSchema": 2
+  },
+  "dataRequirements": {
+    "required": [
+      "activity.elapsed"
+    ],
+    "optional": [
+      "activity.distance",
+      "activity.heartRate",
+      "zone.heartRate"
+    ]
+  },
+  "artifact": {
+    "files": [
+      {
+        "path": "LICENSE",
+        "sha256": "sha256:1afa7bb4e28d25a82fbdd10e7e69d0f40a965df1b62d199191865487ad29c4e7",
+        "size": 1114
+      },
+      {
+        "path": "layout.rotemplate",
+        "sha256": "sha256:ff24d1732738c3861209a20d09a6dc026631a3f8bacdb9ee99bb8fc8fc625bc6",
+        "size": 10238
+      },
+      {
+        "path": "thumbnail.png",
+        "sha256": "sha256:53fd92a8ec62c23b7f1f3350c393185639386218ec1cc8f88495e3d6c3bf7b6b",
+        "size": 346
+      }
+    ],
+    "sha256": "sha256:5752d158d4647797d5ad10ec48643fe3b7d74a23c1400b71043ce7cf51235777"
+  },
+  "dependencies": [
+    {
+      "source": "bundled",
+      "id": "studio.numeric",
+      "version": "1.0.0"
+    },
+    {
+      "source": "marketplace",
+      "id": "community.example.elapsed-card",
+      "version": "1.0.0",
+      "sha256": "sha256:35de0e4128560d3fb8f0c0c25c1888f243d0174bf29d172367ac6df677b2c67b"
+    },
+    {
+      "source": "embedded",
+      "id": "community.friend.distance-dot",
+      "version": "1.2.0",
+      "digest": "sha256:8e1bb92bbfc6af29ae6221e1c0f32e9be795215c41ed970f6218ba63cd505c2a",
+      "license": "CC0-1.0"
+    }
+  ]
+}

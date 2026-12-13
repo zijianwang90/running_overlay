@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:running-overlay:marketplace:1:listing",
+  "title": "ros.marketplace/1 listing manifest",
+  "description": "manifest.json beside a released component or template. The validator also enforces cross-file rules documented in docs/marketplace/protocol.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "type", "id", "version", "creator", "name", "description", "activities", "license", "compatibility", "dataRequirements", "artifact"],
+  "properties": {
+    "schema": { "const": "ros.marketplace/1" },
+    "type": { "enum": ["component", "template"] },
+    "id": { "type": "string", "pattern": "^community\\.[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "version": { "$ref": "#/$defs/version" },
+    "creator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 }
+      }
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "activities": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/slug" } },
+    "tags": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/slug" } },
+    "license": { "$ref": "#/$defs/spdx" },
+    "credits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asset", "author", "license"],
+        "properties": {
+          "asset": { "type": "string", "pattern": "^assets/[A-Za-z0-9._-]+\\.(png|jpg|jpeg)$" },
+          "component": { "$ref": "#/$defs/componentID" },
+          "author": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "license": { "$ref": "#/$defs/spdx" },
+          "source": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    },
+    "prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["license"],
+      "properties": {
+        "license": { "$ref": "#/$defs/spdx" },
+        "tool": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "remixOf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^community\\.[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+        "version": { "$ref": "#/$defs/version" }
+      }
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minAppVersion"],
+      "properties": {
+        "minAppVersion": { "$ref": "#/$defs/version" },
+        "componentSpec": { "const": "ros.component/0.1" },
+        "templateSchema": { "const": 2 }
+      },
+      "oneOf": [
+        { "required": ["componentSpec"], "not": { "required": ["templateSchema"] } },
+        { "required": ["templateSchema"], "not": { "required": ["componentSpec"] } }
+      ]
+    },
+    "dataRequirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "optional"],
+      "properties": {
+        "required": { "$ref": "#/$defs/signals" },
+        "optional": { "$ref": "#/$defs/signals" }
+      }
+    },
+    "artifact": { "$ref": "#/$defs/artifact" },
+    "dependencies": { "type": "array", "items": { "$ref": "#/$defs/dependency" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "template" } } },
+      "then": { "required": ["dependencies"], "properties": { "compatibility": { "required": ["templateSchema"] } } },
+      "else": { "not": { "required": ["dependencies"] }, "properties": { "compatibility": { "required": ["componentSpec"] } } }
+    }
+  ],
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "spdx": { "type": "string", "pattern": "^[A-Za-z0-9.+-]+( (AND|OR|WITH) [A-Za-z0-9.+-]+)*$" },
+    "componentID": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+    "signals": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*(\\.[A-Za-z0-9]+)*$" } },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "sha256"],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "size", "sha256"],
+            "properties": {
+              "path": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$" },
+              "size": { "type": "integer", "minimum": 0 },
+              "sha256": { "$ref": "#/$defs/hash" }
+            }
+          }
+        },
+        "sha256": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "required": ["source", "id", "version"],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": { "source": { "const": "bundled" }, "id": { "$ref": "#/$defs/componentID" }, "version": { "$ref": "#/$defs/version" } }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["sha256"],
+          "properties": { "source": { "const": "marketplace" }, "id": { "$ref": "#/$defs/componentID" }, "version": { "$ref": "#/$defs/version" }, "sha256": { "$ref": "#/$defs/hash" } }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["digest", "license"],
+          "properties": { "source": { "const": "embedded" }, "id": { "$ref": "#/$defs/componentID" }, "version": { "$ref": "#/$defs/version" }, "digest": { "$ref": "#/$defs/hash" }, "license": { "$ref": "#/$defs/spdx" } }
+        }
+      ]
+    }
+  }
+}

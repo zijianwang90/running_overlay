@@ -1,0 +1,24 @@
+{
+  "spec": "ros.component/0.1",
+  "id": "community.friend.distance-dot",
+  "version": "1.2.0",
+  "name": { "en": "Distance Dot" },
+  "author": "Friend Studio",
+  "license": "CC0-1.0",
+  "size": [160, 48],
+  "params": [],
+  "bindings": {
+    "distance": { "signal": "activity.distance" }
+  },
+  "nodes": [
+    { "type": "circle", "center": [24, 24], "radius": 10, "fill": "#20A0C8" },
+    {
+      "type": "text",
+      "frame": [44, 8, 112, 32],
+      "text": "=concat(format(distance, \"distance:km\"), \" km\")",
+      "font": { "family": "system", "size": 20, "weight": "semibold" },
+      "color": "#FFFFFF",
+      "verticalAlign": "center"
+    }
+  ]
+}

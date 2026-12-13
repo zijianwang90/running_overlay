@@ -1,0 +1,78 @@
+{
+  "schema": "ros.marketplace/1",
+  "type": "component",
+  "id": "community.example.elapsed-card",
+  "version": "1.0.0",
+  "creator": {
+    "id": "example",
+    "name": "Example Studio"
+  },
+  "name": "Elapsed Card",
+  "description": "Elapsed activity time with an optional heart-rate reading. Works for any timed activity.",
+  "activities": [
+    "general",
+    "running",
+    "cycling",
+    "open-water-swimming",
+    "triathlon"
+  ],
+  "tags": [
+    "card",
+    "time",
+    "dark"
+  ],
+  "license": "MIT",
+  "credits": [
+    {
+      "asset": "assets/badge.png",
+      "author": "Example Studio",
+      "license": "MIT"
+    }
+  ],
+  "prompt": {
+    "license": "CC-BY-4.0",
+    "tool": "Running Overlay Studio MCP"
+  },
+  "compatibility": {
+    "minAppVersion": "1.0.0",
+    "componentSpec": "ros.component/0.1"
+  },
+  "dataRequirements": {
+    "required": [
+      "activity.elapsed"
+    ],
+    "optional": [
+      "activity.heartRate"
+    ]
+  },
+  "artifact": {
+    "files": [
+      {
+        "path": "LICENSE",
+        "sha256": "sha256:1afa7bb4e28d25a82fbdd10e7e69d0f40a965df1b62d199191865487ad29c4e7",
+        "size": 1114
+      },
+      {
+        "path": "assets/badge.png",
+        "sha256": "sha256:73434fce077771c614c10bbb89653090e9c890e4a7bebb81b522ccec34616b7c",
+        "size": 145
+      },
+      {
+        "path": "component.json",
+        "sha256": "sha256:cf8528303523ad67c683688a9855958a405e4cc6f33642c2e424be579159f935",
+        "size": 1440
+      },
+      {
+        "path": "prompt.md",
+        "sha256": "sha256:b1a4c09fb66e5e324d098a39614d0df2ae82765f6eb9e67a3005d4c57d79ce75",
+        "size": 439
+      },
+      {
+        "path": "thumbnail.png",
+        "sha256": "sha256:9be873e86e400cc112d33aec0fbf20672a6c5fbc2306f0b722babdb0d0d30f79",
+        "size": 227
+      }
+    ],
+    "sha256": "sha256:35de0e4128560d3fb8f0c0c25c1888f243d0174bf29d172367ac6df677b2c67b"
+  }
+}

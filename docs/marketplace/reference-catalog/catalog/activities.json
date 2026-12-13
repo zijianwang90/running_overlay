@@ -1,0 +1,20 @@
+{
+  "schema": "ros.marketplace/1",
+  "type": "activities",
+  "groups": [
+    { "id": "endurance", "name": "Endurance" },
+    { "id": "mountain", "name": "Mountain" },
+    { "id": "multisport", "name": "Multisport" },
+    { "id": "water", "name": "Water" }
+  ],
+  "activities": [
+    { "id": "general", "name": "General" },
+    { "id": "running", "name": "Running", "aliases": ["run", "jogging"], "groups": ["endurance"] },
+    { "id": "trail-running", "name": "Trail running", "aliases": ["trail"], "groups": ["endurance", "mountain"] },
+    { "id": "cycling", "name": "Cycling", "aliases": ["bike", "ride"], "groups": ["endurance"] },
+    { "id": "hiking", "name": "Hiking", "groups": ["mountain"] },
+    { "id": "open-water-swimming", "name": "Open-water swimming", "aliases": ["swim", "OWS"], "groups": ["endurance", "water"] },
+    { "id": "triathlon", "name": "Triathlon", "aliases": ["tri"], "groups": ["multisport"] },
+    { "id": "sailing", "name": "Sailing", "groups": ["water"] }
+  ]
+}

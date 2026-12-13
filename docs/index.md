@@ -14,7 +14,7 @@ entries in `project-log.md`.
 | Architecture or subsystem boundaries | `docs/architecture.md`, relevant ADR |
 | Implementation conventions | `docs/development.md`, then the relevant subsystem guide |
 | Planned work | `docs/roadmap.md` |
-| Component and template Marketplace (planned) | [Product plan and M1 handoff](marketplace.md#m1-implementation-handoff), [proposed ADR 0020](adr/0020-marketplace-distribution.md) |
+| Component and template Marketplace | [Product plan](marketplace.md), [`ros.marketplace/1` protocol](marketplace/protocol.md), [proposed ADR 0020](adr/0020-marketplace-distribution.md) |
 | Historical context | `docs/project-log.md` |
 
 ## Task Routing

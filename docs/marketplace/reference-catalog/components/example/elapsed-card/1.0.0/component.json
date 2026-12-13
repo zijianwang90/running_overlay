@@ -1,0 +1,50 @@
+{
+  "spec": "ros.component/0.1",
+  "id": "community.example.elapsed-card",
+  "version": "1.0.0",
+  "name": { "en": "Elapsed Card" },
+  "description": { "en": "Elapsed activity time with an optional heart-rate reading." },
+  "author": "Example Studio",
+  "license": "MIT",
+  "size": [260, 80],
+  "params": [
+    {
+      "id": "accent",
+      "type": "color",
+      "label": { "en": "Accent" },
+      "section": { "en": "Style" },
+      "default": "#FF7A1A"
+    },
+    {
+      "id": "showHeartRate",
+      "type": "bool",
+      "label": { "en": "Show Heart Rate" },
+      "section": { "en": "Content" },
+      "default": true
+    }
+  ],
+  "bindings": {
+    "elapsed": { "signal": "activity.elapsed" },
+    "hr": { "signal": "activity.heartRate" }
+  },
+  "nodes": [
+    { "type": "rect", "frame": [0, 0, 260, 80], "radius": 16, "fill": "#0B1220CC" },
+    { "type": "image", "frame": [16, 28, 24, 24], "asset": "assets/badge.png" },
+    {
+      "type": "text",
+      "frame": [52, 8, 200, 44],
+      "text": "=format(elapsed, \"duration\")",
+      "font": { "family": "system-rounded", "size": 36, "weight": "bold" },
+      "color": "#FFFFFF",
+      "verticalAlign": "center"
+    },
+    {
+      "type": "text",
+      "if": "=showHeartRate",
+      "frame": [52, 52, 200, 20],
+      "text": "=concat(format(hr, \"integer\"), \" BPM\")",
+      "font": { "family": "system", "size": 13, "weight": "semibold" },
+      "color": "=accent"
+    }
+  ]
+}

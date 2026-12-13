@@ -1,0 +1,192 @@
+{
+  "activities" : {
+    "path" : "catalog/activities.json",
+    "sha256" : "sha256:042dc11de7bcfa6e236256e449137dcfdcced48f0b554a6cbbf3a6ff3b8bca39"
+  },
+  "featured" : {
+    "path" : "catalog/featured.json",
+    "sha256" : "sha256:ec2134f5ae62267122374eddf169443d1d77ac1cfa83f9d7dbed147b79f290e1"
+  },
+  "listings" : [
+    {
+      "activities" : [
+        "general",
+        "running",
+        "cycling",
+        "open-water-swimming",
+        "triathlon"
+      ],
+      "artifact" : {
+        "files" : [
+          {
+            "path" : "LICENSE",
+            "sha256" : "sha256:1afa7bb4e28d25a82fbdd10e7e69d0f40a965df1b62d199191865487ad29c4e7",
+            "size" : 1114
+          },
+          {
+            "path" : "assets/badge.png",
+            "sha256" : "sha256:73434fce077771c614c10bbb89653090e9c890e4a7bebb81b522ccec34616b7c",
+            "size" : 145
+          },
+          {
+            "path" : "component.json",
+            "sha256" : "sha256:cf8528303523ad67c683688a9855958a405e4cc6f33642c2e424be579159f935",
+            "size" : 1440
+          },
+          {
+            "path" : "prompt.md",
+            "sha256" : "sha256:b1a4c09fb66e5e324d098a39614d0df2ae82765f6eb9e67a3005d4c57d79ce75",
+            "size" : 439
+          },
+          {
+            "path" : "thumbnail.png",
+            "sha256" : "sha256:9be873e86e400cc112d33aec0fbf20672a6c5fbc2306f0b722babdb0d0d30f79",
+            "size" : 227
+          }
+        ],
+        "sha256" : "sha256:35de0e4128560d3fb8f0c0c25c1888f243d0174bf29d172367ac6df677b2c67b",
+        "size" : 3365
+      },
+      "compatibility" : {
+        "componentSpec" : "ros.component/0.1",
+        "minAppVersion" : "1.0.0"
+      },
+      "creator" : {
+        "id" : "example",
+        "name" : "Example Studio"
+      },
+      "credits" : [
+        {
+          "asset" : "assets/badge.png",
+          "author" : "Example Studio",
+          "license" : "MIT"
+        }
+      ],
+      "dataRequirements" : {
+        "optional" : [
+          "activity.heartRate"
+        ],
+        "required" : [
+          "activity.elapsed"
+        ]
+      },
+      "description" : "Elapsed activity time with an optional heart-rate reading. Works for any timed activity.",
+      "id" : "community.example.elapsed-card",
+      "license" : "MIT",
+      "manifest" : {
+        "path" : "components/example/elapsed-card/1.0.0/manifest.json",
+        "sha256" : "sha256:a93f5722ce2e2972b10c3808a27104ca5422f23db143a6dfd9331514c6a1c575"
+      },
+      "name" : "Elapsed Card",
+      "path" : "components/example/elapsed-card/1.0.0",
+      "prompt" : {
+        "license" : "CC-BY-4.0",
+        "path" : "components/example/elapsed-card/1.0.0/prompt.md",
+        "tool" : "Running Overlay Studio MCP"
+      },
+      "tags" : [
+        "card",
+        "time",
+        "dark"
+      ],
+      "thumbnail" : "components/example/elapsed-card/1.0.0/thumbnail.png",
+      "type" : "component",
+      "version" : "1.0.0"
+    },
+    {
+      "activities" : [
+        "open-water-swimming",
+        "triathlon"
+      ],
+      "artifact" : {
+        "files" : [
+          {
+            "path" : "LICENSE",
+            "sha256" : "sha256:1afa7bb4e28d25a82fbdd10e7e69d0f40a965df1b62d199191865487ad29c4e7",
+            "size" : 1114
+          },
+          {
+            "path" : "layout.rotemplate",
+            "sha256" : "sha256:ff24d1732738c3861209a20d09a6dc026631a3f8bacdb9ee99bb8fc8fc625bc6",
+            "size" : 10238
+          },
+          {
+            "path" : "thumbnail.png",
+            "sha256" : "sha256:53fd92a8ec62c23b7f1f3350c393185639386218ec1cc8f88495e3d6c3bf7b6b",
+            "size" : 346
+          }
+        ],
+        "sha256" : "sha256:5752d158d4647797d5ad10ec48643fe3b7d74a23c1400b71043ce7cf51235777",
+        "size" : 11698
+      },
+      "compatibility" : {
+        "minAppVersion" : "1.0.0",
+        "templateSchema" : 2
+      },
+      "creator" : {
+        "id" : "example",
+        "name" : "Example Studio"
+      },
+      "credits" : [
+
+      ],
+      "dataRequirements" : {
+        "optional" : [
+          "activity.distance",
+          "activity.heartRate",
+          "zone.heartRate"
+        ],
+        "required" : [
+          "activity.elapsed"
+        ]
+      },
+      "dependencies" : [
+        {
+          "id" : "community.example.elapsed-card",
+          "sha256" : "sha256:35de0e4128560d3fb8f0c0c25c1888f243d0174bf29d172367ac6df677b2c67b",
+          "source" : "marketplace",
+          "version" : "1.0.0"
+        },
+        {
+          "digest" : "sha256:8e1bb92bbfc6af29ae6221e1c0f32e9be795215c41ed970f6218ba63cd505c2a",
+          "id" : "community.friend.distance-dot",
+          "license" : "CC0-1.0",
+          "source" : "embedded",
+          "version" : "1.2.0"
+        },
+        {
+          "id" : "studio.numeric",
+          "source" : "bundled",
+          "version" : "1.0.0"
+        }
+      ],
+      "description" : "Elapsed time top and bottom, heart rate and distance for open-water swims and the swim leg of a triathlon.",
+      "id" : "community.example.open-water",
+      "license" : "MIT",
+      "manifest" : {
+        "path" : "templates/example/open-water/1.0.0/manifest.json",
+        "sha256" : "sha256:d7e768bd9a0be8c8227325355673b67f263d24aea5d4013ef343e7e091999a6b"
+      },
+      "name" : "Open Water",
+      "path" : "templates/example/open-water/1.0.0",
+      "tags" : [
+        "minimal",
+        "landscape"
+      ],
+      "template" : {
+        "aspectRatio" : "16:9",
+        "componentInstanceCount" : 4,
+        "elementCount" : 4,
+        "referenceResolution" : {
+          "height" : 1080,
+          "width" : 1920
+        }
+      },
+      "thumbnail" : "templates/example/open-water/1.0.0/thumbnail.png",
+      "type" : "template",
+      "version" : "1.0.0"
+    }
+  ],
+  "schema" : "ros.marketplace/1",
+  "type" : "index"
+}

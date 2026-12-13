@@ -4,7 +4,8 @@ Last updated: 2026-12-13
 
 ## Component and template Marketplace
 
-Planned. Start with the [M1 implementation handoff](marketplace.md#m1-implementation-handoff).
+M1 is implemented offline; see the [`ros.marketplace/1` protocol](marketplace/protocol.md).
+Hosting setup is [pending](marketplace/reference-catalog/PUBLISHING.md#pending-external-setup).
 These milestones belong to the [Marketplace plan](marketplace.md) and are
 independent of the app and component engine milestone numbers.
 
