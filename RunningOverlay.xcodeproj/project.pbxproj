@@ -60,6 +60,8 @@
 		53820CEA35403D4678567549 /* MarketplaceArtifactHasher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79C04BCCC2507E35A5664977 /* MarketplaceArtifactHasher.swift */; };
 		DD0023EF5419AA03D2A5CAD9 /* MarketplaceCatalogBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94720D7AE06A5053B2DEEE72 /* MarketplaceCatalogBuilder.swift */; };
 		E96D6F28970A12E130796FD8 /* MarketplaceContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03630BA6826C4FDD292A29EA /* MarketplaceContract.swift */; };
+		6BC93F253446E3780D8DFAFC /* MarketplaceInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49317C115C658908D44773A2 /* MarketplaceInstaller.swift */; };
+		2FB21F9628B5CAF1E2177E2C /* MarketplaceLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4984116DE6B934CD12B29D /* MarketplaceLibrary.swift */; };
 		C2B4FC2B8695C5A45E8CC58E /* MarketplaceManifestParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3FE5B27FC81AE78757C4DD0 /* MarketplaceManifestParser.swift */; };
 		D157F94385602E398BF56905 /* MediaItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E1DE4E5FDCBFE818F79B98E /* MediaItem.swift */; };
 		C53F6DF5BB62E9FC94359ADE /* MediaMetadataReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB3706EF933E51DD56E3DB3F /* MediaMetadataReader.swift */; };
@@ -263,6 +265,8 @@
 		79C04BCCC2507E35A5664977 /* MarketplaceArtifactHasher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceArtifactHasher.swift"; sourceTree = SOURCE_ROOT; };
 		94720D7AE06A5053B2DEEE72 /* MarketplaceCatalogBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceCatalogBuilder.swift"; sourceTree = SOURCE_ROOT; };
 		03630BA6826C4FDD292A29EA /* MarketplaceContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceContract.swift"; sourceTree = SOURCE_ROOT; };
+		49317C115C658908D44773A2 /* MarketplaceInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceInstaller.swift"; sourceTree = SOURCE_ROOT; };
+		5A4984116DE6B934CD12B29D /* MarketplaceLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceLibrary.swift"; sourceTree = SOURCE_ROOT; };
 		C3FE5B27FC81AE78757C4DD0 /* MarketplaceManifestParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Marketplace/MarketplaceManifestParser.swift"; sourceTree = SOURCE_ROOT; };
 		3E1DE4E5FDCBFE818F79B98E /* MediaItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/MediaImport/MediaItem.swift"; sourceTree = SOURCE_ROOT; };
 		FB3706EF933E51DD56E3DB3F /* MediaMetadataReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/MediaImport/MediaMetadataReader.swift"; sourceTree = SOURCE_ROOT; };
@@ -468,6 +472,8 @@
 			79C04BCCC2507E35A5664977 /* MarketplaceArtifactHasher.swift */,
 			94720D7AE06A5053B2DEEE72 /* MarketplaceCatalogBuilder.swift */,
 			03630BA6826C4FDD292A29EA /* MarketplaceContract.swift */,
+			49317C115C658908D44773A2 /* MarketplaceInstaller.swift */,
+			5A4984116DE6B934CD12B29D /* MarketplaceLibrary.swift */,
 			C3FE5B27FC81AE78757C4DD0 /* MarketplaceManifestParser.swift */,
 			3E1DE4E5FDCBFE818F79B98E /* MediaItem.swift */,
 			FB3706EF933E51DD56E3DB3F /* MediaMetadataReader.swift */,
@@ -726,6 +732,8 @@
 			53820CEA35403D4678567549 /* MarketplaceArtifactHasher.swift in Sources */,
 			DD0023EF5419AA03D2A5CAD9 /* MarketplaceCatalogBuilder.swift in Sources */,
 			E96D6F28970A12E130796FD8 /* MarketplaceContract.swift in Sources */,
+			6BC93F253446E3780D8DFAFC /* MarketplaceInstaller.swift in Sources */,
+			2FB21F9628B5CAF1E2177E2C /* MarketplaceLibrary.swift in Sources */,
 			C2B4FC2B8695C5A45E8CC58E /* MarketplaceManifestParser.swift in Sources */,
 			D157F94385602E398BF56905 /* MediaItem.swift in Sources */,
 			C53F6DF5BB62E9FC94359ADE /* MediaMetadataReader.swift in Sources */,

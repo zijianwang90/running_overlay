@@ -157,7 +157,7 @@ enum MarketplaceCatalogBuilder {
         return result
     }
 
-    private static func loadRelease(
+    static func loadRelease(
         root: URL,
         directory: String,
         kind: MarketplaceListingManifest.Kind,
@@ -568,7 +568,7 @@ enum MarketplaceCatalogBuilder {
         return (try? encoder.encode(dependency)).flatMap { String(data: $0, encoding: .utf8) } ?? dependency.key
     }
 
-    private static func checkDependencies(_ listing: inout LoadedListing, catalog: [String: CatalogComponent], diagnostics: inout [MarketplaceDiagnostic]) {
+    static func checkDependencies(_ listing: inout LoadedListing, catalog: [String: CatalogComponent], diagnostics: inout [MarketplaceDiagnostic]) {
         guard let template = listing.template else { return }
         let file = listing.manifestFile
         let inventory = inventory(of: template, catalog: catalog, file: "\(listing.directory)/layout.rotemplate", diagnostics: &diagnostics)
