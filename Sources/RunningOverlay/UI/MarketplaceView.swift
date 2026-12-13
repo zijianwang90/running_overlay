@@ -18,6 +18,7 @@ struct MarketplaceView: View {
     @State private var section: Section? = .discover
     @State private var query = MarketplaceBrowser.Query()
     @State private var selectedID: String?
+    @State private var isSubmitting = false
 
     private let columns = [GridItem(.adaptive(minimum: 190, maximum: 260), spacing: EditorTheme.space3)]
 
@@ -51,6 +52,11 @@ struct MarketplaceView: View {
         .searchable(text: $query.text, placement: .toolbar, prompt: "Search components, templates and activities")
         .onAppear { store.open() }
         .onChange(of: section) { selectedID = nil }
+        .sheet(isPresented: $isSubmitting) {
+            MarketplaceSubmissionView()
+                .environmentObject(store)
+                .environmentObject(project)
+        }
         .alert(item: $store.notice) { notice in
             Alert(title: Text(notice.title), message: Text(notice.message))
         }
@@ -130,6 +136,13 @@ struct MarketplaceView: View {
             }
             .disabled(store.isRefreshing)
             .help("Fetch the latest catalog")
+
+            Button {
+                isSubmitting = true
+            } label: {
+                Label("Prepare Submission…", systemImage: "square.and.arrow.up")
+            }
+            .help("Package a component or template for review; nothing is uploaded")
         }
     }
 
