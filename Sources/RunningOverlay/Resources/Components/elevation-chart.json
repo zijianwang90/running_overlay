@@ -15,6 +15,42 @@
   "size": "content",
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
       "id": "chartStyle",
       "type": "enum",
       "label": {
@@ -179,7 +215,7 @@
         "en": "Elevation Chart",
         "zh-Hans": "Elevation Chart"
       },
-      "default": "#40D161"
+      "default": "#FF8A1E"
     },
     {
       "id": "fillEndColor",
@@ -192,7 +228,7 @@
         "en": "Elevation Chart",
         "zh-Hans": "Elevation Chart"
       },
-      "default": "#3894FF"
+      "default": "#FF8A1E"
     },
     {
       "id": "fillOpacity",
@@ -205,7 +241,7 @@
         "en": "Elevation Chart",
         "zh-Hans": "Elevation Chart"
       },
-      "default": 0.4,
+      "default": 0.24,
       "min": 0,
       "max": 1
     },
@@ -233,7 +269,7 @@
         "en": "Elevation Chart",
         "zh-Hans": "Elevation Chart"
       },
-      "default": "#FF8A1F"
+      "default": "#FF8A1E"
     },
     {
       "id": "lowerFillColor",
@@ -246,7 +282,7 @@
         "en": "Elevation Chart",
         "zh-Hans": "Elevation Chart"
       },
-      "default": "#40BFFF"
+      "default": "#3B82F6"
     },
     {
       "id": "currentMarkerEnabled",
@@ -272,7 +308,7 @@
         "en": "Elevation Chart",
         "zh-Hans": "Elevation Chart"
       },
-      "default": "#3894FF"
+      "default": "#FF8A1E"
     },
     {
       "id": "markerSizeMultiplier",
@@ -417,7 +453,7 @@
         "en": "bigNumberFontFamily",
         "zh-Hans": "bigNumberFontFamily"
       },
-      "default": "Helvetica Neue",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -460,7 +496,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": true
+      "default": true,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundColor",
@@ -473,7 +510,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#000000"
+      "default": "#0C121D",
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundOpacity",
@@ -486,9 +524,10 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.42,
+      "default": 0.65,
       "min": 0,
-      "max": 1
+      "max": 1,
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundRadius",
@@ -501,9 +540,10 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 18,
+      "default": 12,
       "min": 0,
-      "max": 80
+      "max": 80,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     },
     {
       "id": "borderEnabled",
@@ -529,7 +569,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.1,
+      "default": 0.14,
       "min": 0,
       "max": 1
     },
@@ -611,7 +651,7 @@
         "en": "fontFamily",
         "zh-Hans": "fontFamily"
       },
-      "default": "Helvetica Neue",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -709,9 +749,9 @@
       "bigNumberFontSize": "=bigNumberFontSize",
       "bigNumberFontFamily": "=bigNumberFontFamily",
       "bigNumberFontWeight": "=bigNumberFontWeight",
-      "backgroundEnabled": "=backgroundEnabled ? 1 : 0",
-      "backgroundColor": "=backgroundColor",
-      "backgroundOpacity": "=backgroundOpacity",
+      "backgroundEnabled": "=stylePreset == \"contrast\" ? 1 : (stylePreset == \"minimal\" ? 0 : (backgroundEnabled ? 1 : 0))",
+      "backgroundColor": "=stylePreset == \"contrast\" ? \"#06090F\" : backgroundColor",
+      "backgroundOpacity": "=stylePreset == \"contrast\" ? 0.96 : backgroundOpacity",
       "cornerRadius": "=backgroundRadius",
       "borderEnabled": "=borderEnabled ? 1 : 0",
       "borderOpacity": "=borderOpacity",

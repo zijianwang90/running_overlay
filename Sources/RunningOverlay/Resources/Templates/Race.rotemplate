@@ -3903,7 +3903,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:5903dc2b2e98b6d2239a21c8c54356d826439affbaa0f16353518e424009f4cb",
+        "digest" : "sha256:85ef9173b8188dcdb9c054e5de60860f3b408f4376bd6c0ad759c42baf4f73f1",
         "id" : "studio.route-map",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -5195,7 +5195,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:05c82ff7b1ce251685a27e494b7bcd7bf942243fe3397f690e0a5b1caa3d5b53",
+        "digest" : "sha256:3daf420d1d8b290c126859df279688ca6a21d75907af8a38ed7b33a3144c1a36",
         "id" : "studio.distance-timeline",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -10416,7 +10416,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:c66ee84392ca645eae6509281f748a783e4589a79ce33e4e415fde89c80485bf",
+        "digest" : "sha256:bfbb6226e3ab3727b0dac3f64042d63a10365b24350b043ba1355e49cdb80396",
         "id" : "studio.weather-widget",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -13016,7 +13016,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:a24fb0bc83629c863ad883af0cc363db6c0591900e0acac8badb30a74e738d2b",
+        "digest" : "sha256:f021023c55daad0304f4c97c3cda3f82e5e91ef170214ea7c52af1dffc7e6956",
         "id" : "studio.elevation-chart",
         "source" : "bundled",
         "version" : "1.0.0"

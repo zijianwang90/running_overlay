@@ -19,6 +19,42 @@
   ],
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
       "id": "componentWidth",
       "type": "number",
       "label": {
@@ -29,7 +65,7 @@
         "en": "Layout",
         "zh-Hans": "Layout"
       },
-      "default": 300,
+      "default": 320,
       "min": 120,
       "max": 4096,
       "step": 1
@@ -45,7 +81,7 @@
         "en": "Layout",
         "zh-Hans": "Layout"
       },
-      "default": 110,
+      "default": 104,
       "min": 40,
       "max": 4096,
       "step": 1
@@ -467,10 +503,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.92,
+      "default": 0.65,
       "min": 0,
       "max": 1,
-      "step": 0.01
+      "step": 0.01,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundRadius",
@@ -483,10 +520,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 10,
+      "default": 12,
       "min": 0,
       "max": 200,
-      "step": 0.5
+      "step": 0.5,
+      "when": "=stylePreset != \"minimal\""
     },
     {
       "id": "dividerEnabled",
@@ -541,7 +579,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.34,
+      "default": 0.22,
       "min": 0,
       "max": 1,
       "step": 0.01
@@ -557,7 +595,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 54,
+      "default": 44,
       "min": 8,
       "max": 200,
       "step": 1
@@ -586,7 +624,7 @@
         "en": "Slots",
         "zh-Hans": "Slots"
       },
-      "default": 0.16,
+      "default": 0.12,
       "min": 0,
       "max": 1,
       "step": 0.01
@@ -611,7 +649,7 @@
         "en": "Font Family",
         "zh-Hans": "Font Family"
       },
-      "default": "",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -622,7 +660,7 @@
         "en": "Size",
         "zh-Hans": "Size"
       },
-      "default": 19,
+      "default": 15,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -676,7 +714,7 @@
         "en": "Size",
         "zh-Hans": "Size"
       },
-      "default": 26,
+      "default": 16,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -730,7 +768,7 @@
         "en": "Size",
         "zh-Hans": "Size"
       },
-      "default": 33,
+      "default": 34,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -919,7 +957,7 @@
       "humidityMetricLabel": "=humidityMetricLabel",
       "windMetricLabel": "=windMetricLabel",
       "feelsLikeMetricLabel": "=feelsLikeMetricLabel",
-      "cardBackgroundOpacity": "=backgroundOpacity",
+      "cardBackgroundOpacity": "=stylePreset == \"minimal\" ? 0 : (stylePreset == \"contrast\" ? 0.96 : backgroundOpacity)",
       "cardCornerRadius": "=backgroundRadius",
       "dividerEnabled": "=dividerEnabled ? 1 : 0",
       "dividerColor": "=dividerColor",

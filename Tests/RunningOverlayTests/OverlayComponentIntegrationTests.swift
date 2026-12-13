@@ -1371,4 +1371,20 @@ struct OverlayComponentIntegrationTests {
         #expect(iconDefaults["iconHeight"] == .number(64))
         #expect(iconDefaults["weight"] == .string("semibold"))
     }
+
+    @Test func routeChartsAndWeatherSupportUnifiedStylePresets() throws {
+        let data = OverlayComponentStubData()
+        for id in ["studio.route-map", "studio.elevation-chart", "studio.distance-timeline", "studio.weather-widget"] {
+            let def = try Self.bundledDefinition(id: id)
+            let resolver = OverlayComponentResolver(definition: def)
+            for preset in ["minimal", "broadcast", "contrast"] {
+                let resolved = resolver.resolve(parameters: ["stylePreset": .string(preset)], data: data)
+                #expect(resolved.diagnostics.isEmpty, "\(id) \(preset): \(resolved.diagnostics)")
+                #expect(!resolved.nodes.isEmpty, "\(id) \(preset)")
+            }
+        }
+        let weatherDef = try Self.bundledDefinition(id: "studio.weather-widget")
+        #expect(weatherDef.defaultParameters()["conditionFontSize"] == .number(16))
+        #expect(weatherDef.defaultParameters()["backgroundOpacity"] == .number(0.65))
+    }
 }

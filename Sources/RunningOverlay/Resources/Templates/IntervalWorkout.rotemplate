@@ -3,7 +3,7 @@
   "elements" : [
     {
       "component" : {
-        "digest" : "sha256:5903dc2b2e98b6d2239a21c8c54356d826439affbaa0f16353518e424009f4cb",
+        "digest" : "sha256:85ef9173b8188dcdb9c054e5de60860f3b408f4376bd6c0ad759c42baf4f73f1",
         "id" : "studio.route-map",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -3897,7 +3897,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:c66ee84392ca645eae6509281f748a783e4589a79ce33e4e415fde89c80485bf",
+        "digest" : "sha256:bfbb6226e3ab3727b0dac3f64042d63a10365b24350b043ba1355e49cdb80396",
         "id" : "studio.weather-widget",
         "source" : "bundled",
         "version" : "1.0.0"

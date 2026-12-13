@@ -41,7 +41,7 @@ struct OverlayComponentWeatherWidgetTests {
             }
             return frame
         }
-        #expect(try frame([:]) == CGRect(x: 0, y: 0, width: 300, height: 110))
+        #expect(try frame([:]) == CGRect(x: 0, y: 0, width: 320, height: 104))
         #expect(
             try frame([
                 "componentWidth": .number(400),
