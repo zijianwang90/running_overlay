@@ -25,6 +25,31 @@ struct ComponentDraft: Identifiable, Equatable {
     }
 }
 
+/// Live status written by `RunningOverlay --mcp` into a hidden file inside the
+/// shared drafts folder so the running app can show connection state and recent
+/// authoring activity without sockets or extra sandbox entitlements.
+struct ComponentMCPActivity: Codable, Equatable, Sendable {
+    enum State: String, Codable, Equatable, Sendable {
+        case connected
+        case disconnected
+    }
+
+    var state: State
+    var pid: Int32
+    var clientName: String?
+    var clientVersion: String?
+    var skiaPreviewAvailable: Bool
+    var lastTool: String?
+    var lastAction: String
+    var lastDraftName: String?
+    var updatedAt: Date
+
+    var displayClientName: String {
+        let trimmed = clientName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? "AI Client" : trimmed
+    }
+}
+
 /// The shared folder where AI clients (through `RunningOverlay --mcp`) and
 /// people save component drafts for the app to show live.
 ///
@@ -34,6 +59,7 @@ struct ComponentDraft: Identifiable, Equatable {
 struct ComponentDraftStore {
     static let fileExtension = "json"
     static let packageExtension = "rocomponent"
+    static let mcpStatusFilename = ".mcp-status.json"
     static let maximumDocumentBytes = 1024 * 1024
 
     let directory: URL
@@ -151,6 +177,30 @@ struct ComponentDraftStore {
     func draft(named name: String) -> ComponentDraft? {
         let slug = Self.slug(name)
         return drafts().first { $0.id == slug }
+    }
+
+    var mcpStatusURL: URL {
+        directory.appendingPathComponent(Self.mcpStatusFilename)
+    }
+
+    func writeMCPActivity(_ activity: ComponentMCPActivity) {
+        do {
+            try ensureDirectory()
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(activity)
+            try data.write(to: mcpStatusURL, options: .atomic)
+        } catch {
+            // Status telemetry is best-effort and must never fail MCP tool calls.
+        }
+    }
+
+    func mcpActivity() -> ComponentMCPActivity? {
+        guard let data = try? Data(contentsOf: mcpStatusURL) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try? decoder.decode(ComponentMCPActivity.self, from: data)
     }
 
     func delete(_ draft: ComponentDraft) throws {

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Authoring documents bundled with the app so an AI client gets the exact
@@ -66,10 +67,36 @@ final class ComponentAuthoringMCPServer {
     static let supportedProtocolVersions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
     static let defaultPreviewTime: TimeInterval = 150
 
-    let store: ComponentDraftStore
+    static var isSkiaPreviewAvailable: Bool {
+        #if canImport(CSkiaBridge)
+        true
+        #else
+        false
+        #endif
+    }
 
-    init(store: ComponentDraftStore = ComponentDraftStore()) {
+    struct SelfTestResult: Equatable, Sendable {
+        var passed: Bool
+        var toolCount: Int
+        var skiaPreviewAvailable: Bool
+        var previewPixelSize: CGSize?
+        var summary: String
+    }
+
+    let store: ComponentDraftStore
+    private let recordActivity: Bool
+    private let processID: Int32
+    private var connectedClientName: String?
+    private var connectedClientVersion: String?
+
+    init(
+        store: ComponentDraftStore = ComponentDraftStore(),
+        recordActivity: Bool = true,
+        processID: Int32 = ProcessInfo.processInfo.processIdentifier
+    ) {
         self.store = store
+        self.recordActivity = recordActivity
+        self.processID = processID
     }
 
     // MARK: - Transport
@@ -78,11 +105,144 @@ final class ComponentAuthoringMCPServer {
     /// messages only; diagnostics go to stderr.
     static func runStdio() -> Int32 {
         let server = ComponentAuthoringMCPServer()
+        defer { server.recordDisconnect() }
         while let line = readLine(strippingNewline: true) {
             guard let reply = server.handle(line: line) else { continue }
             FileHandle.standardOutput.write(Data((reply + "\n").utf8))
         }
         return 0
+    }
+
+    /// Runs an in-process JSON-RPC smoke test against the server (initialize,
+    /// tool discovery, validation, and PNG rendering when Skia is built). Uses
+    /// an isolated temp folder so it never touches the user's drafts or live
+    /// client telemetry.
+    static func runSelfTest() -> SelfTestResult {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ros-mcp-selftest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let server = ComponentAuthoringMCPServer(
+            store: ComponentDraftStore(directory: tempDir),
+            recordActivity: false
+        )
+
+        guard let initReply = server.handle([
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": ["protocolVersion": supportedProtocolVersions[1]]
+        ]), initReply["result"] != nil else {
+            return SelfTestResult(
+                passed: false,
+                toolCount: 0,
+                skiaPreviewAvailable: isSkiaPreviewAvailable,
+                previewPixelSize: nil,
+                summary: "MCP initialize handshake failed."
+            )
+        }
+
+        let listReply = server.handle(["jsonrpc": "2.0", "id": 2, "method": "tools/list"])
+        let listedTools = ((listReply?["result"] as? JSONObject)?["tools"] as? [JSONObject]) ?? []
+        guard listedTools.count == tools.count else {
+            return SelfTestResult(
+                passed: false,
+                toolCount: listedTools.count,
+                skiaPreviewAvailable: isSkiaPreviewAvailable,
+                previewPixelSize: nil,
+                summary: "Expected \(tools.count) MCP tools, found \(listedTools.count)."
+            )
+        }
+
+        guard let sample = ComponentAuthoringGuide.example(named: "metric-card"),
+              let validateResult = server.callTool("validate_component", arguments: ["component": sample]),
+              (validateResult["isError"] as? Bool) == false else {
+            return SelfTestResult(
+                passed: false,
+                toolCount: listedTools.count,
+                skiaPreviewAvailable: isSkiaPreviewAvailable,
+                previewPixelSize: nil,
+                summary: "Bundled example validation failed."
+            )
+        }
+
+        if isSkiaPreviewAvailable {
+            guard let renderResult = server.callTool("render_component", arguments: [
+                "component": sample,
+                "scale": 1
+            ]), (renderResult["isError"] as? Bool) == false,
+                  let content = renderResult["content"] as? [JSONObject],
+                  let imageBlock = content.first(where: { ($0["type"] as? String) == "image" }),
+                  let encoded = imageBlock["data"] as? String,
+                  let png = Data(base64Encoded: encoded),
+                  png.starts(with: [0x89, 0x50, 0x4E, 0x47]) else {
+                return SelfTestResult(
+                    passed: false,
+                    toolCount: listedTools.count,
+                    skiaPreviewAvailable: true,
+                    previewPixelSize: nil,
+                    summary: "Skia PNG preview render failed."
+                )
+            }
+            let sizeText = content.compactMap { $0["text"] as? String }.first ?? ""
+            let previewSize = Self.parsePixelSize(from: sizeText)
+            let sizeDetail = previewSize.map { " · PNG \(Int($0.width))×\(Int($0.height)) px" } ?? " · PNG preview OK"
+            return SelfTestResult(
+                passed: true,
+                toolCount: listedTools.count,
+                skiaPreviewAvailable: true,
+                previewPixelSize: previewSize,
+                summary: "MCP ready · \(listedTools.count) tools · validator OK\(sizeDetail)"
+            )
+        }
+
+        return SelfTestResult(
+            passed: true,
+            toolCount: listedTools.count,
+            skiaPreviewAvailable: false,
+            previewPixelSize: nil,
+            summary: "MCP ready · \(listedTools.count) tools · validator OK (PNG preview requires Skia build)"
+        )
+    }
+
+    private static func parsePixelSize(from text: String) -> CGSize? {
+        guard let match = text.firstMatch(of: /(\d+)x(\d+) px/),
+              let width = Double(match.1),
+              let height = Double(match.2) else {
+            return nil
+        }
+        return CGSize(width: width, height: height)
+    }
+
+    func recordDisconnect() {
+        guard recordActivity else { return }
+        guard let current = store.mcpActivity(), current.pid == processID else { return }
+        var ended = current
+        ended.state = .disconnected
+        ended.lastAction = "Session ended"
+        ended.updatedAt = Date()
+        store.writeMCPActivity(ended)
+    }
+
+    private func record(
+        state: ComponentMCPActivity.State = .connected,
+        tool: String? = nil,
+        action: String,
+        draftName: String? = nil
+    ) {
+        guard recordActivity else { return }
+        let activity = ComponentMCPActivity(
+            state: state,
+            pid: processID,
+            clientName: connectedClientName,
+            clientVersion: connectedClientVersion,
+            skiaPreviewAvailable: Self.isSkiaPreviewAvailable,
+            lastTool: tool,
+            lastAction: action,
+            lastDraftName: draftName,
+            updatedAt: Date()
+        )
+        store.writeMCPActivity(activity)
     }
 
     /// Handles one wire message. Returns the serialized response, or nil for
@@ -136,6 +296,15 @@ final class ComponentAuthoringMCPServer {
     }
 
     private func initializeResult(_ params: JSONObject) -> JSONObject {
+        if let clientInfo = params["clientInfo"] as? JSONObject {
+            if let name = clientInfo["name"] as? String, !name.isEmpty {
+                connectedClientName = name
+            }
+            if let version = clientInfo["version"] as? String, !version.isEmpty {
+                connectedClientVersion = version
+            }
+        }
+        record(action: "Connected")
         let requested = params["protocolVersion"] as? String
         let version = requested.flatMap { Self.supportedProtocolVersions.contains($0) ? $0 : nil }
             ?? Self.supportedProtocolVersions[1]
@@ -344,16 +513,19 @@ final class ComponentAuthoringMCPServer {
                       let text = ComponentAuthoringGuide.text(for: topic) else {
                     return Self.failure("Unknown or missing guide topic '\(topicName)'.")
                 }
+                record(tool: name, action: "Read authoring \(topic.rawValue)")
                 return Self.text(text)
             case "list_examples":
+                record(tool: name, action: "Listed examples")
                 return Self.text(ComponentAuthoringGuide.examples
                     .map { "- \($0.name): \($0.summary)" }
                     .joined(separator: "\n"))
             case "get_example":
-                let name = arguments["name"] as? String ?? ""
-                guard let json = ComponentAuthoringGuide.example(named: name) else {
-                    return Self.failure("Unknown example '\(name)'. Call list_examples.")
+                let exampleName = arguments["name"] as? String ?? ""
+                guard let json = ComponentAuthoringGuide.example(named: exampleName) else {
+                    return Self.failure("Unknown example '\(exampleName)'. Call list_examples.")
                 }
+                record(tool: name, action: "Read example '\(exampleName)'")
                 return Self.text(json)
             case "list_builtin_components":
                 let entries = try OverlayComponentLibrary.uniqueResources.map { item in
@@ -371,29 +543,48 @@ final class ComponentAuthoringMCPServer {
             case "get_builtin_component", "fork_component":
                 return try builtin(arguments, fork: name == "fork_component")
             case "list_metrics":
+                record(tool: name, action: "Listed metrics")
                 return Self.text(OverlayMetric.allCases
                     .map { "- \($0.rawValue): \($0.displayName)" }
                     .joined(separator: "\n"))
             case "validate_component":
                 let reference = try reference(from: arguments)
+                record(tool: name, action: "Validated \(reference.id)")
                 return Self.text(summary(of: reference, heading: "Valid"))
             case "render_component":
-                return try render(arguments, mode: .single)
+                let rendered = try render(arguments, mode: .single)
+                if (rendered["isError"] as? Bool) == false {
+                    let refID = (try? reference(from: arguments).id) ?? "component"
+                    record(tool: name, action: "Rendered preview (\(refID))")
+                }
+                return rendered
             case "render_component_states":
-                return try render(arguments, mode: .states)
+                let rendered = try render(arguments, mode: .states)
+                if (rendered["isError"] as? Bool) == false {
+                    let refID = (try? reference(from: arguments).id) ?? "component"
+                    record(tool: name, action: "Rendered state previews (\(refID))")
+                }
+                return rendered
             case "render_component_variants":
-                return try render(arguments, mode: .variants)
+                let rendered = try render(arguments, mode: .variants)
+                if (rendered["isError"] as? Bool) == false {
+                    let refID = (try? reference(from: arguments).id) ?? "component"
+                    record(tool: name, action: "Rendered variant previews (\(refID))")
+                }
+                return rendered
             case "save_draft":
                 let draft = try store.save(
                     name: arguments["name"] as? String ?? "",
                     data: try componentData(from: arguments)
                 )
+                record(tool: name, action: "Saved draft '\(draft.displayName)'", draftName: draft.id)
                 return Self.text("""
                 Saved draft '\(draft.id)' (\(draft.displayName)).
                 It is listed in Running Overlay Studio under Overlay Pool > Components > Drafts. \
                 Instances already placed from this component update automatically.
                 """)
             case "list_drafts":
+                record(tool: name, action: "Listed drafts")
                 let drafts = store.drafts()
                 guard !drafts.isEmpty else { return Self.text("No drafts yet.") }
                 return Self.text(drafts.map { draft in
@@ -405,10 +596,11 @@ final class ComponentAuthoringMCPServer {
                     }
                 }.joined(separator: "\n"))
             case "get_draft":
-                let name = arguments["name"] as? String ?? ""
-                guard let draft = store.draft(named: name) else {
-                    return Self.failure("No draft named '\(name)'. Call list_drafts.")
+                let draftName = arguments["name"] as? String ?? ""
+                guard let draft = store.draft(named: draftName) else {
+                    return Self.failure("No draft named '\(draftName)'. Call list_drafts.")
                 }
+                record(tool: name, action: "Read draft '\(draft.id)'", draftName: draft.id)
                 var isDirectory: ObjCBool = false
                 FileManager.default.fileExists(atPath: draft.url.path, isDirectory: &isDirectory)
                 let url = isDirectory.boolValue

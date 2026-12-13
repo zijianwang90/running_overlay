@@ -114,6 +114,12 @@ struct RunningOverlayApp: App {
 
                 Toggle("Show Safe Frames", isOn: $project.showPreviewGuides)
                     .keyboardShortcut("'", modifiers: [.command])
+
+                Divider()
+
+                Button("AI Component Studio (MCP)…") {
+                    componentDrafts.showingAIStudio = true
+                }
             }
 
             CommandGroup(after: .pasteboard) {
@@ -141,6 +147,20 @@ struct RunningOverlayApp: App {
                     project.saveProjectAs()
                 }
                 .keyboardShortcut("S", modifiers: [.command, .shift])
+            }
+
+            CommandGroup(after: .help) {
+                Button("Import into Final Cut Pro") {
+                    project.presentEditorImportGuide(editor: .finalCutPro)
+                }
+
+                Button("Import into DaVinci Resolve") {
+                    project.presentEditorImportGuide(editor: .resolve)
+                }
+
+                Button("Import into Another Editor") {
+                    project.presentEditorImportGuide(editor: .other)
+                }
             }
 
             CommandMenu("Playback") {

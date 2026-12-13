@@ -45,10 +45,16 @@ Options considered:
 5. Previews never use the user's projects or activities. They render a
    synthetic 12-minute interval workout with a fictional route and fixed
    sample weather, and the server makes no network requests.
-6. The Overlay Pool's Components tab offers "Create with AI…", a sheet that
-   gives a one-time connection command per client and an example request. For
-   chat apps without MCP it copies a self-contained authoring prompt and saves
-   pasted JSON as a draft.
+6. The editor surfaces MCP directly in the UI: a status-bar pill, View menu
+   item, and Overlay Pool › Components status card open **AI Component Studio
+   (MCP)**. The server writes lightweight connection/tool telemetry into a
+   hidden `.mcp-status.json` file inside `ComponentDrafts` (ignored by draft
+   listing) so the UI displays live connection state without sockets or extra
+   sandbox entitlements. The studio also includes an in-app **Test MCP**
+   self-check, live canvas sync toggles (including optional auto-placement of
+   brand-new drafts), step-by-step setup for Claude Code, Codex, Claude
+   Desktop, and Cursor, curated starter prompts, and a copy-prompt / paste-JSON
+   fallback for chat apps without MCP.
 7. Bundled guide copies under `Resources/Authoring/` must match the canonical
    documents in `docs/overlay-components/`; a test enforces this, so the server
    always describes the protocol the build validates.

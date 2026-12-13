@@ -48,17 +48,24 @@ Skia checks in the PR validation section.
   maintainer may merge after required checks and reviews pass without waiting
   for a pending `skia-product`. Do not disregard a known Skia failure without
   determining its cause and relevance; report it and follow up as appropriate.
-- CI automatically skips Skia on PRs consisting solely of `docs/`, `AGENTS.md`,
-  `.github/ISSUE_TEMPLATE/`, `.github/CODEOWNERS`, or the PR template. All
-  other paths conservatively run it, including mixed and unknown changes. An
-  intentional skip is reported by `skia-product`; it is not evidence that a
-  renderer test ran. To force a full run, use CI's manual workflow dispatch
-  on the PR branch. Scope detection errors fail the check rather than skip it.
+- The required `build-and-test` check runs documentation and publication
+  checks on Linux for docs-only PRs. Allowlisted editor UI and MCP authoring
+  changes run the SDK-free Swift suite, visual checks and audit on macOS.
+  MCP changes must also pass `skia-product`, including real PNG rendering.
+  These reduced scopes omit release packaging. Check the file lists in
+  [the scope selector](../scripts/skia-ci-scope.py) before relying on a skip.
+- PRs and pushes to `main` use the same scope rules. Unknown files, empty
+  diffs and changes to shared rendering, bundled resources, build or CI run
+  the SDK-free checks and a Skia smoke suite. Mixed changes take the broadest
+  applicable scope. A scope error fails both checks. Remove a file from the
+  allowlist if it gains rendering or packaging responsibilities.
 
-Full Skia validation also runs on every push to `main`, daily, and on manual
-dispatch. The release workflow retains Skia-enabled tests, visual regression,
-and signed bundle validation. Investigate
-failures on `main` or scheduled runs promptly; manual visual approval covers
+Only manual CI dispatch and Release tags run the complete Skia test suite.
+Use **Actions → CI → Run workflow** on the intended branch to verify all
+templates, timing probes and both packaging paths. A green automatic run
+does not establish 4K, codec or packaged-app coverage. Release tags retain
+Skia-enabled tests, visual regression and signed bundle validation.
+Investigate failures on `main` promptly. Manual visual approval covers
 the reviewed revision and does not replace tests for subsequent changes.
 Current repository rules require `build-and-test`, not `skia-product`; verify
 the actual rules and required checks before relying on this policy.

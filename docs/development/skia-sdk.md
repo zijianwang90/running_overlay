@@ -127,8 +127,9 @@ dylib before its final app-signing phase. See the [release guide](release.md)
 for unsigned archive commands and local versus distribution signing.
 
 The shared `.github/actions/setup-skia` action builds the SDK from pinned source
-on a cache miss. CI's `skia-product` check aggregates parallel Graphite tests,
-native archive, and SwiftPM packaging jobs; release tags use the same setup. No SDK download
+on a cache miss. Automatic CI selects focused checks from the diff.
+Manual CI aggregates full Graphite tests, native archive and SwiftPM packaging
+under `skia-product`. Release tags use the same SDK and full test suite. No SDK download
 URL, repository secret or committed binary is required. Remote Actions results
 and real-certificate distribution acceptance must still be checked before shipping.
 PR scope selection and merge expectations are documented in the

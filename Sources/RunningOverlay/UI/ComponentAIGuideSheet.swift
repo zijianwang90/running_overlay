@@ -6,6 +6,7 @@ enum ComponentAIClient: String, CaseIterable, Identifiable {
     case claudeCode
     case codex
     case claudeDesktop
+    case cursor
     case other
 
     var id: String { rawValue }
@@ -15,6 +16,7 @@ enum ComponentAIClient: String, CaseIterable, Identifiable {
         case .claudeCode: "Claude Code"
         case .codex: "Codex"
         case .claudeDesktop: "Claude Desktop"
+        case .cursor: "Cursor"
         case .other: "Other AI"
         }
     }
@@ -30,7 +32,7 @@ enum ComponentAIClient: String, CaseIterable, Identifiable {
             return "claude mcp add \(Self.serverName) -- \(quoted) --mcp"
         case .codex:
             return "codex mcp add \(Self.serverName) -- \(quoted) --mcp"
-        case .claudeDesktop:
+        case .claudeDesktop, .cursor:
             let config: [String: Any] = [
                 "mcpServers": [Self.serverName: ["command": executablePath, "args": ["--mcp"]]]
             ]
@@ -47,13 +49,56 @@ enum ComponentAIClient: String, CaseIterable, Identifiable {
     var connectHint: String {
         switch self {
         case .claudeCode, .codex:
-            "Run once in Terminal to connect Running Overlay Studio:"
+            "Register once in Terminal — you do not need to keep a server running manually; \(label) launches it automatically:"
         case .claudeDesktop:
-            "In Claude Desktop, open Settings › Developer › Edit Config, add this server to the config file, then restart Claude Desktop:"
+            "In Claude Desktop, open Settings › Developer › Edit Config, add this entry to claude_desktop_config.json, then restart Claude Desktop:"
+        case .cursor:
+            "In Cursor, open Settings › Tools & MCP › New MCP Server (or ~/.cursor/mcp.json), paste this entry, and save:"
         case .other:
             "Copy the authoring prompt, paste it into your AI chat together with your idea, then paste the component JSON it returns back here."
         }
     }
+
+    static let verifyPrompt = "Call list_examples on running-overlay and tell me which component examples are available."
+
+    struct StarterPrompt: Identifiable, Equatable {
+        var id: String
+        var title: String
+        var subtitle: String
+        var prompt: String
+    }
+
+    static let starterPrompts: [StarterPrompt] = [
+        StarterPrompt(
+            id: "hr-ring",
+            title: "Heart-Rate Ring",
+            subtitle: "BPM + zone arc + trend",
+            prompt: examplePrompt
+        ),
+        StarterPrompt(
+            id: "interval-pace",
+            title: "Interval Pace Pill",
+            subtitle: "Rep badge + live pace",
+            prompt: """
+            Use the running-overlay tools to build a compact dark glass interval banner: \
+            show the current interval phase and rep counter on the left, live pace formatted \
+            with metric("pace") in the center, and remaining interval time on the right. \
+            Preview it at 150 s (work) and 320 s (rest), refine alignment, then save it as \
+            a draft named interval-pace-pill.
+            """
+        ),
+        StarterPrompt(
+            id: "elevation-card",
+            title: "Climb & Grade Card",
+            subtitle: "Elevation + grade + gain",
+            prompt: """
+            Use the running-overlay tools to design a trail-running telemetry card showing \
+            elevation gain, current altitude and live grade with a crisp SF Symbol icon and \
+            customizable accent color. Preview it on the sample workout, refine typography, \
+            then save it as a draft named climb-grade-card.
+            """
+        )
+    ]
 
     static let examplePrompt = """
     Use the running-overlay tools to design a compact heart-rate card: a large BPM value, \
@@ -88,17 +133,24 @@ enum ComponentAIClient: String, CaseIterable, Identifiable {
     }
 }
 
-/// Explains how to create components with an AI client and wires the result
-/// back into the Overlay Pool's Drafts section.
+/// Interactive MCP status console and step-by-step onboarding sheet for
+/// AI-assisted component authoring.
 struct ComponentAIGuideSheet: View {
     @EnvironmentObject private var drafts: ComponentDraftLibrary
     @Environment(\.dismiss) private var dismiss
     @AppStorage("componentAIClient") private var clientRawValue = ComponentAIClient.claudeCode.rawValue
+    @State private var selectedStarterID = ComponentAIClient.starterPrompts[0].id
     @State private var copiedKey: String?
     @State private var pasteMessage: (text: String, isError: Bool)?
+    @State private var selfTestResult: ComponentAuthoringMCPServer.SelfTestResult?
 
     private var client: ComponentAIClient {
         ComponentAIClient(rawValue: clientRawValue) ?? .claudeCode
+    }
+
+    private var selectedStarter: ComponentAIClient.StarterPrompt {
+        ComponentAIClient.starterPrompts.first { $0.id == selectedStarterID }
+            ?? ComponentAIClient.starterPrompts[0]
     }
 
     private var executablePath: String {
@@ -106,21 +158,215 @@ struct ComponentAIGuideSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: EditorTheme.space4) {
-            HStack(spacing: EditorTheme.space3) {
+        VStack(alignment: .leading, spacing: 0) {
+            headerSection
+                .padding(.horizontal, EditorTheme.space5)
+                .padding(.top, EditorTheme.space5)
+                .padding(.bottom, EditorTheme.space3)
+
+            Divider().overlay(EditorTheme.borderSubtle)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: EditorTheme.space4) {
+                    liveStatusCard
+                    liveSyncCard
+                    clientGuideSection
+                    workflowStrip
+                }
+                .padding(.horizontal, EditorTheme.space5)
+                .padding(.vertical, EditorTheme.space4)
+            }
+
+            Divider().overlay(EditorTheme.borderSubtle)
+
+            footerSection
+                .padding(.horizontal, EditorTheme.space5)
+                .padding(.vertical, EditorTheme.space3)
+        }
+        .frame(width: 600, height: 660)
+        .background(EditorTheme.panelBackground)
+    }
+
+    // MARK: - Header
+
+    private var headerSection: some View {
+        HStack(spacing: EditorTheme.space3) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(EditorTheme.accentBlueSoft)
+                    .frame(width: 36, height: 36)
                 Image(systemName: "sparkles")
-                    .font(.system(size: 22, weight: .medium))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(EditorTheme.accentBlue)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("AI Component Studio (MCP)")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(EditorTheme.textPrimary)
+                Text("Connect an AI client once to design, preview, and live-reload custom overlays on your canvas.")
+                    .font(EditorTheme.captionFont)
+                    .foregroundStyle(EditorTheme.textMuted)
+            }
+            Spacer()
+        }
+    }
+
+    // MARK: - Live Status & Self-Test
+
+    private var liveStatusCard: some View {
+        let state = drafts.mcpConnectionState
+        let dotColor: Color
+        let statusTitle: String
+        let statusDetail: String
+        switch state {
+        case .connected(let clientName, let lastAction):
+            dotColor = EditorTheme.successGreen
+            statusTitle = "Connected to \(clientName)"
+            statusDetail = "Last action: \(lastAction)"
+        case .recentlyActive(let clientName, let lastAction, let updatedAt):
+            dotColor = EditorTheme.accentBlue
+            statusTitle = "Recently active · \(clientName)"
+            statusDetail = "\(lastAction) · \(updatedAt.formatted(.relative(presentation: .named)))"
+        case .ready:
+            dotColor = EditorTheme.textMuted
+            statusTitle = "Waiting for an AI client"
+            statusDetail = "Built-in MCP server is ready. Register once below; your AI client starts it automatically."
+        }
+
+        let skiaReady = ComponentAuthoringMCPServer.isSkiaPreviewAvailable
+
+        return VStack(alignment: .leading, spacing: EditorTheme.space2) {
+            HStack(spacing: EditorTheme.space2) {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 9, height: 9)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Create Components with AI")
-                        .font(.system(size: 17, weight: .semibold))
+                    Text(statusTitle)
+                        .font(EditorTheme.bodyStrongFont)
                         .foregroundStyle(EditorTheme.textPrimary)
-                    Text("Describe an overlay; your AI designs it, previews it and saves it to Drafts here.")
+                    Text(statusDetail)
+                        .font(EditorTheme.captionFont)
+                        .foregroundStyle(EditorTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Button {
+                    selfTestResult = ComponentAuthoringMCPServer.runSelfTest()
+                } label: {
+                    Label("Test MCP", systemImage: "checkmark.seal")
+                        .font(EditorTheme.captionFont)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help("Run a built-in JSON-RPC handshake, validation, and PNG preview smoke test")
+            }
+
+            HStack(spacing: EditorTheme.space2) {
+                statusPill(
+                    icon: skiaReady ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
+                    color: skiaReady ? EditorTheme.successGreen : EditorTheme.warningYellow,
+                    text: skiaReady ? "Skia PNG Preview Ready" : "No Skia Preview (validation & drafts only)"
+                )
+                statusPill(
+                    icon: "doc.on.doc",
+                    color: EditorTheme.textSecondary,
+                    text: drafts.drafts.count == 1 ? "1 Draft" : "\(drafts.drafts.count) Drafts"
+                )
+                statusPill(
+                    icon: "wrench.and.screwdriver",
+                    color: EditorTheme.textSecondary,
+                    text: "\(ComponentAuthoringMCPServer.tools.count) MCP Tools"
+                )
+            }
+
+            if let selfTestResult {
+                HStack(spacing: 6) {
+                    Image(systemName: selfTestResult.passed ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                        .foregroundStyle(selfTestResult.passed ? EditorTheme.successGreen : EditorTheme.dangerRed)
+                    Text(selfTestResult.summary)
+                        .font(EditorTheme.captionFont)
+                        .foregroundStyle(selfTestResult.passed ? EditorTheme.textPrimary : EditorTheme.dangerRed)
+                        .textSelection(.enabled)
+                }
+                .padding(.top, 2)
+            }
+        }
+        .padding(EditorTheme.space3)
+        .background(
+            RoundedRectangle(cornerRadius: EditorTheme.panelRadius, style: .continuous)
+                .fill(EditorTheme.surfaceControl)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: EditorTheme.panelRadius, style: .continuous)
+                .stroke(EditorTheme.borderSubtle, lineWidth: 1)
+        )
+    }
+
+    private func statusPill(icon: String, color: Color, text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(color)
+            Text(text)
+                .font(EditorTheme.captionFont)
+                .foregroundStyle(EditorTheme.textSecondary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(
+            Capsule()
+                .fill(EditorTheme.panelHeader)
+        )
+    }
+
+    // MARK: - Live Sync Controls
+
+    private var liveSyncCard: some View {
+        VStack(alignment: .leading, spacing: EditorTheme.space2) {
+            Text("Live Canvas Sync")
+                .font(EditorTheme.bodyStrongFont)
+                .foregroundStyle(EditorTheme.textPrimary)
+
+            Toggle(isOn: $drafts.autoReloadPlacedDrafts) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Hot-reload placed drafts on save")
+                        .font(EditorTheme.captionFont.weight(.medium))
+                        .foregroundStyle(EditorTheme.textPrimary)
+                    Text("Updates instances on the canvas within 1 second while preserving placement and params (⌘Z reverts).")
                         .font(EditorTheme.captionFont)
                         .foregroundStyle(EditorTheme.textMuted)
                 }
             }
+            .toggleStyle(.checkbox)
 
+            Toggle(isOn: $drafts.autoAddNewDrafts) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Auto-place brand-new drafts on canvas")
+                        .font(EditorTheme.captionFont.weight(.medium))
+                        .foregroundStyle(EditorTheme.textPrimary)
+                    Text("When AI saves a new draft for the first time, add and select it on the canvas immediately.")
+                        .font(EditorTheme.captionFont)
+                        .foregroundStyle(EditorTheme.textMuted)
+                }
+            }
+            .toggleStyle(.checkbox)
+        }
+        .padding(EditorTheme.space3)
+        .background(
+            RoundedRectangle(cornerRadius: EditorTheme.panelRadius, style: .continuous)
+                .fill(EditorTheme.surfaceRaised)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: EditorTheme.panelRadius, style: .continuous)
+                .stroke(EditorTheme.borderSubtle, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Step-by-Step Client Guide
+
+    private var clientGuideSection: some View {
+        VStack(alignment: .leading, spacing: EditorTheme.space3) {
             Picker("", selection: $clientRawValue) {
                 ForEach(ComponentAIClient.allCases) { client in
                     Text(client.label).tag(client.rawValue)
@@ -129,11 +375,12 @@ struct ComponentAIGuideSheet: View {
             .labelsHidden()
             .pickerStyle(.segmented)
 
-            step(1, title: client == .other ? "Copy the prompt" : "Connect (once)") {
+            step(1, title: client == .other ? "Copy prompt & paste JSON" : "Connect once (no manual daemon)") {
                 Text(client.connectHint)
                     .font(EditorTheme.captionFont)
                     .foregroundStyle(EditorTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
+
                 if let command = client.connectCommand(executablePath: executablePath) {
                     codeBlock(command, key: "connect")
                 } else {
@@ -153,7 +400,7 @@ struct ComponentAIGuideSheet: View {
                     if let pasteMessage {
                         Text(pasteMessage.text)
                             .font(EditorTheme.captionFont)
-                            .foregroundStyle(pasteMessage.isError ? Color.orange : EditorTheme.textSecondary)
+                            .foregroundStyle(pasteMessage.isError ? Color.orange : EditorTheme.successGreen)
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }
@@ -161,21 +408,85 @@ struct ComponentAIGuideSheet: View {
             }
 
             if client != .other {
-                step(2, title: "Ask for a component") {
-                    Text("Describe the overlay in \(client.label). For example:")
+                step(2, title: "Verify connection") {
+                    Text("Send this message in \(client.label). When the status dot at the top turns green, MCP is live:")
                         .font(EditorTheme.captionFont)
                         .foregroundStyle(EditorTheme.textSecondary)
-                    codeBlock(ComponentAIClient.examplePrompt, key: "example", monospaced: false)
+                        .fixedSize(horizontal: false, vertical: true)
+                    codeBlock(ComponentAIClient.verifyPrompt, key: "verify", monospaced: false)
+                }
+
+                step(3, title: "Start developing a component") {
+                    Text("Pick a starter request or describe your own running overlay:")
+                        .font(EditorTheme.captionFont)
+                        .foregroundStyle(EditorTheme.textSecondary)
+
+                    HStack(spacing: EditorTheme.space2) {
+                        ForEach(ComponentAIClient.starterPrompts) { starter in
+                            let isSelected = starter.id == selectedStarter.id
+                            Button {
+                                selectedStarterID = starter.id
+                            } label: {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(starter.title)
+                                        .font(EditorTheme.captionFont.weight(.semibold))
+                                        .foregroundStyle(isSelected ? Color.white : EditorTheme.textPrimary)
+                                    Text(starter.subtitle)
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(isSelected ? Color.white.opacity(0.85) : EditorTheme.textMuted)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(isSelected ? EditorTheme.accentBlue : EditorTheme.surfaceControl)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .stroke(isSelected ? EditorTheme.accentBlue : EditorTheme.borderSubtle, lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
+                    codeBlock(selectedStarter.prompt, key: "starter-\(selectedStarter.id)", monospaced: false)
                 }
             }
+        }
+    }
 
-            step(client == .other ? 2 : 3, title: "Review in Drafts") {
-                Text(client == .other
-                    ? "Pasted components appear under Overlay Pool › Components › Drafts. Click one to add it to the canvas."
-                    : "Saved drafts appear under Overlay Pool › Components › Drafts. Click one to add it to the canvas. When the AI saves the same draft again, placed instances update in place; Undo reverts an update.")
-                    .font(EditorTheme.captionFont)
-                    .foregroundStyle(EditorTheme.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+    // MARK: - Visual Workflow Strip
+
+    private var workflowStrip: some View {
+        VStack(alignment: .leading, spacing: EditorTheme.space2) {
+            Text(client == .other ? "How Drafts Update Your Canvas" : "4 · Live Development Loop")
+                .font(EditorTheme.bodyStrongFont)
+                .foregroundStyle(EditorTheme.textPrimary)
+
+            HStack(spacing: EditorTheme.space2) {
+                workflowCard(
+                    icon: "photo.on.rectangle.angled",
+                    title: "AI Previews PNG",
+                    detail: "Iterates with validate_component & render_component on sample workout data."
+                )
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(EditorTheme.textMuted)
+                workflowCard(
+                    icon: "tray.and.arrow.down",
+                    title: "Saves to Drafts",
+                    detail: "Appears in Overlay Pool › Components › Drafts within 1 second."
+                )
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(EditorTheme.textMuted)
+                workflowCard(
+                    icon: "dot.radiowaves.left.and.right",
+                    title: "Live on Canvas",
+                    detail: "Re-saving reloads placed instances in place while keeping your params."
+                )
             }
 
             HStack(spacing: EditorTheme.space2) {
@@ -186,21 +497,57 @@ struct ComponentAIGuideSheet: View {
                     .foregroundStyle(EditorTheme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            HStack {
-                Button("Show Drafts Folder") {
-                    try? drafts.store.ensureDirectory()
-                    NSWorkspace.shared.activateFileViewerSelecting([drafts.store.directory])
-                }
-                Spacer()
-                Button("Done") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
-            }
+            .padding(.top, 2)
         }
-        .padding(EditorTheme.space5)
-        .frame(width: 520)
-        .background(EditorTheme.panelBackground)
     }
+
+    private func workflowCard(icon: String, title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(EditorTheme.accentBlue)
+                Text(title)
+                    .font(EditorTheme.captionFont.weight(.semibold))
+                    .foregroundStyle(EditorTheme.textPrimary)
+                    .lineLimit(1)
+            }
+            Text(detail)
+                .font(.system(size: 10))
+                .foregroundStyle(EditorTheme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(
+            RoundedRectangle(cornerRadius: EditorTheme.controlRadius, style: .continuous)
+                .fill(EditorTheme.surfaceControl)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: EditorTheme.controlRadius, style: .continuous)
+                .stroke(EditorTheme.borderSubtle, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Footer
+
+    private var footerSection: some View {
+        HStack(spacing: EditorTheme.space2) {
+            Button("Show Drafts Folder") {
+                try? drafts.store.ensureDirectory()
+                NSWorkspace.shared.activateFileViewerSelecting([drafts.store.directory])
+            }
+            Button(copiedKey == "exec" ? "Copied Path" : "Copy Server Path") {
+                copy(executablePath, key: "exec")
+            }
+            .help(executablePath)
+            Spacer()
+            Button("Done") { dismiss() }
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    // MARK: - Shared Helpers
 
     private func step<Content: View>(
         _ number: Int,
@@ -244,6 +591,10 @@ struct ComponentAIGuideSheet: View {
         .background(
             RoundedRectangle(cornerRadius: EditorTheme.controlRadius)
                 .fill(EditorTheme.surfaceControl)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: EditorTheme.controlRadius)
+                .stroke(EditorTheme.borderSubtle, lineWidth: 1)
         )
     }
 

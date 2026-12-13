@@ -8,10 +8,14 @@ for the full vocabulary. No Swift source reading is needed to author one.
 
 ## Authoring with an AI client in the app
 
-App users author components with the AI client they already have. Overlay Pool
-› Components › **Create with AI…** shows the steps for Claude Code, Codex,
-Claude Desktop, or any chat app. MCP clients connect once to the app
-executable as a local stdio server:
+App users author components with the AI client they already have. Open **AI
+Component Studio (MCP)** from the editor status bar, the View menu, or Overlay
+Pool › Components › **MCP Guide & Setup…**. The studio displays live MCP
+connection status, runs an in-app **Test MCP** self-check, controls live canvas
+sync (including optional auto-placing of brand-new drafts), and walks through
+connecting Claude Code, Codex, Claude Desktop, Cursor, or any chat app. MCP
+clients register once with the app executable as a local stdio server and start
+it automatically as needed:
 
 ```sh
 claude mcp add running-overlay -- \

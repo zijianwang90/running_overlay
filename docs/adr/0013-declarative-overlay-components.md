@@ -4,12 +4,17 @@ Date: 2026-11-04
 
 ## Status
 
-Accepted as a direction by the maintainer. The v0.1 specification linked below
-is still a draft. A runtime kernel, a `component` project element kind (project
-schema version 2), a Skia drawing path with embedded image assets, a generated
-Inspector, bundled read-only definitions, package import and a headless
-validate/render CLI now exist. Visual-parity approval for ported built-ins does
-not. Implementation remains gated on the reviews listed under Consequences.
+Accepted and implemented on `main` (M0–M6, [ADR 0014](0014-remove-native-numeric-overlays.md),
+[ADR 0015](0015-remove-native-visual-overlays.md), and
+[ADR 0016](0016-ai-component-authoring-mcp.md)). The runtime kernel,
+`component` project element kind (project schema version 2), shared Skia
+drawing path with embedded image assets, generated Inspector, bundled
+read-only definitions covering all first-party overlays and templates,
+`.rocomponent` package import, headless validate/render CLI, and local MCP
+authoring server are implemented. Public release remains subject to the human
+review gates listed under Consequences (App Store guideline 2.5.2 and sandbox
+review, export benchmark sign-off, visual snapshot sign-off, and asset/font
+license review).
 
 ## Context
 
