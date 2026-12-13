@@ -95,7 +95,7 @@ struct MarketplaceSubmissionView: View {
             if step == .review {
                 Button("Export…") { export() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(!(package?.isValid ?? false) || (!(package?.findings.isEmpty ?? true) && !acknowledged))
+                    .disabled(!canExport)
             } else {
                 Button("Next") { move(by: 1) }
                     .buttonStyle(.borderedProminent)
@@ -106,16 +106,35 @@ struct MarketplaceSubmissionView: View {
         .padding(EditorTheme.space3)
     }
 
+    private var canExport: Bool {
+        guard let package, package.isValid else { return false }
+        return package.findings.isEmpty || acknowledged
+    }
+
+    private var licenseOptions: [String] {
+        let choices: [String] = MarketplaceSubmissionBuilder.licenseChoices
+        let current: String = submission?.license ?? ""
+        if current.isEmpty || choices.contains(current) { return choices }
+        return choices + [current]
+    }
+
+    private static func isImagePath(_ path: String?) -> Bool {
+        guard let path else { return false }
+        return path.hasSuffix(".png") || path.hasSuffix(".jpg") || path.hasSuffix(".jpeg")
+    }
+
     private var canAdvance: Bool {
         switch step {
         case .source:
-            selection != nil && store.snapshot != nil
-                && MarketplaceContract.matches(creatorID, MarketplaceContract.slugPattern)
-                && !creatorName.trimmingCharacters(in: .whitespaces).isEmpty
+            guard selection != nil, store.snapshot != nil else { return false }
+            let validCreator: Bool = MarketplaceContract.matches(creatorID, MarketplaceContract.slugPattern)
+            let hasName: Bool = !creatorName.trimmingCharacters(in: .whitespaces).isEmpty
+            return validCreator && hasName
         case .details:
-            submission.map { !$0.activities.isEmpty && !$0.name.isEmpty && !$0.description.isEmpty } ?? false
+            guard let submission else { return false }
+            return !submission.activities.isEmpty && !submission.name.isEmpty && !submission.description.isEmpty
         case .data, .prompt, .review:
-            true
+            return true
         }
     }
 
@@ -306,8 +325,7 @@ struct MarketplaceSubmissionView: View {
                         submission = current
                     }
                 )) {
-                    let choices = MarketplaceSubmissionBuilder.licenseChoices
-                    ForEach(choices.contains(submission?.license ?? "") ? choices : choices + [submission?.license ?? ""], id: \.self) { Text($0).tag($0) }
+                    ForEach(licenseOptions, id: \.self) { Text($0).tag($0) }
                 }
                 .frame(width: 180)
                 .disabled(submission?.remixOf != nil)
@@ -337,60 +355,107 @@ struct MarketplaceSubmissionView: View {
         }
     }
 
-    @ViewBuilder
     private var dataStep: some View {
         VStack(alignment: .leading, spacing: EditorTheme.space3) {
-            ForEach(analysis.diagnostics, id: \.description) { diagnostic in
-                Label(diagnostic.message, systemImage: "xmark.octagon").foregroundStyle(EditorTheme.warningYellow)
-            }
-            if !analysis.dependencies.isEmpty {
-                Text("Components in this template").font(EditorTheme.sectionTitleFont)
-                ForEach(analysis.dependencies, id: \.key) { dependency in
-                    Text("\(dependency.id) \(dependency.version) — \(dependency.source.rawValue)")
-                        .font(EditorTheme.captionFont)
-                        .foregroundStyle(EditorTheme.textSecondary)
-                }
-            }
-            Text("Data requirements").font(EditorTheme.sectionTitleFont)
-            Text("Signals the bindings use. Mark a signal optional when the overlay still works without it.")
-                .font(EditorTheme.captionFont)
-                .foregroundStyle(EditorTheme.textMuted)
-            ForEach(Set((submission?.requiredSignals ?? []) + (submission?.optionalSignals ?? []) + analysis.boundSignals).sorted(), id: \.self) { signal in
-                Picker(signal, selection: Binding(
-                    get: { submission?.optionalSignals.contains(signal) == true ? 1 : 0 },
-                    set: { optional in
-                        submission?.requiredSignals.removeAll { $0 == signal }
-                        submission?.optionalSignals.removeAll { $0 == signal }
-                        if optional == 1 { submission?.optionalSignals.append(signal) } else { submission?.requiredSignals.append(signal) }
-                    }
-                )) {
-                    Text("Required").tag(0)
-                    Text("Optional").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 460)
-            }
-            TextField("Other optional signals selected by parameters, comma-separated", text: $extraSignalsText)
-
-            Text("Asset credits").font(EditorTheme.sectionTitleFont)
-            if (submission?.credits ?? []).isEmpty {
-                Text("No images need credit.").font(EditorTheme.captionFont).foregroundStyle(EditorTheme.textMuted)
-            }
-            ForEach(Array((submission?.credits ?? []).enumerated()), id: \.offset) { index, credit in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(credit.component.map { "\($0) · \(credit.asset)" } ?? credit.asset).font(EditorTheme.captionFont.monospaced())
-                    HStack {
-                        TextField("Author", text: creditBinding(index, \.author))
-                        TextField("SPDX license", text: creditBinding(index, \.license)).frame(width: 140)
-                        TextField("Source URL (optional)", text: Binding(
-                            get: { submission?.credits[safe: index]?.source ?? "" },
-                            set: { submission?.credits[index].source = $0.isEmpty ? nil : $0 }
-                        ))
-                    }
-                }
-            }
+            dependencySection
+            signalSection
+            creditSection
         }
         .font(EditorTheme.bodyFont)
+    }
+
+    @ViewBuilder
+    private var dependencySection: some View {
+        ForEach(analysis.diagnostics, id: \.description) { diagnostic in
+            Label(diagnostic.message, systemImage: "xmark.octagon").foregroundStyle(EditorTheme.warningYellow)
+        }
+        if !analysis.dependencies.isEmpty {
+            Text("Components in this template").font(EditorTheme.sectionTitleFont)
+            ForEach(analysis.dependencies, id: \.key) { dependency in
+                Text(Self.dependencyLabel(dependency))
+                    .font(EditorTheme.captionFont)
+                    .foregroundStyle(EditorTheme.textSecondary)
+            }
+        }
+    }
+
+    private static func dependencyLabel(_ dependency: MarketplaceDependency) -> String {
+        "\(dependency.id) \(dependency.version) — \(dependency.source.rawValue)"
+    }
+
+    private var allSignals: [String] {
+        let required: [String] = submission?.requiredSignals ?? []
+        let optional: [String] = submission?.optionalSignals ?? []
+        return Set(required + optional + analysis.boundSignals).sorted()
+    }
+
+    @ViewBuilder
+    private var signalSection: some View {
+        Text("Data requirements").font(EditorTheme.sectionTitleFont)
+        Text("Signals the bindings use. Mark a signal optional when the overlay still works without it.")
+            .font(EditorTheme.captionFont)
+            .foregroundStyle(EditorTheme.textMuted)
+        ForEach(allSignals, id: \.self) { signal in
+            signalRow(signal)
+        }
+        TextField("Other optional signals selected by parameters, comma-separated", text: $extraSignalsText)
+    }
+
+    private func signalRow(_ signal: String) -> some View {
+        Picker(signal, selection: signalBinding(signal)) {
+            Text("Required").tag(0)
+            Text("Optional").tag(1)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 460)
+    }
+
+    private func signalBinding(_ signal: String) -> Binding<Int> {
+        Binding(
+            get: { submission?.optionalSignals.contains(signal) == true ? 1 : 0 },
+            set: { optional in
+                submission?.requiredSignals.removeAll { $0 == signal }
+                submission?.optionalSignals.removeAll { $0 == signal }
+                if optional == 1 {
+                    submission?.optionalSignals.append(signal)
+                } else {
+                    submission?.requiredSignals.append(signal)
+                }
+            }
+        )
+    }
+
+    private var credits: [MarketplaceCredit] { submission?.credits ?? [] }
+
+    @ViewBuilder
+    private var creditSection: some View {
+        Text("Asset credits").font(EditorTheme.sectionTitleFont)
+        if credits.isEmpty {
+            Text("No images need credit.").font(EditorTheme.captionFont).foregroundStyle(EditorTheme.textMuted)
+        }
+        ForEach(Array(credits.indices), id: \.self) { index in
+            creditRow(index)
+        }
+    }
+
+    private func creditRow(_ index: Int) -> some View {
+        let credit = credits[index]
+        let title: String = credit.component.map { "\($0) · \(credit.asset)" } ?? credit.asset
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(EditorTheme.captionFont.monospaced())
+            HStack {
+                TextField("Author", text: creditBinding(index, \.author))
+                TextField("SPDX license", text: creditBinding(index, \.license)).frame(width: 140)
+                TextField("Source URL (optional)", text: creditSourceBinding(index))
+            }
+        }
+    }
+
+    private func creditSourceBinding(_ index: Int) -> Binding<String> {
+        Binding(
+            get: { submission?.credits[safe: index]?.source ?? "" },
+            set: { submission?.credits[index].source = $0.isEmpty ? nil : $0 }
+        )
     }
 
     private func creditBinding(_ index: Int, _ keyPath: WritableKeyPath<MarketplaceCredit, String>) -> Binding<String> {
@@ -571,8 +636,7 @@ struct MarketplaceSubmissionView: View {
     @ViewBuilder
     private func filePreview(_ package: MarketplaceSubmissionBuilder.Package) -> some View {
         let data = previewPath.flatMap { package.files[$0] } ?? Data()
-        if previewPath?.hasSuffix(".png") == true || previewPath?.hasSuffix(".jpg") == true || previewPath?.hasSuffix(".jpeg") == true,
-           let image = NSImage(data: data) {
+        if Self.isImagePath(previewPath), let image = NSImage(data: data) {
             Image(nsImage: image).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: .infinity, maxHeight: 220)
         } else {
             ScrollView {
