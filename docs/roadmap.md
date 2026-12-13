@@ -19,8 +19,10 @@ independent of the app and component engine milestone numbers.
 | M6 | Additional activity data, units and compatibility checks across sports |
 
 [ADR 0020](adr/0020-marketplace-distribution.md) (accepted) preserves local
-rendering. Current releases still use explicit file imports; draft reload is
-already isolated from same-id installed components.
+rendering. M1–M3 are implemented: the in-app Marketplace window browses and
+installs components from the trusted catalog, alongside explicit file
+imports; draft reload is isolated from same-id installed components.
+Template installation is next (M4).
 
 ## Native Editor Integration (2026-11-05)
 

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct OverlayPoolView: View {
     @EnvironmentObject private var project: ProjectDocument
     @EnvironmentObject private var componentDrafts: ComponentDraftLibrary
+    @Environment(\.openWindow) private var openWindow
     @State private var activeCategory: OverlayCategory = .metrics
     @State private var alert: ComponentAlert?
 
@@ -46,6 +47,13 @@ struct OverlayPoolView: View {
 
                 if activeCategory == .components {
                     aiStudioCard
+                    Button {
+                        openWindow(id: MarketplaceView.windowID)
+                    } label: {
+                        Label("Browse Marketplace", systemImage: "bag")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .help("Find and install community components (⇧⌘M)")
                 }
 
                 ScrollView {

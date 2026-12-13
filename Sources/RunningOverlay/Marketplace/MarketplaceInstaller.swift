@@ -44,7 +44,7 @@ struct MarketplaceDirectorySource: MarketplaceReleaseSource {
 enum MarketplaceInstaller {
     static let maximumManifestBytes = 256 * 1024
 
-    struct Plan: Equatable {
+    struct Plan: Equatable, Sendable {
         /// The listing the user asked for.
         var target: MarketplaceIndex.Listing
         /// Releases to download, components first, target last when needed.
@@ -53,7 +53,7 @@ enum MarketplaceInstaller {
         var reused: [String]
     }
 
-    struct Result: Equatable {
+    struct Result: Equatable, Sendable {
         var installed: [String]
         var reused: [String]
     }

@@ -1,6 +1,6 @@
 # Component and template Marketplace
 
-**M1 implemented offline · M2 local library implemented offline · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
+**M1 implemented offline · M2 local library implemented offline · M3 in-app browser implemented · 2026-12-13** · [`ros.marketplace/1` protocol](marketplace/protocol.md)
 · [M1 handoff](#m1-implementation-handoff) · [Roadmap](roadmap.md)
 · [ADR 0020](adr/0020-marketplace-distribution.md)
 
@@ -268,6 +268,21 @@ leave the prior library intact and make retry possible. Keep shared dependencies
 available to installed templates. Installation never edits the open project.
 
 ### M3 — Component browser
+
+**Status** — Implemented: the Marketplace window (Window ▸ Marketplace,
+⇧⌘M, or Browse Marketplace in the component pool) with Discover, Components
+and My Library, search, activity and tag filters, version details, install,
+uninstall, updates and Add to Project (one undo point through
+`ProjectDocument`). The app fetches the catalog from the trusted GitHub Pages
+origin only when the window opens or the user refreshes or installs
+(`MarketplaceRemote`), verifies every file against the index, and caches the
+last verified catalog and preview images under
+`Application Support/RunningOverlay/Marketplace/Cache/`. Offline, the cached
+catalog stays browsable with its save date and installs explain why they are
+unavailable. Template listings are shown but install in M4; activity-based
+compatibility ("works with my activity") is deferred. Logic lives in
+`MarketplaceBrowser`, state in `MarketplaceStore`; tests are
+`MarketplaceBrowserTests`.
 
 Implement Discover, Components and My Library, local filters, previews,
 version details and explicit installation. Cache the last verified directory

@@ -151,6 +151,13 @@ if repo_search 'URLSession|URLRequest|CLGeocoder|CLLocationManager|api\.openweat
   fi
 fi
 
+if repo_search 'running-overlay-marketplace' Sources >/dev/null; then
+  if ! repo_query 'Marketplace' PRIVACY.md; then
+    echo "PRIVACY.md must document Marketplace network behavior." >&2
+    exit 1
+  fi
+fi
+
 if repo_search -i 'Sentry|Firebase|Crashlytics|analytics|telemetry upload' Sources Package.swift >/dev/null; then
   if ! repo_query 'analytics|telemetry|crash-reporting' PRIVACY.md; then
     echo "PRIVACY.md must document analytics, telemetry, or crash-reporting behavior." >&2

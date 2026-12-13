@@ -113,8 +113,16 @@ index whose release fails validation, unsafe index entries, uninstall with
 shared dependencies, update detection and the CLI parser. No test uses the
 network.
 
+`MarketplaceBrowserTests` cover the trusted-origin URL rules, catalog
+verification and its offline cache, listing filters and availability, store
+offline and refresh states, Add to Project, and installs through
+`MarketplaceRemote`, including a tampered download that leaves the library
+unchanged. They use a fake transport backed by the
+reference catalog; no test uses the network.
+
 ```sh
 ./scripts/test.sh MarketplaceCatalogTests
+./scripts/test.sh MarketplaceBrowserTests
 ./scripts/marketplace-catalog.sh check-reference
 ```
 
