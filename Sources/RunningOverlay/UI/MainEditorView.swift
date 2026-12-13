@@ -4,6 +4,7 @@ import SwiftUI
 
 struct MainEditorView: View {
     @EnvironmentObject private var project: ProjectDocument
+    @EnvironmentObject private var componentDrafts: ComponentDraftLibrary
     @Environment(\.openWindow) private var openWindow
     @State private var showingExportProgress = false
     @State private var activePool: PoolKind = .media
@@ -172,6 +173,11 @@ struct MainEditorView: View {
             ExportDialogView()
                 .environmentObject(project)
         }
+        .sheet(isPresented: $componentDrafts.showingAIStudio) {
+            ComponentAIGuideSheet()
+                .environmentObject(componentDrafts)
+                .environmentObject(project)
+        }
         .sheet(item: $project.editorImportGuide) { guide in
             EditorImportGuideView(guide: guide, packageBookmark: project.editorPackageAccessBookmark)
         }
@@ -265,11 +271,12 @@ struct MainEditorView: View {
     }
 
     private var statusBar: some View {
-        HStack {
+        HStack(spacing: EditorTheme.space2) {
             Text(project.statusMessage)
                 .foregroundStyle(EditorTheme.textSecondary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            mcpStatusButton
             Button {
                 project.showingProjectSettings = true
             } label: {
@@ -290,6 +297,55 @@ struct MainEditorView: View {
             Divider()
                 .overlay(EditorTheme.borderSubtle)
         }
+    }
+
+    private var mcpStatusButton: some View {
+        let state = componentDrafts.mcpConnectionState
+        let dotColor: Color
+        let title: String
+        let helpText: String
+        switch state {
+        case .connected(let clientName, let lastAction):
+            dotColor = EditorTheme.successGreen
+            title = "AI MCP · \(clientName)"
+            helpText = "Connected to \(clientName) (\(lastAction)). Click to open AI Component Studio."
+        case .recentlyActive(let clientName, let lastAction, _):
+            dotColor = EditorTheme.accentBlue
+            title = "AI MCP · \(clientName)"
+            helpText = "Last MCP activity from \(clientName): \(lastAction). Click to open AI Component Studio."
+        case .ready:
+            dotColor = EditorTheme.textMuted
+            title = "AI MCP"
+            helpText = "Connect Claude Code, Codex, Claude Desktop, or Cursor via MCP to author live components."
+        }
+
+        return Button {
+            componentDrafts.showingAIStudio = true
+        } label: {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(dotColor)
+                    .frame(width: 7, height: 7)
+                Image(systemName: "sparkles")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(EditorTheme.accentBlue)
+                Text(title)
+                    .foregroundStyle(EditorTheme.textSecondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(EditorTheme.surfaceControl)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .stroke(EditorTheme.borderSubtle, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .help(helpText)
     }
 
     private var isTextInputFocused: Bool {
