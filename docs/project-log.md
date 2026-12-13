@@ -9,6 +9,7 @@ only the history relevant to a task.
 
 ## Archive
 
+- [2026-11 editor integration](project-log/2026-11-editor.md)
 - [2026-11](project-log/2026-11.md)
 - [2026-10](project-log/2026-10.md)
 - [2026-09](project-log/2026-09.md)
