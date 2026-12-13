@@ -30,7 +30,10 @@ entries in `project-log.md`.
 | AI component authoring (MCP server, drafts) | `docs/adr/0016-ai-component-authoring-mcp.md`, `docs/overlay-components/authoring.md` |
 | Preview | `docs/architecture.md#preview`, `docs/design/panels/preview/` |
 | Skia SDK or GPU backend experiments | `docs/development/skia-sdk.md`, `docs/adr/0010-skia-ganesh-metal-renderer.md` |
+| Native FCP/Resolve plugins | `docs/development/native-editor-plugins.md`, `docs/adr/0018-native-editor-plugin-contracts.md` |
+| FxPlug diagnostic build and source-sharing boundary | `docs/adr/0019-fxplug-diagnostic-carrier.md`, `scripts/build-fxplug-spike.py` |
 | Export or performance | `docs/architecture.md#export`, `docs/export-performance.md` |
+| Editor integration, render jobs, editor packages | `docs/adr/0017-render-jobs-and-editor-packages.md`, `docs/development/export.md#render-jobs-and-editor-packages` |
 | Project persistence or undo | `docs/architecture.md`, `docs/development/persistence.md` |
 | UI design system | `docs/design/README.md`, `docs/design/system/` |
 | Fixtures and snapshots | `docs/testing.md` |

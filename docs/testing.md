@@ -2,6 +2,17 @@
 
 ## Test Layers
 
+- `Tests/OverlayPluginCoreTests/` tests native plugin data/time contracts without
+  editor SDKs. App integration and Skia frame parity are covered by
+  `PluginDevelopmentTests`; see the [native-plugin guide](development/native-editor-plugins.md).
+- `PluginMetalRenderSessionTests` covers persistent external-texture rendering,
+  source seeks, clearing, ownership and concurrent requests with the product
+  SDK. The native FxPlug build script separately verifies the SDK/sandboxed
+  bundle with a packaged Metal self-test. Manual local FCP/Motion acceptance
+  covers discovery, normal-speed source following, native parameters,
+  save/restart and ProRes export; it cannot stand in for the final signed,
+  color-managed, distribution acceptance matrix.
+
 - Unit and model tests use Swift Testing under
   `Tests/RunningOverlayTests/`.
 - Renderer smoke tests verify that supported asset formats produce pixels.
@@ -9,6 +20,10 @@
   reviewed PNG snapshots.
 - Optional real-world FIT and GPX tests may be run locally through environment
   variables, but never gate CI.
+- `EditorPackageTests` validates generated FCPXML against a DTD only when
+  `FCPXML_DTD` names a local copy of Final Cut Pro's `FCPXMLv1_10.dtd`. The
+  DTD ships inside Final Cut Pro, so it is not committed. Copy it out of the
+  app bundle first: libxml cannot load it from the bundle path directly.
 
 ## Commands
 
@@ -18,7 +33,7 @@
 ./scripts/visual-test.sh
 ```
 
-CI builds the release app bundle, and app-bundle packaging runs
+Full CI builds the release app bundle, and app-bundle packaging runs
 `scripts/validate-packaged-resources.swift` as a
 regression gate. It verifies Foundation resource lookup and readable template
 JSON inside the packaged app, covering resource-directory layout errors that
@@ -163,15 +178,30 @@ contain local source paths.
 
 ## Native Skia Build Coverage
 
-The `skia-product` CI check aggregates parallel jobs using the pinned m159
-Graphite SDK. The built-in template suite runs separately from the rest of the
-SwiftPM tests; together they run the full suite. Visual regression, an ad-hoc signed
+CI uses the pinned m159 Graphite SDK. Pull requests use the merge-base diff
+and pushes to `main` compare the previous and new tips. The
+[scope tests](../scripts/tests/test_skia_ci_scope.py) cover both events.
+
+- Documentation and listed editor UI changes skip Skia.
+- Authoring changes run `ComponentAIAuthoringTests`, including the MCP
+  metric card PNG check for visible pixels.
+- Other changes run those tests, rich text rendering, and an Easy Run 1080p
+  smoke test at 0, 150 and 0 seconds. It compares preview and export pixels,
+  checks CPU output at 150 seconds, and verifies the rewind restores the
+  original frame. To reproduce with the Metal SDK enabled, run
+  `./scripts/test.sh 'ComponentAIAuthoringTests|OverlayComponentRichTextRenderTests|SkiaBuiltInTemplateTests/easyRunPreviewExportSmoke'`.
+
+Manual CI runs the complete suite, including all three templates at 1080p
+and 4K in a separate job. Release tags run the full suite via unfiltered
+`./scripts/check.sh` with Skia enabled. There is no scheduled run.
+
+In manual CI, visual regression, an ad-hoc signed
 native Xcode Release archive and an ad-hoc SwiftPM bundle are included in the check.
 Both packaging paths
 validate the SDK manifest and bundled dependency paths/notices. SDK build caches
 are scoped to source recipe, builder, architecture and Xcode version.
-When checks are selected, the aggregate fails if any job fails, is cancelled,
-or is skipped; explicitly out-of-scope PRs report an intentional skip instead.
+The aggregate requires selected jobs to succeed and all other Skia jobs
+to be skipped. Failures, cancellations and unexpected skips fail the check.
 See the [merge guidance](contributing.md#skia-ci-and-merge-guidance) for scope,
 manual dispatch and when to wait. Parallel macOS jobs reduce elapsed time but
 use more runner minutes and depend on runner availability. `scripts/check.sh`
