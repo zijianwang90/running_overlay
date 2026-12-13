@@ -108,7 +108,8 @@ struct OverlayPoolView: View {
                 OverlayComponentAddTile(
                     displayName: item.displayName,
                     hint: item.hint,
-                    systemImage: item.systemImage
+                    systemImage: item.systemImage,
+                    libraryItem: item
                 ) {
                     project.addComponentFromLibrary(item)
                 }
@@ -383,15 +384,34 @@ struct OverlayComponentAddTile: View {
     let displayName: String
     let hint: String
     let systemImage: String
+    var libraryItem: OverlayComponentLibraryItem? = nil
     var action: () -> Void
+
+    @ObservedObject private var thumbnailCache = OverlayComponentThumbnailCache.shared
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: EditorTheme.space3) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(EditorTheme.textPrimary)
-                    .frame(width: 22)
+                if let libraryItem, let thumbnail = thumbnailCache.image(for: libraryItem) {
+                    Image(nsImage: thumbnail)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .padding(4)
+                        .frame(width: 52, height: 36)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(Color.black.opacity(0.45))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .stroke(EditorTheme.borderSubtle, lineWidth: 1)
+                        )
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundStyle(EditorTheme.textPrimary)
+                        .frame(width: 22)
+                }
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(displayName)

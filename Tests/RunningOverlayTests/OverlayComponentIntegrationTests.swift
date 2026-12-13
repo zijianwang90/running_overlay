@@ -1387,4 +1387,34 @@ struct OverlayComponentIntegrationTests {
         #expect(weatherDef.defaultParameters()["conditionFontSize"] == .number(16))
         #expect(weatherDef.defaultParameters()["backgroundOpacity"] == .number(0.65))
     }
+
+    @Test func inspectorSectionsPromotePresetsAndGroupAdvancedParameters() throws {
+        let numericDef = try Self.bundledDefinition(id: "studio.numeric")
+        let visible = numericDef.visibleParameters(overrides: [:], data: OverlayComponentStubData())
+        let organized = OverlayComponentInspectorSections.organize(visibleParameters: visible, language: "en")
+
+        #expect(organized.presetParameters.map(\.id) == ["layoutPreset", "stylePreset"])
+        #expect(!organized.primarySections.isEmpty)
+        #expect(!organized.primarySections.contains { $0.title == "Advanced" || $0.title == "Layout" })
+        #expect(!organized.advancedParameters.isEmpty)
+        #expect(organized.advancedParameters.allSatisfy { $0.isAdvanced })
+        #expect(OverlayComponentInspectorSections.defaultCollapsedSections.contains("Advanced"))
+        #expect(OverlayComponentInspectorSections.defaultCollapsedSections.contains("Component"))
+    }
+
+    @MainActor
+    @Test func thumbnailParametersEnableWorkSummaryPreview() throws {
+        let summaryItem = try #require(OverlayComponentLibraryItem.intervalComponents.first {
+            $0.resourceName == "interval-work-summary"
+        })
+        let params = OverlayComponentThumbnailCache.thumbnailParameters(for: summaryItem)
+        #expect(params["previewSummary"] == .boolean(true))
+
+        let paceItem = try #require(OverlayComponentLibraryItem.numericPresets.first {
+            $0.id == "studio.numeric#pace"
+        })
+        let paceParams = OverlayComponentThumbnailCache.thumbnailParameters(for: paceItem)
+        #expect(paceParams["metricId"] == .string("pace"))
+        #expect(paceParams["previewSummary"] == nil)
+    }
 }
