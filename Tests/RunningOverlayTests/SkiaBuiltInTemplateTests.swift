@@ -14,9 +14,16 @@ import Testing
 struct SkiaBuiltInTemplateTests {
     @Test(arguments: ["EasyRun", "IntervalWorkout", "Race"], [1080, 2160])
     func previewAndExportAcrossWorkout(_ name: String, _ height: Int) throws {
-        // CPU-only SDK builds still run the oracle tests below. A requested
-        // product GPU configuration must fail rather than silently skip Metal.
         guard ProcessInfo.processInfo.environment["SKIA_GPU"] == "1" else { return }
+        try compareWorkout(name, height, times: [0, 150, 330, 480, 690, 720, 150, 0])
+    }
+
+    @Test func easyRunPreviewExportSmoke() throws {
+        guard ProcessInfo.processInfo.environment["SKIA_GPU"] == "1" else { return }
+        try compareWorkout("EasyRun", 1080, times: [0, 150, 0])
+    }
+
+    private func compareWorkout(_ name: String, _ height: Int, times: [TimeInterval]) throws {
         try OverlayPreferenceFixtures.withDefaults {
             let size = CGSize(width: height * 16 / 9, height: height)
             let layout = try load(name)
@@ -34,9 +41,8 @@ struct SkiaBuiltInTemplateTests {
             let cpu = try #require(SkiaEasyRunRenderer(size: size))
             cpu.preloadAssets(layout: layout, activity: activity, mapSnapshots: snapshots)
             var signatures: [TimeInterval: SHA256.Digest] = [:]
-            // Warmup, work, recovery, second work, cooldown, finish, backward
-            // scrub, then rewind. Both hosts reuse their contexts and assets.
-            for time: TimeInterval in [0, 150, 330, 480, 690, 720, 150, 0] {
+            // Both hosts reuse their contexts and assets across seeks.
+            for time in times {
                 let pixels = try previewPixels(preview, layout: layout, activity: activity, time: time)
                 try exporter.render(into: buffer, elapsedTime: time)
                 try compare(pixels, to: buffer, label: "\(name)-\(height)p-\(Int(time))")
@@ -55,7 +61,7 @@ struct SkiaBuiltInTemplateTests {
                 }
                 try writeReview(pixels, size: size, label: "\(name)-\(height)p-\(Int(time))")
             }
-            #expect(Set(signatures.values.map { Data($0) }).count == 6,
+            #expect(Set(signatures.values.map { Data($0) }).count == Set(times).count,
                     "All workout samples must advance; stale or empty frames are unacceptable")
         }
     }

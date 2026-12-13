@@ -5,8 +5,6 @@ on:
     branches: [main]
   push:
     branches: [main]
-  schedule:
-    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +17,7 @@ concurrency:
 jobs:
   build-and-test:
     needs: skia-scope
-    if: always() && github.event_name != 'schedule'
+    if: always()
     runs-on: ${{ needs.skia-scope.outputs.mode == 'docs' && 'ubuntu-latest' || 'macos-15' }}
     env:
       MODE: ${{ needs.skia-scope.outputs.mode }}
@@ -31,7 +29,7 @@ jobs:
           SCOPE_RESULT: ${{ needs.skia-scope.result }}
         run: |
           test "$SCOPE_RESULT" = success
-          case "$MODE" in docs|ui|authoring|full) ;; *) exit 1 ;; esac
+          case "$MODE" in docs|ui|authoring|smoke|full) ;; *) exit 1 ;; esac
       - name: Documentation checks
         if: env.MODE == 'docs'
         run: |
@@ -60,27 +58,22 @@ jobs:
       mode: ${{ steps.scope.outputs.mode }}
     steps:
       - uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
       - name: Select Skia checks
         id: scope
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "$EVENT_NAME" = pull_request ]; then
-            decision=$(python3 scripts/skia-ci-scope.py "$BASE_SHA" "$HEAD_SHA")
-          else
-            decision=full
-          fi
+          decision=$(python3 scripts/skia-ci-scope.py "$EVENT_NAME" "$BASE_SHA" "$HEAD_SHA")
           echo "mode=$decision" >> "$GITHUB_OUTPUT"
           echo "CI scope: $decision"
 
   skia-tests:
     needs: skia-scope
-    if: needs.skia-scope.outputs.mode == 'full' || needs.skia-scope.outputs.mode == 'authoring'
+    if: contains(fromJSON('["authoring","smoke","full"]'), needs.skia-scope.outputs.mode)
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -89,18 +82,12 @@ jobs:
       - name: MCP authoring and PNG rendering
         if: needs.skia-scope.outputs.mode == 'authoring'
         run: caffeinate -d -u ./scripts/test.sh ComponentAIAuthoringTests
+      - name: Skia rendering smoke tests
+        if: needs.skia-scope.outputs.mode == 'smoke'
+        run: caffeinate -d -u ./scripts/test.sh 'ComponentAIAuthoringTests|OverlayComponentRichTextRenderTests|SkiaBuiltInTemplateTests/easyRunPreviewExportSmoke'
       - name: Skia build and tests
         if: needs.skia-scope.outputs.mode == 'full'
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          skip='SkiaBuiltInTemplateTests'
-          if [ "$EVENT_NAME" = pull_request ]; then
-            # Keep rendering and export assertions. Run timing probes after merge.
-            export SKIA_PR_SAMPLE_ONLY=1
-            skip+='|SkiaSpikeTests/(timeEachModule|timeDistanceTimeline)\(|SkiaGPUSpikeTests/resolutionScaling\('
-          fi
-          caffeinate -d -u ./scripts/check.sh --skip "$skip"
+        run: caffeinate -d -u ./scripts/check.sh --skip SkiaBuiltInTemplateTests
       - name: Skia visual regression
         if: needs.skia-scope.outputs.mode == 'full'
         run: ./scripts/visual-test.sh
@@ -163,10 +150,10 @@ jobs:
               print(f"{name}: {job['result']}")
           scope = results.pop("skia-scope")
           mode = scope.get("outputs", {}).get("mode")
-          if scope["result"] != "success" or mode not in ("docs", "ui", "authoring", "full"):
+          if scope["result"] != "success" or mode not in ("docs", "ui", "authoring", "smoke", "full"):
               sys.exit(1)
           for name, job in results.items():
-              selected = mode == "full" or (mode == "authoring" and name == "skia-tests")
+              selected = mode == "full" or (mode in ("authoring", "smoke") and name == "skia-tests")
               if job["result"] != ("success" if selected else "skipped"):
                   sys.exit(1)
           PY
