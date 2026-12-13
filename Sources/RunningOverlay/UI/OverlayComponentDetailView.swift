@@ -16,6 +16,7 @@ struct OverlayComponentDetailView: View {
         if let element = project.selectedOverlay(elementID),
            let instance = element.component,
            let definition = OverlayComponentRegistry.definition(for: instance.reference) {
+            let visible = visibleParameters(element: element, definition: definition)
             ScrollView {
                 VStack(spacing: NumericTokens.sectionGap) {
                     section("Layout") {
@@ -23,10 +24,7 @@ struct OverlayComponentDetailView: View {
                         // Component size fields join the host Layout section
                         // rather than repeating its header.
                         ForEach(
-                            definition.params.filter {
-                                isLayoutSection($0)
-                                    && isVisible($0, element: element, definition: definition)
-                            },
+                            visible.filter(isLayoutSection),
                             id: \.id
                         ) { parameter in
                             parameterControl(parameter, element: element, definition: definition)
@@ -48,12 +46,10 @@ struct OverlayComponentDetailView: View {
                             componentWeatherRows(element: element, instance: instance)
                         }
                     }
-                    ForEach(sectionNames(for: definition), id: \.self) { name in
+                    ForEach(sectionNames(for: visible), id: \.self) { name in
                         section(name) {
-                            ForEach(definition.params.filter { sectionName(for: $0) == name }, id: \.id) { parameter in
-                                if isVisible(parameter, element: element, definition: definition) {
-                                    parameterControl(parameter, element: element, definition: definition)
-                                }
+                            ForEach(visible.filter { sectionName(for: $0) == name }, id: \.id) { parameter in
+                                parameterControl(parameter, element: element, definition: definition)
                             }
                         }
                     }
@@ -103,9 +99,9 @@ struct OverlayComponentDetailView: View {
         return parameter.isAdvanced ? "Advanced" : "Parameters"
     }
 
-    private func sectionNames(for definition: OverlayComponentDefinition) -> [String] {
+    private func sectionNames(for parameters: [OverlayComponentParam]) -> [String] {
         var names: [String] = []
-        for parameter in definition.params where !isLayoutSection(parameter) {
+        for parameter in parameters where !isLayoutSection(parameter) {
             let name = sectionName(for: parameter)
             if !names.contains(name) { names.append(name) }
         }
@@ -473,12 +469,10 @@ struct OverlayComponentDetailView: View {
 
     // MARK: - Conditions
 
-    private func isVisible(
-        _ parameter: OverlayComponentParam,
+    private func visibleParameters(
         element: OverlayElement,
         definition: OverlayComponentDefinition
-    ) -> Bool {
-        guard let expression = parameter.whenExpression else { return true }
+    ) -> [OverlayComponentParam] {
         let data = OverlayComponentActivityData(
             activity: project.activity,
             elapsedTime: project.layerDataSampleTime,
@@ -490,15 +484,7 @@ struct OverlayComponentDetailView: View {
             elementScale: element.scale,
             weatherPayload: project.weatherPayloadForComponents
         )
-        let parameters = definition.parameterValues(
-            from: element.component?.parameters ?? [:]
-        )
-        let context = OverlayComponentEvaluationContext(
-            parameters: parameters,
-            data: data,
-            componentSize: definition.size
-        )
-        return expression.evaluate(in: context).isTruthy
+        return definition.visibleParameters(overrides: element.component?.parameters ?? [:], data: data)
     }
 }
 

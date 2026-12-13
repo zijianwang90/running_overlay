@@ -20,12 +20,13 @@ struct OverlayComponentRichTextTests {
             return
         }
         #expect(frame == CGRect(x: 0, y: 0, width: 240, height: 80))
-        #expect(text.text == "Hello")
-        #expect(text.font.family == "Menlo")
-        #expect(text.font.size == 36)
+        #expect(text.text == "Morning Run")
+        #expect(text.font.family == "system")
+        #expect(text.font.size == 32)
+        #expect(text.font.weight == .semibold)
         #expect(text.align == .center)
         #expect(text.gradient == nil)
-        #expect(!text.autoFit)
+        #expect(text.autoFit)
 
         let styled = resolver.resolve(parameters: [
             "text": .string("FIRST\nSECOND"), "alignment": .string("right"),

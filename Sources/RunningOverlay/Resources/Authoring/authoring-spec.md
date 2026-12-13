@@ -360,7 +360,7 @@ Every node has:
 | `if` | no | Expression. The node is skipped when the result is falsey. A skipped stack child takes no space. |
 | `opacity` | no | Number 0..1 or expression, multiplied into the node. |
 | `clip` | no | `group` only, default `false`. Clips children to the group frame. |
-| `alignSelf` | no | Direct `stack` children only: `start`, `center`, `end` or `stretch`, overriding the stack's `crossAlign` for this child. |
+| `alignSelf` | no | Direct `stack` children only: `start`, `center`, `end`, `firstTextBaseline` or `stretch`, overriding the stack's `crossAlign` for this child. |
 
 Any numeric field accepts a JSON number or an expression string beginning with
 `=`. Color fields accept `#RRGGBB`, `#RRGGBBAA`, `transparent`, or an
@@ -386,7 +386,7 @@ These map directly to primitives in `Sources/CSkiaBridge/include/skia_bridge.h`.
 | `symbol` | `name` (SF Symbol name or expression), `color`, `weight` (font weight or expression, default `medium`), `scale` (`small`/`medium`/`large` or expression, default `medium`), `rendering` (`glyph`/`fit`, default `glyph`) |
 | `gradientRect` | `radius?`, `stops` (2..8 `{ "offset": 0..1, "color": "#..." }`), `from` `[x, y]`, `to` `[x, y]` |
 | `group` | `children` (array of nodes), `frame?`, `clip`, `shadow?`, `shadows?` (2..8 shadows), `shadowBounds?` (frame for the shadow layer), `opacity?` |
-| `stack` | `children` (array of nodes), `direction` (`horizontal`, default, or `vertical`), `spacing?` (default 0), `crossAlign` (`start`, default, `center`, `end`, `stretch`), `frame?`, `opacity?` |
+| `stack` | `children` (array of nodes), `direction` (`horizontal`, default, or `vertical`), `spacing?` (default 0), `crossAlign` (`start`, default, `center`, `end`, `firstTextBaseline`, `stretch`), `frame?`, `opacity?` |
 | `spacer` | `length?`, `min?`. Stack children only; no `frame`. With `length` a fixed gap, without it flexible. `min` pinning keeps a flexible spacer at least that long before the rest of the leftover is shared. |
 | `columns` | `width`, `divider?` (`{ "width": number, "color": color, "opacity?": number, "height": number }`), `children` (array of nodes). Children are laid out in equal-width columns along the row; a divider of the given width and height is drawn between them while more than one child is present. |
 
@@ -448,6 +448,10 @@ other child MUST declare a `frame`, and `circle`, `line`, `polyline` and `path`
 MUST be wrapped in a group even when they declare one, because their geometry,
 not a frame, defines what they draw. A child's `alignSelf` overrides
 `crossAlign` for that child, so a centered unit can sit under a leading value.
+In a horizontal stack, `firstTextBaseline` lines up the first baselines of
+auto-sized text children even when font sizes differ. The stack reserves room
+above and below the shared baseline. Explicitly framed text, other node types
+and children in vertical stacks fall back to `start` for this alignment.
 
 `stretch` aligns a child to the start of the cross axis and, when the child is
 itself a stack, sizes that stack to the container's cross extent. Flexible

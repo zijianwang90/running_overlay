@@ -1179,6 +1179,81 @@ struct OverlayComponentIntegrationTests {
         #expect(beyond.a == 0)
     }
 
+    @Test func horizontalStackFirstTextBaselineAlignsDifferentFontSizes() throws {
+        func makeSpec(crossAlign: String) -> String {
+            """
+            {
+              "spec": "ros.component/0.1",
+              "id": "test.baseline.\(crossAlign)",
+              "version": "1.0.0",
+              "name": "Baseline",
+              "license": "MIT",
+              "size": "content",
+              "nodes": [
+                {
+                  "type": "stack",
+                  "direction": "horizontal",
+                  "crossAlign": "\(crossAlign)",
+                  "spacing": 4,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "168",
+                      "font": { "family": "system", "size": 48, "weight": "semibold" },
+                      "color": "#FF0000"
+                    },
+                    {
+                      "type": "text",
+                      "text": "bpm",
+                      "font": { "family": "system", "size": 16, "weight": "semibold" },
+                      "color": "#0000FF"
+                    }
+                  ]
+                }
+              ]
+            }
+            """
+        }
+
+        func renderAndFindBlueTopY(crossAlign: String) throws -> Int {
+            let reference = try OverlayComponentReference(
+                definitionData: Data(makeSpec(crossAlign: crossAlign).utf8),
+                source: .imported
+            )
+            var style = OverlayStyle.default
+            style.shadowEnabled = false
+            style.glowEnabled = false
+            let element = OverlayElement(
+                type: .component,
+                position: .zero,
+                scale: 1,
+                style: style,
+                component: OverlayComponentInstance(reference: reference)
+            )
+            let size = CGSize(width: 400, height: 120)
+            let renderer = try #require(SkiaEasyRunRenderer(size: size))
+            let (pixels, rowBytes) = try #require(renderer.render(
+                layout: OverlayLayout(elements: [element]),
+                activity: makeTimeline(),
+                elapsedTime: 0
+            ))
+            for y in 0..<Int(size.height) {
+                for x in 0..<Int(size.width) {
+                    let p = pixel(pixels, rowBytes: rowBytes, x: x, y: y)
+                    if p.b > 120 && p.r < 40 {
+                        return y
+                    }
+                }
+            }
+            return -1
+        }
+
+        let startY = try renderAndFindBlueTopY(crossAlign: "start")
+        let baselineY = try renderAndFindBlueTopY(crossAlign: "firstTextBaseline")
+        #expect(startY >= 0)
+        #expect(baselineY > startY + 15)
+    }
+
     @MainActor
     @Test func addingNumericPresetSeedsItsMetric() throws {
         let project = ProjectDocument()
@@ -1192,4 +1267,108 @@ struct OverlayComponentIntegrationTests {
         #expect(element.component?.reference.id == "studio.numeric")
     }
     #endif
+
+    private static func bundledDefinition(id: String) throws -> OverlayComponentDefinition {
+        let item = try #require(OverlayComponentLibraryItem.all.first { item in
+            item.id == id || item.id.hasPrefix("\(id)#")
+        })
+        let data = try #require(OverlayComponentLibrary.data(for: item))
+        return try OverlayComponentLoader.load(data: data).definition
+    }
+
+    @Test func visibleParametersEvaluateWhenAgainstDeclaredDefaults() throws {
+        let def = try Self.bundledDefinition(id: "studio.numeric")
+        let data = OverlayComponentStubData()
+
+        func visibleIDs(_ overrides: [String: OverlayJSONValue]) -> Set<String> {
+            Set(def.visibleParameters(overrides: overrides, data: data).map(\.id))
+        }
+
+        // Empty overrides still see defaults: classic + broadcast + showUnit + showIcon + showBackground.
+        let defaults = visibleIDs([:])
+        #expect(defaults.contains("showIcon"))
+        #expect(defaults.contains("iconSize"))
+        #expect(defaults.contains("unitSize"))
+        #expect(defaults.contains("showBackground"))
+        #expect(defaults.contains("backgroundColor"))
+        #expect(defaults.contains("backgroundRadius"))
+        #expect(!defaults.contains("labelText"))
+
+        // Minimal arrangement hides icon and label controls.
+        let minimalLayout = visibleIDs(["layoutPreset": .string("minimal")])
+        #expect(!minimalLayout.contains("showIcon"))
+        #expect(!minimalLayout.contains("iconSize"))
+        #expect(!minimalLayout.contains("showLabel"))
+        #expect(!minimalLayout.contains("labelText"))
+
+        // Stacked arrangement hides icon controls and reveals label controls.
+        let stackedLayout = visibleIDs(["layoutPreset": .string("stacked")])
+        #expect(!stackedLayout.contains("showIcon"))
+        #expect(!stackedLayout.contains("showLabel"))
+        #expect(stackedLayout.contains("labelText"))
+        #expect(stackedLayout.contains("labelSize"))
+
+        // Minimal style hides surface controls; contrast keeps radius without toggle/color.
+        let minimalStyle = visibleIDs(["stylePreset": .string("minimal")])
+        #expect(!minimalStyle.contains("showBackground"))
+        #expect(!minimalStyle.contains("backgroundColor"))
+        #expect(!minimalStyle.contains("backgroundRadius"))
+
+        let contrastStyle = visibleIDs(["stylePreset": .string("contrast")])
+        #expect(!contrastStyle.contains("showBackground"))
+        #expect(!contrastStyle.contains("backgroundColor"))
+        #expect(contrastStyle.contains("backgroundRadius"))
+    }
+
+    @Test func numericStyleAndLayoutPresetsResolveExpectedStructure() throws {
+        let def = try Self.bundledDefinition(id: "studio.numeric")
+        let resolver = OverlayComponentResolver(definition: def)
+        let data = OverlayComponentActivityData(
+            activity: makeTimeline(),
+            elapsedTime: 120,
+            canvasSize: CGSize(width: 1280, height: 720),
+            elementScale: 1
+        )
+
+        let minimal = resolver.resolve(
+            parameters: ["layoutPreset": .string("minimal"), "stylePreset": .string("minimal")],
+            data: data
+        )
+        #expect(minimal.diagnostics.isEmpty)
+        #expect(minimal.background?.color.alpha == 0)
+        #expect(minimal.contentLayout?.paddingX == 0)
+
+        let broadcast = resolver.resolve(parameters: [:], data: data)
+        #expect(broadcast.diagnostics.isEmpty)
+        #expect((broadcast.background?.color.alpha ?? 0) > 0.5)
+        #expect((broadcast.contentLayout?.paddingX ?? 0) > 0)
+
+        let contrast = resolver.resolve(
+            parameters: ["layoutPreset": .string("stacked"), "stylePreset": .string("contrast")],
+            data: data
+        )
+        #expect(contrast.diagnostics.isEmpty)
+        #expect((contrast.background?.color.alpha ?? 0) > 0.9)
+    }
+
+    @Test func decorShapeAndIconUseRefinedVisualDefaults() throws {
+        let shapeDef = try Self.bundledDefinition(id: "studio.decor-shape")
+        let shapeDefaults = shapeDef.defaultParameters()
+        #expect(shapeDefaults["shape"] == .string("roundedRectangle"))
+        #expect(shapeDefaults["cornerRadius"] == .number(12))
+        if case .color(let fill)? = shapeDefaults["fill"] {
+            #expect(abs(fill.red - 12.0 / 255.0) < 0.01)
+            #expect(abs(fill.green - 18.0 / 255.0) < 0.01)
+            #expect(abs(fill.blue - 29.0 / 255.0) < 0.01)
+            #expect(abs(fill.alpha - 166.0 / 255.0) < 0.01)
+        } else {
+            Issue.record("Expected default fill color for decor-shape")
+        }
+
+        let iconDef = try Self.bundledDefinition(id: "studio.decor-icon")
+        let iconDefaults = iconDef.defaultParameters()
+        #expect(iconDefaults["iconWidth"] == .number(64))
+        #expect(iconDefaults["iconHeight"] == .number(64))
+        #expect(iconDefaults["weight"] == .string("semibold"))
+    }
 }

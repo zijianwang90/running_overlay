@@ -17,7 +17,7 @@
       "id": "shape",
       "type": "enum",
       "label": "Shape",
-      "default": "rectangle",
+      "default": "roundedRectangle",
       "options": [
         {
           "value": "rectangle",
@@ -73,7 +73,7 @@
       "type": "color",
       "label": "Fill",
       "section": "Appearance",
-      "default": "#FFFFFFFF"
+      "default": "#0C121DA6"
     },
     {
       "id": "borderEnabled",

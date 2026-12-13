@@ -782,7 +782,8 @@
                 "start",
                 "center",
                 "end",
-                "stretch"
+                "stretch",
+                "firstTextBaseline"
               ]
             },
             {
@@ -902,7 +903,8 @@
                     "start",
                     "center",
                     "end",
-                    "stretch"
+                    "stretch",
+                    "firstTextBaseline"
                   ]
                 },
                 {
