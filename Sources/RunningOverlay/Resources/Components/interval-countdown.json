@@ -31,7 +31,7 @@
       "section": {
         "en": "Layout"
       },
-      "default": 344,
+      "default": 220,
       "min": 80,
       "max": 2048,
       "step": 1
@@ -85,7 +85,7 @@
       "section": {
         "en": "Progress Ring"
       },
-      "default": 18,
+      "default": 10,
       "min": 1,
       "max": 120,
       "step": 0.5
@@ -145,7 +145,7 @@
       "section": {
         "en": "Progress Ring"
       },
-      "default": "#FF8A1F"
+      "default": "#FF8A1E"
     },
     {
       "id": "ringDirection",
@@ -175,7 +175,7 @@
       "section": {
         "en": "Progress Ring"
       },
-      "default": true
+      "default": false
     },
     {
       "id": "ringGlowIntensity",
@@ -200,7 +200,7 @@
       "section": {
         "en": "Text"
       },
-      "default": true
+      "default": false
     },
     {
       "id": "helperFontFamily",
@@ -208,7 +208,7 @@
       "label": {
         "en": "Helper Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -218,7 +218,7 @@
       "label": {
         "en": "Helper Size"
       },
-      "default": 14.0,
+      "default": 11.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -302,7 +302,7 @@
       "label": {
         "en": "Phase Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -312,7 +312,7 @@
       "label": {
         "en": "Phase Size"
       },
-      "default": 16.0,
+      "default": 13.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -377,7 +377,7 @@
       "section": {
         "en": "Text"
       },
-      "default": "#FF8A1F"
+      "default": "#FF8A1E"
     },
     {
       "id": "repVisible",
@@ -396,7 +396,7 @@
       "label": {
         "en": "Rep Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -406,7 +406,7 @@
       "label": {
         "en": "Rep Size"
       },
-      "default": 16.0,
+      "default": 13.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -471,7 +471,7 @@
       "section": {
         "en": "Text"
       },
-      "default": "#FF8A1F"
+      "default": "#FF8A1E"
     },
     {
       "id": "countdownFontFamily",
@@ -479,7 +479,7 @@
       "label": {
         "en": "Countdown Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -489,7 +489,7 @@
       "label": {
         "en": "Countdown Size"
       },
-      "default": 74.0,
+      "default": 52.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -544,7 +544,7 @@
       "section": {
         "en": "Text"
       },
-      "default": true
+      "default": false
     },
     {
       "id": "captionFontFamily",
@@ -552,7 +552,7 @@
       "label": {
         "en": "Caption Font"
       },
-      "default": "Menlo",
+      "default": "system",
       "maxLength": 128,
       "advanced": true
     },
@@ -562,7 +562,7 @@
       "label": {
         "en": "Caption Size"
       },
-      "default": 13.0,
+      "default": 11.0,
       "min": 6,
       "max": 300,
       "step": 1,
@@ -653,7 +653,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#000000"
+      "default": "#0C121D"
     },
     {
       "id": "backgroundOpacity",
@@ -666,7 +666,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.22,
+      "default": 0.65,
       "min": 0,
       "max": 1,
       "step": 0.01
@@ -708,7 +708,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 6,
+      "default": 12,
       "min": 0,
       "max": 200,
       "step": 0.5
@@ -750,7 +750,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.22,
+      "default": 0.14,
       "min": 0,
       "max": 1,
       "step": 0.01

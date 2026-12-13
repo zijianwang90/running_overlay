@@ -11730,7 +11730,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:9ebdfe4bca2eeef209c0104dce67ddfe005e8476263e679543925aae9c972f14",
+        "digest" : "sha256:78ac7576953f3ce6aae01164a77dcc9d1be399593f357e92b3916678856c11b2",
         "id" : "studio.zone-edge-bar",
         "source" : "bundled",
         "version" : "1.0.0"

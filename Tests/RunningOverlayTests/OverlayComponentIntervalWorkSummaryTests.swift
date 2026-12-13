@@ -47,4 +47,19 @@ struct OverlayComponentIntervalWorkSummaryTests {
         #expect(!result.nodes.isEmpty)
         #expect(package.definition.id == "studio.interval-work-summary")
     }
+
+    @Test func previewSummaryRevealsCardOutsideTriggerWindow() throws {
+        let package = try OverlayComponentLoader.load(data: Self.data())
+        let resolver = OverlayComponentResolver(definition: package.definition)
+        let data = OverlayComponentStubData()
+
+        let hidden = resolver.resolve(parameters: [:], data: data)
+        let preview = resolver.resolve(parameters: ["previewSummary": .boolean(true)], data: data)
+
+        #expect(hidden.diagnostics.isEmpty)
+        #expect(preview.diagnostics.isEmpty)
+        // Outside trigger window with preview off, the background group is skipped and content group has no children.
+        #expect(hidden.nodes.count == 1)
+        #expect(preview.nodes.count == 2)
+    }
 }

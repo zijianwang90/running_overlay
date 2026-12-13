@@ -23,6 +23,42 @@
   ],
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
       "id": "railWidth",
       "type": "number",
       "label": {
@@ -423,7 +459,7 @@
         "en": "Marker Font",
         "zh-Hans": "标记字体"
       },
-      "default": "",
+      "default": "system",
       "advanced": true
     },
     {
@@ -433,7 +469,7 @@
         "en": "Font",
         "zh-Hans": "字体"
       },
-      "default": "",
+      "default": "system",
       "advanced": true
     },
     {
@@ -595,7 +631,7 @@
         "en": "Colors",
         "zh-Hans": "颜色"
       },
-      "default": 0.45,
+      "default": 0.42,
       "min": 0,
       "max": 1,
       "step": 0.05
@@ -611,7 +647,7 @@
         "en": "Colors",
         "zh-Hans": "颜色"
       },
-      "default": 0.32,
+      "default": 0.28,
       "min": 0,
       "max": 1,
       "step": 0.05
@@ -627,7 +663,7 @@
         "en": "Colors",
         "zh-Hans": "颜色"
       },
-      "default": "#2F6BFF"
+      "default": "#F2C94C"
     },
     {
       "id": "activeColor",
@@ -653,7 +689,7 @@
         "en": "Colors",
         "zh-Hans": "颜色"
       },
-      "default": "#2BB44B"
+      "default": "#3B82F6"
     },
     {
       "id": "cooldownColor",
@@ -666,7 +702,7 @@
         "en": "Colors",
         "zh-Hans": "颜色"
       },
-      "default": "#8A4BFF"
+      "default": "#8B5CF6"
     },
     {
       "id": "unknownColor",
@@ -705,7 +741,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": false
+      "default": false,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundColor",
@@ -718,7 +755,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#101820"
+      "default": "#0C121D",
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundOpacity",
@@ -731,10 +769,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.82,
+      "default": 0.65,
       "min": 0,
       "max": 1,
-      "step": 0.05
+      "step": 0.05,
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundRadius",
@@ -747,10 +786,11 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 18,
+      "default": 12,
       "min": 0,
       "max": 80,
-      "step": 1
+      "step": 1,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     },
     {
       "id": "paddingX",
@@ -815,7 +855,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 0.3,
+      "default": 0.14,
       "min": 0,
       "max": 1,
       "step": 0.02
@@ -831,7 +871,7 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": 2,
+      "default": 1,
       "min": 0,
       "max": 20,
       "step": 0.5
@@ -914,7 +954,7 @@
   "nodes": [
     {
       "type": "rect",
-      "if": "=backgroundEnabled",
+      "if": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)",
       "frame": [
         "=0",
         "=0",
@@ -922,8 +962,8 @@
         "=frameH"
       ],
       "radius": "=backgroundRadius",
-      "fill": "=backgroundColor",
-      "opacity": "=backgroundOpacity"
+      "fill": "=stylePreset == \"contrast\" ? \"#06090F\" : backgroundColor",
+      "opacity": "=stylePreset == \"contrast\" ? 0.96 : backgroundOpacity"
     },
     {
       "type": "timelineStrip",

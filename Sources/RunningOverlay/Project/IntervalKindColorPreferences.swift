@@ -9,13 +9,13 @@ struct IntervalKindColorPalette: Equatable {
     var rest: OverlayColor
     var cooldown: OverlayColor
 
-    /// Defaults mirror the FIT track colors used on the project timeline so
-    /// that the overlay color scheme matches the canvas out of the box.
+    /// Unified default interval phase colors shared across the timeline,
+    /// HUD bar, countdown ring, and work summary overlays.
     static let `default` = IntervalKindColorPalette(
-        warmup: OverlayColor(red: 58.0 / 255, green: 166.0 / 255, blue: 163.0 / 255, alpha: 1),
-        active: OverlayColor(red: 231.0 / 255, green: 122.0 / 255, blue: 60.0 / 255, alpha: 1),
-        rest: OverlayColor(red: 79.0 / 255, green: 130.0 / 255, blue: 199.0 / 255, alpha: 1),
-        cooldown: OverlayColor(red: 122.0 / 255, green: 106.0 / 255, blue: 216.0 / 255, alpha: 1)
+        warmup: OverlayColor(red: 242.0 / 255, green: 201.0 / 255, blue: 76.0 / 255, alpha: 1),
+        active: OverlayColor(red: 255.0 / 255, green: 138.0 / 255, blue: 30.0 / 255, alpha: 1),
+        rest: OverlayColor(red: 59.0 / 255, green: 130.0 / 255, blue: 246.0 / 255, alpha: 1),
+        cooldown: OverlayColor(red: 139.0 / 255, green: 92.0 / 255, blue: 246.0 / 255, alpha: 1)
     )
 
     func color(for kind: LapKind) -> OverlayColor? {

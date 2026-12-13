@@ -35,6 +35,44 @@ struct OverlayComponentZoneEdgeBarTests {
         #expect(package.definition.id == "studio.zone-edge-bar")
         #expect(!result.nodes.isEmpty)
     }
+
+    @Test func defaultInkMarginKeepsTightBoundsUntilGlowIsEnabled() throws {
+        let package = try OverlayComponentLoader.load(data: Self.data())
+        let start = Date(timeIntervalSince1970: 1_735_689_600)
+        let activity = ActivityTimeline(
+            startDate: start, duration: 60, distanceMeters: 300,
+            records: [
+                ActivityRecord(
+                    elapsedTime: 0, timestamp: start, distanceMeters: 0, heartRate: 150,
+                    paceSecondsPerKilometer: 300, elevationMeters: 20, cadence: 176, powerWatts: 240, calories: 0
+                ),
+                ActivityRecord(
+                    elapsedTime: 60, timestamp: start.addingTimeInterval(60), distanceMeters: 300, heartRate: 155,
+                    paceSecondsPerKilometer: 300, elevationMeters: 20, cadence: 176, powerWatts: 240, calories: 15
+                )
+            ],
+            laps: []
+        )
+        let data = OverlayComponentActivityData(
+            activity: activity, elapsedTime: 30, zoneSnapshot: nil,
+            canvasSize: CGSize(width: 1280, height: 720), elementScale: 1
+        )
+        let resolver = OverlayComponentResolver(definition: package.definition)
+
+        let compact = resolver.resolve(parameters: [:], data: data)
+        let glowing = resolver.resolve(parameters: ["glowEnabled": .boolean(true)], data: data)
+
+        func frameHeight(_ nodes: [OverlayComponentResolvedNode]) -> Double? {
+            for node in nodes {
+                if case .rect(let frame, _, _, _, _) = node { return frame.height }
+            }
+            return nil
+        }
+        let compactH = try #require(frameHeight(compact.nodes))
+        let glowingH = try #require(frameHeight(glowing.nodes))
+        #expect(compactH < 80)
+        #expect(glowingH > compactH + 20)
+    }
 }
 
 #if canImport(CSkiaBridge)
@@ -194,7 +232,7 @@ struct OverlayComponentZoneEdgeBarParityTests {
                     canvasSize: canvas, activity: activity, elapsedTime: time
                 )
                 let layout = OverlayRenderModel.zoneEdgeBarLayout(for: native, in: context)
-                let margin = 64 * elementScale
+                let margin = (style.zoneEdgeBar.glowEnabled ? 24.0 : 8.0) * elementScale
                 let component = OverlayElement(
                     type: .component,
                     position: CGPoint(

@@ -373,7 +373,7 @@
         "en": "Font",
         "zh-Hans": "字体"
       },
-      "default": "SF Pro",
+      "default": "system",
       "advanced": true
     },
     {
@@ -486,7 +486,7 @@
       "value": "=((markerEnabled || thresholdMarkerEnabled) ? max(currentPad, thresholdPad) : 0)"
     },
     "inkMargin": {
-      "value": "=64"
+      "value": "=glowEnabled ? 24 : 8"
     },
     "sizeW": {
       "value": "=isHorizontal ? length : thickness + markerPad"
