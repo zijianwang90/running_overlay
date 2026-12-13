@@ -106,13 +106,37 @@ struct OverlayComponentStatsBarTests {
     }
 
     @Test func allEmptySlotsRenderNoCells() throws {
-        let cells = Self.columns(in: try Self.resolve(parameters: [
+        let nodes = try Self.resolve(parameters: [
             "slot1Metric": .string("none"),
             "slot2Metric": .string("none"),
             "slot3Metric": .string("none"),
             "slot4Metric": .string("none")
-        ]))
-        #expect(cells?.isEmpty ?? false)
+        ])
+        #expect(nodes.isEmpty)
+        #expect(Self.columns(in: nodes) == nil)
+    }
+
+    @Test func stylePresetsControlBackgroundSurface() throws {
+        let minimal = try Self.resolve(parameters: ["stylePreset": .string("minimal")])
+        let broadcast = try Self.resolve(parameters: ["stylePreset": .string("broadcast")])
+        let contrast = try Self.resolve(parameters: ["stylePreset": .string("contrast")])
+
+        func hasBackgroundRect(_ nodes: [OverlayComponentResolvedNode]) -> Bool {
+            nodes.contains { node in
+                switch node {
+                case .rect:
+                    return true
+                case .opacity(_, let inner):
+                    if case .rect = inner { return true }
+                    return false
+                default:
+                    return false
+                }
+            }
+        }
+        #expect(!hasBackgroundRect(minimal))
+        #expect(hasBackgroundRect(broadcast))
+        #expect(hasBackgroundRect(contrast))
     }
 
     @Test func customLabelOverridesShortLabel() throws {

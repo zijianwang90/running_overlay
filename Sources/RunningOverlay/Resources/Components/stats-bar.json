@@ -23,6 +23,55 @@
   ],
   "params": [
     {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autoWidth",
+      "type": "bool",
+      "label": {
+        "en": "Fit to slots",
+        "zh-Hans": "按指标数量调整宽度"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": true
+    },
+    {
       "id": "slot1Metric",
       "type": "enum",
       "label": {
@@ -133,7 +182,8 @@
       "description": {
         "en": "Optional label override; empty uses the metric's short label.",
         "zh-Hans": "可选标签覆盖；留空使用指标的短标签。"
-      }
+      },
+      "when": "=slot1Metric != \"none\""
     },
     {
       "id": "slot2Metric",
@@ -246,7 +296,8 @@
       "description": {
         "en": "Optional label override; empty uses the metric's short label.",
         "zh-Hans": "可选标签覆盖；留空使用指标的短标签。"
-      }
+      },
+      "when": "=slot2Metric != \"none\""
     },
     {
       "id": "slot3Metric",
@@ -359,7 +410,8 @@
       "description": {
         "en": "Optional label override; empty uses the metric's short label.",
         "zh-Hans": "可选标签覆盖；留空使用指标的短标签。"
-      }
+      },
+      "when": "=slot3Metric != \"none\""
     },
     {
       "id": "slot4Metric",
@@ -472,7 +524,8 @@
       "description": {
         "en": "Optional label override; empty uses the metric's short label.",
         "zh-Hans": "可选标签覆盖；留空使用指标的短标签。"
-      }
+      },
+      "when": "=slot4Metric != \"none\""
     },
     {
       "id": "unitSystem",
@@ -521,7 +574,7 @@
       "min": 6,
       "max": 200,
       "step": 1,
-      "default": 22,
+      "default": 24,
       "advanced": true
     },
     {
@@ -585,7 +638,7 @@
       "min": 6,
       "max": 120,
       "step": 1,
-      "default": 10,
+      "default": 11,
       "advanced": true
     },
     {
@@ -595,7 +648,7 @@
         "en": "Label Weight",
         "zh-Hans": "标签字重"
       },
-      "default": "medium",
+      "default": "semibold",
       "options": [
         {
           "value": "regular",
@@ -643,7 +696,7 @@
       "min": 0,
       "max": 1,
       "step": 0.01,
-      "default": 0.66
+      "default": 0.78
     },
     {
       "id": "valueLabelSpacing",
@@ -655,7 +708,7 @@
       "min": 0,
       "max": 40,
       "step": 1,
-      "default": 2,
+      "default": 3,
       "advanced": true
     },
     {
@@ -672,7 +725,7 @@
       "min": 0.2,
       "max": 1,
       "step": 0.05,
-      "default": 0.52,
+      "default": 0.54,
       "description": {
         "en": "Unit text size relative to the value size.",
         "zh-Hans": "单位文字相对数值字号的缩放。"
@@ -689,7 +742,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": true
+      "default": true,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundColor",
@@ -702,7 +756,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#000000"
+      "default": "#0C121D",
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundOpacity",
@@ -718,7 +773,8 @@
       "min": 0,
       "max": 1,
       "step": 0.01,
-      "default": 0.62
+      "default": 0.65,
+      "when": "=stylePreset == \"broadcast\" && backgroundEnabled"
     },
     {
       "id": "backgroundRadius",
@@ -734,7 +790,8 @@
       "min": 0,
       "max": 200,
       "step": 1,
-      "default": 12
+      "default": 12,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled)"
     },
     {
       "id": "dividerEnabled",
@@ -763,7 +820,8 @@
       "min": 0,
       "max": 20,
       "step": 1,
-      "default": 1
+      "default": 1,
+      "when": "=dividerEnabled"
     },
     {
       "id": "dividerHeight",
@@ -779,7 +837,8 @@
       "min": 0,
       "max": 400,
       "step": 1,
-      "default": 24
+      "default": 28,
+      "when": "=dividerEnabled"
     },
     {
       "id": "dividerOpacity",
@@ -795,7 +854,8 @@
       "min": 0,
       "max": 1,
       "step": 0.01,
-      "default": 0.14
+      "default": 0.22,
+      "when": "=dividerEnabled"
     },
     {
       "id": "paddingX",
@@ -807,7 +867,7 @@
       "min": 0,
       "max": 120,
       "step": 1,
-      "default": 14,
+      "default": 12,
       "advanced": true
     },
     {
@@ -824,7 +884,8 @@
       "min": 80,
       "max": 4096,
       "step": 1,
-      "default": 420
+      "default": 420,
+      "when": "=!autoWidth"
     },
     {
       "id": "barHeight",
@@ -840,7 +901,7 @@
       "min": 24,
       "max": 400,
       "step": 1,
-      "default": 64
+      "default": 72
     }
   ],
   "bindings": {
@@ -863,10 +924,25 @@
       "value": "=dividerEnabled && visibleCount > 1 ? dividerThickness : 0"
     },
     "innerWidth": {
-      "value": "=barWidth - 2 * paddingX"
+      "value": "=max(stripWidth - 2 * paddingX, max(visibleCount, 1))"
     },
     "cellWidth": {
       "value": "=max((innerWidth - dividerW * max(visibleCount - 1, 0)) / max(visibleCount, 1), 1)"
+    },
+    "stripWidth": {
+      "value": "=autoWidth ? 132 * max(visibleCount, 1) + paddingX * 2 : barWidth"
+    },
+    "slot1Reading": {
+      "value": "=slot1Metric == \"none\" ? null : metric(slot1Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit)"
+    },
+    "slot2Reading": {
+      "value": "=slot2Metric == \"none\" ? null : metric(slot2Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit)"
+    },
+    "slot3Reading": {
+      "value": "=slot3Metric == \"none\" ? null : metric(slot3Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit)"
+    },
+    "slot4Reading": {
+      "value": "=slot4Metric == \"none\" ? null : metric(slot4Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit)"
     }
   },
   "nodes": [
@@ -875,17 +951,18 @@
       "frame": [
         0,
         0,
-        "=barWidth",
+        "=stripWidth",
         "=barHeight"
       ],
       "radius": "=backgroundRadius",
-      "fill": "=backgroundColor",
-      "opacity": "=backgroundEnabled ? backgroundOpacity : 0"
+      "fill": "=stylePreset == \"contrast\" ? \"#06090F\" : backgroundColor",
+      "opacity": "=stylePreset == \"contrast\" ? 0.96 : backgroundOpacity",
+      "if": "=visibleCount > 0 && (stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && backgroundEnabled))"
     },
     {
       "type": "stack",
       "frame": [
-        "=paddingX",
+        "=(stripWidth - innerWidth) / 2",
         0,
         "=innerWidth",
         "=barHeight"
@@ -918,7 +995,7 @@
                   "spacing": 3,
                   "runs": [
                     {
-                      "text": "=field(metric(slot1Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"value\")",
+                      "text": "=field(slot1Reading, \"value\")",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize",
@@ -929,15 +1006,15 @@
                       "monospacedDigits": true
                     },
                     {
-                      "text": "=field(metric(slot1Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\")",
-                      "if": "=field(metric(slot1Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\") != \"\"",
+                      "text": "=field(slot1Reading, \"unit\")",
+                      "if": "=field(slot1Reading, \"unit\") != \"\"",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize * unitScale",
                         "weight": "=valueFontWeight"
                       },
                       "color": "=valueColor",
-                      "opacity": 0.76,
+                      "opacity": 0.85,
                       "minimumScaleFactor": 0.7
                     }
                   ]
@@ -945,7 +1022,7 @@
                 {
                   "runs": [
                     {
-                      "text": "=slot1Label != \"\" ? upper(slot1Label) : upper(field(metric(slot1Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"shortLabel\"))",
+                      "text": "=slot1Label != \"\" ? upper(slot1Label) : upper(field(slot1Reading, \"shortLabel\"))",
                       "font": {
                         "family": "=labelFontFamily",
                         "size": "=labelFontSize",
@@ -970,7 +1047,7 @@
                   "spacing": 3,
                   "runs": [
                     {
-                      "text": "=field(metric(slot2Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"value\")",
+                      "text": "=field(slot2Reading, \"value\")",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize",
@@ -981,15 +1058,15 @@
                       "monospacedDigits": true
                     },
                     {
-                      "text": "=field(metric(slot2Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\")",
-                      "if": "=field(metric(slot2Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\") != \"\"",
+                      "text": "=field(slot2Reading, \"unit\")",
+                      "if": "=field(slot2Reading, \"unit\") != \"\"",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize * unitScale",
                         "weight": "=valueFontWeight"
                       },
                       "color": "=valueColor",
-                      "opacity": 0.76,
+                      "opacity": 0.85,
                       "minimumScaleFactor": 0.7
                     }
                   ]
@@ -997,7 +1074,7 @@
                 {
                   "runs": [
                     {
-                      "text": "=slot2Label != \"\" ? upper(slot2Label) : upper(field(metric(slot2Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"shortLabel\"))",
+                      "text": "=slot2Label != \"\" ? upper(slot2Label) : upper(field(slot2Reading, \"shortLabel\"))",
                       "font": {
                         "family": "=labelFontFamily",
                         "size": "=labelFontSize",
@@ -1022,7 +1099,7 @@
                   "spacing": 3,
                   "runs": [
                     {
-                      "text": "=field(metric(slot3Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"value\")",
+                      "text": "=field(slot3Reading, \"value\")",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize",
@@ -1033,15 +1110,15 @@
                       "monospacedDigits": true
                     },
                     {
-                      "text": "=field(metric(slot3Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\")",
-                      "if": "=field(metric(slot3Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\") != \"\"",
+                      "text": "=field(slot3Reading, \"unit\")",
+                      "if": "=field(slot3Reading, \"unit\") != \"\"",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize * unitScale",
                         "weight": "=valueFontWeight"
                       },
                       "color": "=valueColor",
-                      "opacity": 0.76,
+                      "opacity": 0.85,
                       "minimumScaleFactor": 0.7
                     }
                   ]
@@ -1049,7 +1126,7 @@
                 {
                   "runs": [
                     {
-                      "text": "=slot3Label != \"\" ? upper(slot3Label) : upper(field(metric(slot3Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"shortLabel\"))",
+                      "text": "=slot3Label != \"\" ? upper(slot3Label) : upper(field(slot3Reading, \"shortLabel\"))",
                       "font": {
                         "family": "=labelFontFamily",
                         "size": "=labelFontSize",
@@ -1074,7 +1151,7 @@
                   "spacing": 3,
                   "runs": [
                     {
-                      "text": "=field(metric(slot4Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"value\")",
+                      "text": "=field(slot4Reading, \"value\")",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize",
@@ -1085,15 +1162,15 @@
                       "monospacedDigits": true
                     },
                     {
-                      "text": "=field(metric(slot4Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\")",
-                      "if": "=field(metric(slot4Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"unit\") != \"\"",
+                      "text": "=field(slot4Reading, \"unit\")",
+                      "if": "=field(slot4Reading, \"unit\") != \"\"",
                       "font": {
                         "family": "=valueFontFamily",
                         "size": "=valueFontSize * unitScale",
                         "weight": "=valueFontWeight"
                       },
                       "color": "=valueColor",
-                      "opacity": 0.76,
+                      "opacity": 0.85,
                       "minimumScaleFactor": 0.7
                     }
                   ]
@@ -1101,7 +1178,7 @@
                 {
                   "runs": [
                     {
-                      "text": "=slot4Label != \"\" ? upper(slot4Label) : upper(field(metric(slot4Metric, paceUnit, distanceUnit, elevationUnit, temperatureUnit), \"shortLabel\"))",
+                      "text": "=slot4Label != \"\" ? upper(slot4Label) : upper(field(slot4Reading, \"shortLabel\"))",
                       "font": {
                         "family": "=labelFontFamily",
                         "size": "=labelFontSize",
@@ -1120,7 +1197,8 @@
         {
           "type": "spacer"
         }
-      ]
+      ],
+      "if": "=visibleCount > 0"
     }
   ]
 }

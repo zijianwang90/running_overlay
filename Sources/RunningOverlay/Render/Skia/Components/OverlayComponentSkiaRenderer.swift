@@ -2233,7 +2233,18 @@ enum OverlayComponentSkiaRenderer {
         let horizontal = direction == .horizontal
         let spacingPixels = spacing * space.scale
         var flexibleCount = 0
-        let sizes: [CGSize] = children.map { child in
+        var baselines: [Int: Double] = [:]
+        var ascent = 0.0
+        var belowBaseline = 0.0
+        let sizes: [CGSize] = children.enumerated().map { index, child in
+            if horizontal, (child.alignSelf ?? crossAlign) == .firstTextBaseline,
+               let measured = baselineMeasurement(child.node, space: space),
+               let first = measured.lines.first {
+                baselines[index] = first.ascent
+                ascent = max(ascent, first.ascent)
+                belowBaseline = max(belowBaseline, measured.totalHeight - first.ascent)
+                return CGSize(width: measured.width, height: measured.totalHeight)
+            }
             if case .spacer(let length, _) = child.node {
                 if length == nil { flexibleCount += 1 }
                 let main = (length ?? 0) * space.scale
@@ -2245,7 +2256,7 @@ enum OverlayComponentSkiaRenderer {
         let crossSizes = sizes.map { horizontal ? $0.height : $0.width }
         let contentMain = mainSizes.reduce(0, +)
             + spacingPixels * Double(max(children.count - 1, 0))
-        let contentCross = crossSizes.max() ?? 0
+        let contentCross = max(crossSizes.max() ?? 0, ascent + belowBaseline)
         let contentOrigin = space.point(frame?.origin ?? .zero)
         let containerSize: CGSize
         if let frame {
@@ -2281,6 +2292,8 @@ enum OverlayComponentSkiaRenderer {
             switch alignment {
             case .start, .stretch:
                 crossOffset = 0
+            case .firstTextBaseline:
+                crossOffset = ascent - (baselines[index] ?? ascent)
             case .center:
                 crossOffset = (availableCross - childCross) / 2
             case .end:
@@ -2301,6 +2314,22 @@ enum OverlayComponentSkiaRenderer {
             bounds: CGRect(origin: contentOrigin, size: containerSize),
             placements: placements
         )
+    }
+
+    /// Only unframed text participates. Other children keep their start alignment.
+    private static func baselineMeasurement(
+        _ node: OverlayComponentResolvedNode, space: DrawSpace
+    ) -> TextMeasurement? {
+        switch node {
+        case .opacity(_, let content):
+            return baselineMeasurement(content, space: space)
+        case let .text(_, text, font, _, _, _, maxWidth, lineHeight, tracking, true) where !text.isEmpty:
+            return measureText(
+                text, font: font, maxWidth: maxWidth, lineHeight: lineHeight, tracking: tracking, space: space
+            )
+        default:
+            return nil
+        }
     }
 
     private static func intrinsicSize(

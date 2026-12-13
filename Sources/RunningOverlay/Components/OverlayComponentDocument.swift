@@ -69,6 +69,19 @@ struct OverlayComponentDefinition: Equatable {
         params.first { $0.id == id }
     }
 
+    /// Inspector conditions use the same declared defaults as the renderer.
+    func visibleParameters(
+        overrides: [String: OverlayJSONValue],
+        data: any OverlayComponentDataProviding
+    ) -> [OverlayComponentParam] {
+        let context = OverlayComponentEvaluationContext(
+            parameters: defaultParameters().merging(parameterValues(from: overrides)) { _, value in value },
+            data: data,
+            componentSize: size
+        )
+        return params.filter { $0.whenExpression?.evaluate(in: context).isTruthy ?? true }
+    }
+
     func defaultParameters() -> [String: OverlayComponentValue] {
         Dictionary(uniqueKeysWithValues: params.map { ($0.id, $0.defaultValue) })
     }
@@ -301,6 +314,7 @@ enum OverlayComponentCrossAlignment: String, Equatable {
     case start
     case center
     case end
+    case firstTextBaseline
     /// Start-aligned; a child stack is also sized to the container's cross
     /// extent so its flexible spacers can distribute the extra length.
     case stretch

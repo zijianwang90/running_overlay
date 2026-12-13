@@ -3,7 +3,7 @@
   "elements" : [
     {
       "component" : {
-        "digest" : "sha256:14789374c73b4435d4c58288a16e2dd5aea63189f128d391c4e2f7974dec2819",
+        "digest" : "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
         "id" : "studio.numeric",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -1303,7 +1303,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:14789374c73b4435d4c58288a16e2dd5aea63189f128d391c4e2f7974dec2819",
+        "digest" : "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
         "id" : "studio.numeric",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -2603,7 +2603,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:14789374c73b4435d4c58288a16e2dd5aea63189f128d391c4e2f7974dec2819",
+        "digest" : "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
         "id" : "studio.numeric",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -6514,7 +6514,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:14789374c73b4435d4c58288a16e2dd5aea63189f128d391c4e2f7974dec2819",
+        "digest" : "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
         "id" : "studio.numeric",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -7815,7 +7815,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:14789374c73b4435d4c58288a16e2dd5aea63189f128d391c4e2f7974dec2819",
+        "digest" : "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
         "id" : "studio.numeric",
         "source" : "bundled",
         "version" : "1.0.0"
@@ -9116,7 +9116,7 @@
     },
     {
       "component" : {
-        "digest" : "sha256:14789374c73b4435d4c58288a16e2dd5aea63189f128d391c4e2f7974dec2819",
+        "digest" : "sha256:dd59bc63ee8ebe6ac4cd9d11395c1c0b04a3b878463afa485e179470335bab1c",
         "id" : "studio.numeric",
         "source" : "bundled",
         "version" : "1.0.0"

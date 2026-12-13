@@ -14,15 +14,15 @@
   "license": "MIT",
   "size": "content",
   "padding": [
-    "=showBackground ? paddingX : 0",
-    "=showBackground ? paddingY : 0"
+    "=hasSurface ? paddingX : 0",
+    "=hasSurface ? paddingY : 0"
   ],
   "minSize": [
     "=minWidth",
     "=minHeight"
   ],
   "background": {
-    "color": "=showBackground ? backgroundColor : \"#00000000\"",
+    "color": "=stylePreset == \"contrast\" ? \"#06090FF5\" : (hasSurface ? backgroundColor : \"#00000000\")",
     "radius": "=backgroundRadius"
   },
   "params": [
@@ -187,6 +187,78 @@
         }
       ],
       "default": "heartRate"
+    },
+    {
+      "id": "layoutPreset",
+      "type": "enum",
+      "label": {
+        "en": "Arrangement",
+        "zh-Hans": "排列"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "classic",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "classic",
+          "label": {
+            "en": "Classic",
+            "zh-Hans": "经典"
+          }
+        },
+        {
+          "value": "stacked",
+          "label": {
+            "en": "Stacked",
+            "zh-Hans": "堆叠"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stylePreset",
+      "type": "enum",
+      "label": {
+        "en": "Style",
+        "zh-Hans": "风格"
+      },
+      "section": {
+        "en": "Layout",
+        "zh-Hans": "布局"
+      },
+      "default": "broadcast",
+      "options": [
+        {
+          "value": "minimal",
+          "label": {
+            "en": "Minimal",
+            "zh-Hans": "极简"
+          }
+        },
+        {
+          "value": "broadcast",
+          "label": {
+            "en": "Broadcast",
+            "zh-Hans": "转播"
+          }
+        },
+        {
+          "value": "contrast",
+          "label": {
+            "en": "Contrast",
+            "zh-Hans": "高对比"
+          }
+        }
+      ]
     },
     {
       "id": "paceUnit",
@@ -498,7 +570,7 @@
       "max": 200,
       "step": 1,
       "unit": "pt",
-      "default": 28,
+      "default": 32,
       "advanced": true
     },
     {
@@ -603,9 +675,16 @@
             "en": "End",
             "zh-Hans": "末尾"
           }
+        },
+        {
+          "value": "firstTextBaseline",
+          "label": {
+            "en": "Baseline",
+            "zh-Hans": "基线"
+          }
         }
       ],
-      "default": "start",
+      "default": "firstTextBaseline",
       "when": "=showUnit",
       "advanced": true
     },
@@ -631,7 +710,7 @@
       "max": 200,
       "step": 1,
       "unit": "pt",
-      "default": 20,
+      "default": 16,
       "when": "=showUnit",
       "advanced": true
     },
@@ -704,7 +783,7 @@
           }
         }
       ],
-      "default": "medium",
+      "default": "semibold",
       "when": "=showUnit"
     },
     {
@@ -718,7 +797,7 @@
         "en": "Unit",
         "zh-Hans": "单位"
       },
-      "default": "#FFFFFFFF",
+      "default": "#FFFFFFD9",
       "when": "=showUnit"
     },
     {
@@ -732,7 +811,7 @@
       "max": 80,
       "step": 1,
       "unit": "pt",
-      "default": 8,
+      "default": 4,
       "when": "=showUnit",
       "advanced": true
     },
@@ -761,7 +840,8 @@
         "en": "Label",
         "zh-Hans": "标签"
       },
-      "default": false
+      "default": false,
+      "when": "=layoutPreset == \"classic\""
     },
     {
       "id": "labelText",
@@ -776,7 +856,7 @@
       },
       "maxLength": 64,
       "default": "",
-      "when": "=showLabel",
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))",
       "description": {
         "en": "Leave empty to use the metric name.",
         "zh-Hans": "留空则使用指标名称。"
@@ -820,7 +900,7 @@
         }
       ],
       "default": "top",
-      "when": "=showLabel",
+      "when": "=layoutPreset == \"classic\" && showLabel",
       "advanced": true
     },
     {
@@ -831,7 +911,7 @@
         "zh-Hans": "字体"
       },
       "default": "system",
-      "when": "=showLabel",
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))",
       "advanced": true
     },
     {
@@ -845,8 +925,8 @@
       "max": 200,
       "step": 1,
       "unit": "pt",
-      "default": 16,
-      "when": "=showLabel",
+      "default": 12,
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))",
       "advanced": true
     },
     {
@@ -918,8 +998,8 @@
           }
         }
       ],
-      "default": "medium",
-      "when": "=showLabel"
+      "default": "semibold",
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))"
     },
     {
       "id": "labelColor",
@@ -932,8 +1012,8 @@
         "en": "Label",
         "zh-Hans": "标签"
       },
-      "default": "#FFFFFFFF",
-      "when": "=showLabel"
+      "default": "#FFFFFFC7",
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))"
     },
     {
       "id": "labelSpacing",
@@ -946,8 +1026,8 @@
       "max": 80,
       "step": 1,
       "unit": "pt",
-      "default": 8,
-      "when": "=showLabel",
+      "default": 2,
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))",
       "advanced": true
     },
     {
@@ -962,7 +1042,7 @@
         "zh-Hans": "标签"
       },
       "default": false,
-      "when": "=showLabel && (metricId == \"heartRate\" || metricId == \"heartRateZone\")"
+      "when": "=(layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel)) && (metricId == \"heartRate\" || metricId == \"heartRateZone\")"
     },
     {
       "id": "showIcon",
@@ -975,7 +1055,8 @@
         "en": "Icon",
         "zh-Hans": "图标"
       },
-      "default": true
+      "default": true,
+      "when": "=layoutPreset == \"classic\""
     },
     {
       "id": "iconName",
@@ -990,7 +1071,7 @@
       },
       "maxLength": 128,
       "default": "",
-      "when": "=showIcon",
+      "when": "=(layoutPreset == \"classic\" && showIcon)",
       "description": {
         "en": "Leave empty to use the metric icon.",
         "zh-Hans": "留空则使用指标默认图标。"
@@ -1034,7 +1115,7 @@
         }
       ],
       "default": "leading",
-      "when": "=showIcon",
+      "when": "=(layoutPreset == \"classic\" && showIcon)",
       "advanced": true
     },
     {
@@ -1068,7 +1149,7 @@
         }
       ],
       "default": "center",
-      "when": "=showIcon",
+      "when": "=(layoutPreset == \"classic\" && showIcon)",
       "advanced": true
     },
     {
@@ -1086,8 +1167,8 @@
       "max": 200,
       "step": 1,
       "unit": "pt",
-      "default": 22,
-      "when": "=showIcon"
+      "default": 24,
+      "when": "=(layoutPreset == \"classic\" && showIcon)"
     },
     {
       "id": "iconColor",
@@ -1101,7 +1182,7 @@
         "zh-Hans": "图标"
       },
       "default": "#FFFFFFFF",
-      "when": "=showIcon"
+      "when": "=(layoutPreset == \"classic\" && showIcon)"
     },
     {
       "id": "iconSpacing",
@@ -1115,7 +1196,7 @@
       "step": 1,
       "unit": "pt",
       "default": 8,
-      "when": "=showIcon",
+      "when": "=(layoutPreset == \"classic\" && showIcon)",
       "advanced": true
     },
     {
@@ -1130,7 +1211,7 @@
         "zh-Hans": "图标"
       },
       "default": false,
-      "when": "=showIcon && (metricId == \"heartRate\" || metricId == \"heartRateZone\")"
+      "when": "=(layoutPreset == \"classic\" && showIcon) && (metricId == \"heartRate\" || metricId == \"heartRateZone\")"
     },
     {
       "id": "showBackground",
@@ -1143,7 +1224,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": true
+      "default": true,
+      "when": "=stylePreset == \"broadcast\""
     },
     {
       "id": "backgroundColor",
@@ -1156,8 +1238,8 @@
         "en": "Appearance",
         "zh-Hans": "外观"
       },
-      "default": "#00000038",
-      "when": "=showBackground"
+      "default": "#0C121DA6",
+      "when": "=stylePreset == \"broadcast\" && showBackground"
     },
     {
       "id": "backgroundRadius",
@@ -1174,8 +1256,8 @@
       "max": 100,
       "step": 1,
       "unit": "pt",
-      "default": 6,
-      "when": "=showBackground"
+      "default": 12,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && showBackground)"
     },
     {
       "id": "paddingX",
@@ -1188,8 +1270,8 @@
       "max": 100,
       "step": 1,
       "unit": "pt",
-      "default": 10,
-      "when": "=showBackground",
+      "default": 14,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && showBackground)",
       "advanced": true
     },
     {
@@ -1203,8 +1285,8 @@
       "max": 100,
       "step": 1,
       "unit": "pt",
-      "default": 6,
-      "when": "=showBackground",
+      "default": 8,
+      "when": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && showBackground)",
       "advanced": true
     },
     {
@@ -1214,15 +1296,12 @@
         "en": "Min Width",
         "zh-Hans": "最小宽度"
       },
-      "section": {
-        "en": "Background",
-        "zh-Hans": "背景"
-      },
       "min": 0,
       "max": 2000,
       "step": 1,
       "unit": "pt",
-      "default": 0
+      "default": 0,
+      "advanced": true
     },
     {
       "id": "minHeight",
@@ -1231,20 +1310,41 @@
         "en": "Min Height",
         "zh-Hans": "最小高度"
       },
-      "section": {
-        "en": "Background",
-        "zh-Hans": "背景"
-      },
       "min": 0,
       "max": 2000,
       "step": 1,
       "unit": "pt",
-      "default": 0
+      "default": 0,
+      "advanced": true
     }
   ],
   "bindings": {
     "hrZone": {
       "signal": "zone.heartRate"
+    },
+    "reading": {
+      "value": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit)"
+    },
+    "hasIcon": {
+      "value": "=layoutPreset == \"classic\" && showIcon"
+    },
+    "hasUnit": {
+      "value": "=showUnit && reading.unit != \"\""
+    },
+    "caption": {
+      "value": "=labelText != \"\" ? labelText : reading.label"
+    },
+    "hasLabel": {
+      "value": "=caption != \"\" && (layoutPreset == \"stacked\" || (layoutPreset == \"classic\" && showLabel))"
+    },
+    "captionSide": {
+      "value": "=layoutPreset == \"stacked\" ? \"top\" : labelPosition"
+    },
+    "hasSurface": {
+      "value": "=stylePreset == \"contrast\" || (stylePreset == \"broadcast\" && showBackground)"
+    },
+    "zoneMetric": {
+      "value": "=metricId == \"heartRate\" || metricId == \"heartRateZone\""
     }
   },
   "nodes": [
@@ -1253,20 +1353,21 @@
       "id": "content",
       "direction": "=(iconPosition == \"top\" || iconPosition == \"bottom\") ? \"vertical\" : \"horizontal\"",
       "crossAlign": "=(iconPosition == \"top\" || iconPosition == \"bottom\") ? \"start\" : iconAlign",
-      "spacing": "=showIcon ? iconSpacing : 0",
+      "spacing": "=hasIcon ? iconSpacing : 0",
       "children": [
         {
           "type": "symbol",
-          "name": "=iconName != \"\" ? iconName : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).icon",
+          "name": "=iconName != \"\" ? iconName : reading.icon",
           "frame": [
             0,
             0,
             "=iconSize",
             "=iconSize"
           ],
-          "color": "=iconFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, iconColor) : iconColor",
+          "color": "=iconFollowsZone && zoneMetric ? coalesce(hrZone.color, iconColor) : iconColor",
           "alignSelf": "=iconAlign",
-          "if": "=showIcon && (iconPosition == \"top\" || iconPosition == \"leading\")"
+          "if": "=hasIcon && (iconPosition == \"top\" || iconPosition == \"leading\")",
+          "rendering": "fit"
         },
         {
           "type": "stack",
@@ -1276,101 +1377,38 @@
           "children": [
             {
               "type": "text",
-              "text": "=(labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label)",
+              "text": "=caption",
               "font": {
                 "family": "=labelFont",
                 "size": "=labelSize",
                 "weight": "=labelWeight"
               },
-              "color": "=labelFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, labelColor) : labelColor",
-              "tracking": "=labelSize * 0.1",
-              "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"top\""
+              "color": "=labelFollowsZone && zoneMetric ? coalesce(hrZone.color, labelColor) : labelColor",
+              "tracking": "=labelSize * 0.055",
+              "if": "=hasLabel && captionSide == \"top\""
             },
             {
               "type": "spacer",
               "length": "=labelSpacing",
-              "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"top\""
+              "if": "=hasLabel && captionSide == \"top\""
             },
             {
               "type": "stack",
               "id": "row",
               "direction": "horizontal",
-              "crossAlign": "=unitAlign",
-              "alignSelf": "stretch",
-              "if": "=!(showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && (labelPosition == \"leading\" || labelPosition == \"trailing\"))",
+              "crossAlign": "center",
               "children": [
                 {
                   "type": "text",
-                  "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit",
-                  "font": {
-                    "family": "=unitFont",
-                    "size": "=unitSize",
-                    "weight": "=unitWeight"
-                  },
-                  "color": "=unitFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, unitColor) : unitColor",
-                  "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"leading\""
-                },
-                {
-                  "type": "spacer",
-                  "length": "=unitSpacing",
-                  "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"leading\""
-                },
-                {
-                  "type": "text",
-                  "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).value",
-                  "font": {
-                    "family": "=valueFont",
-                    "size": "=valueSize",
-                    "weight": "semibold"
-                  },
-                  "color": "=valueFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, valueColor) : valueColor",
-                  "tracking": "=-valueSize * 0.012"
-                },
-                {
-                  "type": "spacer"
-                },
-                {
-                  "type": "spacer",
-                  "length": "=unitSpacing",
-                  "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"trailing\""
-                },
-                {
-                  "type": "text",
-                  "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit",
-                  "font": {
-                    "family": "=unitFont",
-                    "size": "=unitSize",
-                    "weight": "=unitWeight"
-                  },
-                  "color": "=unitFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, unitColor) : unitColor",
-                  "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"trailing\""
-                }
-              ]
-            },
-            {
-              "type": "stack",
-              "id": "rowWithLabel",
-              "direction": "horizontal",
-              "crossAlign": "start",
-              "alignSelf": "stretch",
-              "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && (labelPosition == \"leading\" || labelPosition == \"trailing\")",
-              "children": [
-                {
-                  "type": "text",
-                  "text": "=(labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label)",
+                  "text": "=caption",
                   "font": {
                     "family": "=labelFont",
                     "size": "=labelSize",
                     "weight": "=labelWeight"
                   },
-                  "color": "=labelFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, labelColor) : labelColor",
-                  "tracking": "=labelSize * 0.1",
-                  "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"leading\""
-                },
-                {
-                  "type": "spacer",
-                  "length": "=labelSpacing",
-                  "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"leading\""
+                  "color": "=labelFollowsZone && zoneMetric ? coalesce(hrZone.color, labelColor) : labelColor",
+                  "tracking": "=labelSize * 0.055",
+                  "if": "=hasLabel && captionSide == \"leading\""
                 },
                 {
                   "type": "stack",
@@ -1380,119 +1418,104 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit",
+                      "text": "=reading.unit",
                       "font": {
                         "family": "=unitFont",
                         "size": "=unitSize",
                         "weight": "=unitWeight"
                       },
-                      "color": "=unitFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, unitColor) : unitColor",
-                      "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"leading\""
-                    },
-                    {
-                      "type": "spacer",
-                      "length": "=unitSpacing",
-                      "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"leading\""
+                      "color": "=unitFollowsZone && zoneMetric ? coalesce(hrZone.color, unitColor) : unitColor",
+                      "if": "=hasUnit && unitPosition == \"leading\""
                     },
                     {
                       "type": "text",
-                      "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).value",
+                      "text": "=reading.value",
                       "font": {
                         "family": "=valueFont",
                         "size": "=valueSize",
                         "weight": "semibold"
                       },
-                      "color": "=valueFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, valueColor) : valueColor",
+                      "color": "=valueFollowsZone && zoneMetric ? coalesce(hrZone.color, valueColor) : valueColor",
                       "tracking": "=-valueSize * 0.012"
                     },
                     {
-                      "type": "spacer",
-                      "length": "=unitSpacing",
-                      "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"trailing\""
-                    },
-                    {
                       "type": "text",
-                      "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit",
+                      "text": "=reading.unit",
                       "font": {
                         "family": "=unitFont",
                         "size": "=unitSize",
                         "weight": "=unitWeight"
                       },
-                      "color": "=unitFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, unitColor) : unitColor",
-                      "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"trailing\""
+                      "color": "=unitFollowsZone && zoneMetric ? coalesce(hrZone.color, unitColor) : unitColor",
+                      "if": "=hasUnit && unitPosition == \"trailing\""
                     }
-                  ]
-                },
-                {
-                  "type": "spacer"
-                },
-                {
-                  "type": "spacer",
-                  "length": "=labelSpacing",
-                  "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"trailing\""
+                  ],
+                  "spacing": "=unitSpacing"
                 },
                 {
                   "type": "text",
-                  "text": "=(labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label)",
+                  "text": "=caption",
                   "font": {
                     "family": "=labelFont",
                     "size": "=labelSize",
                     "weight": "=labelWeight"
                   },
-                  "color": "=labelFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, labelColor) : labelColor",
-                  "tracking": "=labelSize * 0.1",
-                  "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"trailing\""
+                  "color": "=labelFollowsZone && zoneMetric ? coalesce(hrZone.color, labelColor) : labelColor",
+                  "tracking": "=labelSize * 0.055",
+                  "if": "=hasLabel && captionSide == \"trailing\""
                 }
-              ]
+              ],
+              "spacing": "=max(labelSpacing, 6)"
             },
             {
               "type": "spacer",
               "length": "=unitSpacing",
-              "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"bottom\""
+              "if": "=hasUnit && unitPosition == \"bottom\""
             },
             {
               "type": "text",
-              "text": "=metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit",
+              "text": "=reading.unit",
               "font": {
                 "family": "=unitFont",
                 "size": "=unitSize",
                 "weight": "=unitWeight"
               },
-              "color": "=unitFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, unitColor) : unitColor",
-              "if": "=showUnit && metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).unit != \"\" && unitPosition == \"bottom\"",
-              "alignSelf": "=unitAlign"
+              "color": "=unitFollowsZone && zoneMetric ? coalesce(hrZone.color, unitColor) : unitColor",
+              "if": "=hasUnit && unitPosition == \"bottom\"",
+              "alignSelf": "=unitAlign == \"firstTextBaseline\" ? \"start\" : unitAlign"
             },
             {
               "type": "spacer",
               "length": "=labelSpacing",
-              "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"bottom\""
+              "if": "=hasLabel && captionSide == \"bottom\""
             },
             {
               "type": "text",
-              "text": "=(labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label)",
+              "text": "=caption",
               "font": {
                 "family": "=labelFont",
                 "size": "=labelSize",
                 "weight": "=labelWeight"
               },
-              "color": "=labelFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, labelColor) : labelColor",
-              "tracking": "=labelSize * 0.1",
-              "if": "=showLabel && (labelText != \"\" ? labelText : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).label) != \"\" && labelPosition == \"bottom\""
+              "color": "=labelFollowsZone && zoneMetric ? coalesce(hrZone.color, labelColor) : labelColor",
+              "tracking": "=labelSize * 0.055",
+              "if": "=hasLabel && captionSide == \"bottom\""
             }
           ]
         },
         {
           "type": "symbol",
-          "name": "=iconName != \"\" ? iconName : metric(metricId, paceUnit, distanceUnit, elevationUnit, durationFormat, clockFormat, dateFormat, oscillationUnit, temperatureUnit).icon",
+          "name": "=iconName != \"\" ? iconName : reading.icon",
           "frame": [
             0,
             0,
             "=iconSize",
             "=iconSize"
           ],
-          "color": "=iconFollowsZone && (metricId == \"heartRate\" || metricId == \"heartRateZone\") ? coalesce(hrZone.color, iconColor) : iconColor",
+          "color": "=iconFollowsZone && zoneMetric ? coalesce(hrZone.color, iconColor) : iconColor",
           "alignSelf": "=iconAlign",
-          "if": "=showIcon && (iconPosition == \"bottom\" || iconPosition == \"trailing\")"
+          "if": "=hasIcon && (iconPosition == \"bottom\" || iconPosition == \"trailing\")",
+          "rendering": "fit"
         }
       ]
     }

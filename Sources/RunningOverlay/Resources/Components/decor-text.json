@@ -7,12 +7,12 @@
   "license": "MIT",
   "size": "content",
   "params": [
-    { "id": "text", "type": "string", "label": "Text", "section": "Content", "maxLength": 512, "default": "Hello" },
+    { "id": "text", "type": "string", "label": "Text", "section": "Content", "maxLength": 512, "default": "Morning Run" },
     { "id": "textWidth", "type": "number", "label": "Width", "section": "Content", "min": 8, "max": 2048, "step": 1, "default": 240 },
     { "id": "textHeight", "type": "number", "label": "Height", "section": "Content", "min": 8, "max": 2048, "step": 1, "default": 80 },
-    { "id": "fontFamily", "type": "font", "label": "Font", "advanced": true, "default": "Menlo" },
-    { "id": "fontSize", "type": "number", "label": "Size", "advanced": true, "min": 1, "max": 300, "step": 1, "default": 36 },
-    { "id": "fontWeight", "type": "enum", "label": "Weight", "advanced": true, "default": "regular", "options": [
+    { "id": "fontFamily", "type": "font", "label": "Font", "advanced": true, "default": "system" },
+    { "id": "fontSize", "type": "number", "label": "Size", "advanced": true, "min": 1, "max": 300, "step": 1, "default": 32 },
+    { "id": "fontWeight", "type": "enum", "label": "Weight", "advanced": true, "default": "semibold", "options": [
       { "value": "ultraLight", "label": "Ultra Light" }, { "value": "light", "label": "Light" },
       { "value": "regular", "label": "Regular" }, { "value": "medium", "label": "Medium" },
       { "value": "semibold", "label": "Semibold" }, { "value": "bold", "label": "Bold" },
@@ -23,7 +23,7 @@
     ] },
     { "id": "lineHeight", "type": "number", "label": "Line Height", "advanced": true, "min": 0.5, "max": 3, "step": 0.1, "default": 1.2 },
     { "id": "tracking", "type": "number", "label": "Tracking", "advanced": true, "min": -10, "max": 30, "step": 0.1, "default": 0 },
-    { "id": "autoFit", "type": "bool", "label": "Auto Fit", "advanced": true, "default": false },
+    { "id": "autoFit", "type": "bool", "label": "Auto Fit", "advanced": true, "default": true },
     { "id": "fillMode", "type": "enum", "label": "Fill", "section": "Appearance", "default": "solid", "options": [
       { "value": "solid", "label": "Solid" }, { "value": "gradient", "label": "Gradient" }
     ] },
