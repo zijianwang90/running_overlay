@@ -1,6 +1,6 @@
 # Route Map Overlay Design
 
-Last updated: 2026-11-09
+Last updated: 2026-12-13
 
 > **Status: bundled component.** The native `.routeMap` element and
 > `RouteMapOverlayDetailView` were removed without migration (ADR 0015). Route
@@ -18,12 +18,9 @@ Last updated: 2026-11-09
 > was removed from the component node format and attached bars are always
 > hidden by the resolver. Phase F below is historical.
 
-> **Inspector / UI design has its own spec.** See
-> [`docs/design/overlays/route-map/route-map-overlay-ui.md`](../design/overlays/route-map/route-map-overlay-ui.md) and
-> [`docs/design/overlays/route-map/route-map-overlay-ui.spec.json`](../design/overlays/route-map/route-map-overlay-ui.spec.json)
-> for header, sections, controls, density tokens, and per-control model
-> mapping. This module doc owns rendering architecture, GPS data, map snapshot
-> caching, animation behavior, privacy, costs, and phase planning.
+> The [bundled definition](../../Sources/RunningOverlay/Resources/Components/route-map.json)
+> declares current controls. The [design notes](../design/overlays/route-map/route-map-overlay-ui.md)
+> and implementation phases below include earlier native UI proposals.
 
 ## 1. Module Goal
 
@@ -42,45 +39,15 @@ Last updated: 2026-11-09
 
 ## 3. User-Facing Styles
 
-首批样式建议：
-
-- Minimal Route: 无底图或弱背景，只显示白色/品牌色轨迹、起点、终点和距离。
-- Gradient Route: 轨迹颜色按配速、心率、海拔或时间渐变。
-- Glow Route: 适合暗色视频或夜跑，路线带发光描边。
-- Bold + Inner Glow: 粗线条加内发光，适合复杂树林、城市背景。
-- Dashed Route: 虚线轨迹，作为轻量装饰图层。
-- Map Style: 带地图底图，展示道路、水域、公园、地名和完整路线。
-
-布局建议：
-
-- 角落小地图：左上、右上、左下、右下。
-- 居中路线徽章：适合片头或结尾总结。
-- 全屏地图段落：适合独立导出一段路线介绍。
-- Picture-in-picture：半透明地图卡片叠在视频上。
+`stylePreset` 提供 Minimal、Broadcast（默认）和 Contrast。地图底图、
+路线颜色与标记通过各自的参数配置。组件位置、缩放和整体特效由宿主管理。
 
 ## 4. Controls
 
-Inspector 控件需要覆盖这些维度：
-
-- Route line: solid / gradient color mode, plus a Glow switch in Route Line.
-- Route color: 固定色、渐变色、按指标映射。
-- Route color mode: solid / gradient (3-stop configurable colors).
-- Metric mapping: pace, heart rate, elevation, distance, elapsed time。
-- Line width: 1 px 到 24 px，随项目分辨率缩放。
-- Glow: 开关、强度、颜色、半径。
-- Start/end markers: 起点与终点可独立开关并设置颜色；开启时当前版本统一渲染为 dot。End marker color defaults to a 3x3 black/white checkerboard finish preset.
-- Marker style (current scope): dot / hidden only. Pin / flag artwork is deferred.
-- Current position marker: 可独立开关并设置颜色；开启时当前版本统一渲染为 dot。
-- Legend (v2): hide / minimal / start+finish+distance / gradient band.
-- Map background style (v1): none / dark / light / terrain / satellite.
-- Map opacity, map zoom, and points-of-interest visibility.
-- Map opacity and route opacity。
-- Map shape: square, circle。
-- Edge fade out: solid edge / gradient edge, with fade amount.
-- Layout: normalized X/Y, scale, anchor position, aspect ratio lock。
-- Crop/padding: route bounds padding，避免轨迹贴边。
-
-首版可以先做 Minimal、Gradient、Glow、Map 四种，虚线和复杂 legend 后置。
+- 地图容器可调整宽高、形状、圆角、边框和边缘渐隐。
+- 底图可调整样式、透明度、缩放和兴趣点显示。
+- 路线支持纯色、三色渐变和发光。起点、终点和当前位置分别配置标记样式与颜色。
+- 如需展示指标，单独添加 `studio.stats-bar`，它不会改变地图的布局或选区。
 
 ## 5. Data Requirements
 
@@ -149,7 +116,7 @@ struct RouteGeometry: Equatable {
 3. 计算 route bounds 和目标 aspect ratio。
 4. 将经纬度投影到 2D overlay rect。Map Style 使用 Web Mercator；无底图样式可以用同一投影保证一致。
 5. 按当前 elapsed time 拆分 completed route 和 remaining route。
-6. 根据独立的 map / line / marker / stats bar 设置绘制底图、路线、进度点、起终点、legend。
+6. 根据独立的 map / line / marker 设置绘制底图、路线、进度点、起终点、legend。
 7. 导出时在共享 SwiftUI Route Map 视图中复用相同 layout 和 geometry cache。
 
 ## 8. Animation Behavior
@@ -214,7 +181,7 @@ struct RouteGeometry: Equatable {
 - 本地地图缓存路径
 - 当前活动的地图 bounds
 
-## 12. Implementation Phases
+## 12. Implementation Phases (Historical)
 
 Phase A: GPS data foundation
 
@@ -246,7 +213,7 @@ Phase D: Advanced polish
 - 起终点隐私模糊。Pending.
 - 模板 schema migration。Ongoing — 每次新增字段都通过 `decodeIfPresent` 默认值兜底，旧模板可直接加载。
 
-Phase E: Container presets, map dim controls, edge fade fix (current revision)
+Phase E: Container presets, map dim controls, edge fade fix
 
 - 新增 `OverlayRouteMapContainerPreset` 枚举：`squareHardEdge` / `circleHardEdge` /
   `squareGradientEdge` / `circleGradientEdge`，每个预设对应一组 shape /
@@ -277,7 +244,7 @@ Phase E: Container presets, map dim controls, edge fade fix (current revision)
   fade amount 下圆角退化成尖角；共享 Background Padding 现在会扩大地图容器，
   同时 route content rect 反向预留该 padding，避免路线本体随背景一起外扩。
 
-Phase F: Stats Bar (current revision)
+Phase F: Stats Bar
 
 - 新增 `RouteMapStatsMetric` / `RouteMapStatsBarSlot` / `OverlayRouteMapStatsBarConfig` 数据模型。
 - 替换左下角 Start/Finish legend 小卡片为横向 Stats Bar（附在地图容器正下方）。
@@ -292,7 +259,7 @@ Phase F: Stats Bar (current revision)
 - `Inside` 模式下 Stats Bar 背景不再使用 bar 自身圆角，改为按外层容器形状/圆角裁切，实现与容器底边（或顶边）一体化视觉。
 - Stats Bar 位于 Left/Right 时，渲染强制使用纵向堆叠（top-to-bottom），并将 `Item Gap` 作为纵向行间距。
 
-Phase G: Export Map Snapshot Preload (current revision)
+Phase G: Export Map Snapshot Preload
 
 - 新增共享的 `RouteMapSnapshotRequestBuilder`，Preview 和 Export 都从同一份
   `OverlayRouteMapRenderLayout` 输入生成 `MapSnapshotRequest`，避免两条路径的
@@ -306,7 +273,7 @@ Phase G: Export Map Snapshot Preload (current revision)
 - 如果 MapKit snapshot 请求失败或没有 GPS geometry，Route Map 仍回退到本地
   grid 背景，路线、marker、Stats Bar 继续正常导出。
 
-Phase G.1: Route line and marker inspector cleanup (current revision)
+Phase G.1: Route line and marker inspector cleanup
 
 - `Color Mode` 现在直接决定路线线条用 Solid 还是 Gradient；选择 Gradient
   Route Style 不再覆盖 Inspector 中的 Solid 选择。
@@ -315,7 +282,7 @@ Phase G.1: Route line and marker inspector cleanup (current revision)
 - Start 与 End marker 新增独立颜色字段；Moving marker 继续使用独立颜色字段，
   并新增与起终点一致的 style 控制。
 
-Phase G.2: Stable MapKit snapshot appearance (current revision)
+Phase G.2: Stable MapKit snapshot appearance
 
 - `MapKitMapSnapshotProvider` 显式为每次 `MKMapSnapshotter` 请求设置
   appearance，不再让同一项目的地图底图跟随 macOS 当前浅色 / 深色外观变化。

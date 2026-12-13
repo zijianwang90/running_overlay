@@ -88,6 +88,22 @@ should use deterministic geometry and synthetic data. Avoid network-backed
 maps, current time, locale-sensitive content, or fonts that differ across
 supported systems.
 
+## Component regression checks
+
+```sh
+python3 scripts/check-component-schema.py
+./scripts/test.sh 'OverlayComponent|ComponentAuthoring|ComponentAIAuthoring|OverlayTemplateTests'
+```
+
+The schema check covers loader keys, published and served authoring files,
+bundled definitions and examples. The focused suites exercise invalid input,
+expressions, sampling, Inspector edits, template digests and package round
+trips. Use the [m159 configuration](development/skia-sdk.md#verification-and-performance)
+to include drawing and parity tests. Run `./scripts/visual-test.sh` for the
+route map snapshot as well. That snapshot alone cannot establish parity for
+all components. Keep existing thresholds and request review for changed
+reference images.
+
 ## Skia Renderer Tests
 
 The Skia renderer tests are compiled only when `SKIA_DIR` points at the
@@ -152,7 +168,9 @@ SKIA_DIR=/path/to/skia-prebuilt SKIA_GPU=1 ./scripts/check.sh
 
 ## Performance Tests
 
-Performance comparisons must use a documented project snapshot with no private
+Start with the [synthetic Release export](development/performance.md) for a
+repeatable comparison without a local project. For project-specific cases,
+use a documented project snapshot with no private
 media paths or activity data. Record toolchain, hardware class, settings, and
 before/after measurements. Performance snapshots are not committed when they
 contain local source paths.

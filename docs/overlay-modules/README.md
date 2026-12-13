@@ -1,8 +1,17 @@
 # Featured Overlay Modules
 
-Last updated: 2026-05-13
+Last updated: 2026-12-13
 
-This directory collects product and engineering notes for high-impact overlay modules. These modules are larger than basic text metrics and may need dedicated data models, rendering paths, external services, caching, and export verification.
+The [bundled definitions](../../Sources/RunningOverlay/Resources/Components/)
+declare current Inspector parameters and presets. The notes below cover host
+data, rendering and design history. Retired native controls can still appear
+in historical design sections. See [Component runtime](../development/component-runtime.md)
+for the boundary between an editable instance and a host render model.
+
+For a metric strip add [Stats Bar](../../Sources/RunningOverlay/Resources/Components/stats-bar.json)
+as its own component. It supports up to four metric slots with separate
+labels, units, typography, dividers and a background. Its placement and
+selection bounds are independent of charts and maps.
 
 Current module notes:
 

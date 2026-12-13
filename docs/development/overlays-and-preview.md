@@ -14,16 +14,10 @@ views and the SDK-free path remain on main for several releases, with a
 pre-cleanup archive at `archive/swiftui-renderer-2026-11-04` on origin. See
 [ADR 0012](../adr/0012-staged-legacy-renderer-retirement.md) before removing them.
 
-### Phase 5: Overlay Editing
+## Overlay Editing
 
-- Status: in progress.
-- Add overlay element creation.
-- Render overlay elements over preview.
-- Support selection, dragging, scaling.
-- Implement initial font controls.
-- Bind elements to sampled FIT data at playhead.
-
-Current implementation:
+See [Component runtime](component-runtime.md) for the data flow and
+[Component development](component-development.md) for the change checklist.
 
 - `OverlayValueFormatter` formats overlay values from `ActivityTimeline` at the current playhead.
 - `ActivityTimeline` supports interpolation for distance, heart rate, pace, elevation, cadence, power, and calories.
@@ -41,40 +35,32 @@ Current implementation:
 - Inspector supports selected overlay font family, font weight, font size (value text), scale, color presets, independent label/unit controls, and advanced background controls.
 - SwiftUI overlay previews route configurable text through the shared overlay font helper. macOS system UI font family aliases such as `SF Pro` and `SF Pro Display` render with `Font.system(size:weight:)` to avoid SwiftUI font descriptor weight diagnostics. Custom font families resolve through AppKit to the concrete PostScript face for the selected weight before creating `Font.custom(...)`, so multi-weight families such as JetBrains Mono use their Regular/Medium/SemiBold/Bold faces. Visible weight changes still depend on whether that family provides matching weight faces, so single-weight families such as Monaco may not visibly respond to every weight option.
 - Numeric readings (heart rate, HR zone, pace, average and lap pace, calories, elapsed and real time, date, distance, elevation and elevation gain, cadence, power, running dynamics, temperature, grade) are the bundled `studio.numeric` component (ADR 0014). The Overlay Pool Metrics tab adds one preset per metric through `OverlayComponentLibraryItem.numericPresets`; the Inspector is the generated `OverlayComponentDetailView`. The native numeric element types, `NumericOverlayDetailView`, text presets, the Skia/SwiftUI numeric renderers and the numeric-only `OverlayStyle` fields and setters were removed without migration: decoding drops saved elements of those types (`OverlayTemplateElementList`) and opening a project reports how many were removed. Custom Numeric, the manual temperature fallback, numeric background fade/blur and border, and separate value/label/unit opacity were dropped with them.
-- `OverlayMetric` is the metric vocabulary shared by components (`metric(id, unit...)`), interval HUD slots, running gauge regions and route-map stats slots. `OverlayValueFormatter.components(for: OverlayMetric, unit:customLabel:activity:elapsedTime:)` is the one numeric formatter; `components(for: OverlayElementType, ...)` only describes non-metric overlays for layer-list previews and chart labels. Elapsed Time renders active elapsed time from `ActivityTimeline.activeElapsedTime(at:)`.
+- `OverlayMetric` is the metric vocabulary shared by components (`metric(id, unit...)`), interval HUD slots and running gauge regions. `OverlayValueFormatter.components(for: OverlayMetric, unit:customLabel:activity:elapsedTime:)` is the one numeric formatter; `components(for: OverlayElementType, ...)` only describes non-metric overlays for layer-list previews and chart labels. Elapsed Time renders active elapsed time from `ActivityTimeline.activeElapsedTime(at:)`.
 - Components are top-leading anchored. Preview drag of a component uses the canvas pointer location plus a grab offset and the top-leading snap/clamp path, the behavior native numeric overlays had.
-- `NumericOverlayDetailView`'s shared swatch and font shortcuts live in `InspectorPresets`; the `InspectorDense*` primitives are unchanged in `InspectorDenseComponents.swift`.
+- Shared swatch and font shortcuts live in `InspectorPresets`; the `InspectorDense*` primitives are unchanged in `InspectorDenseComponents.swift`.
 - Shared background Fade Out uses `OverlayFeatherMaskRenderer`, a distance-field rounded-rectangle alpha mask reused by SwiftUI preview and Route Map rendering. The mask fades only the background surface to transparent; it does not fade foreground text/icons or sample/blur the underlying video.
 - Running Gauge is an MCP example using the host runningGauge node.
 - The running gauge component exposes its dial, ring, tick, divider, region, and typography parameters through the generated component Inspector.
 - Route Map is the bundled `studio.route-map` component, backed by FIT GPS latitude/longitude when present; its native element type and detail view were removed without migration (ADR 0015).
 - Route Map exposes line color mode, glow, border, edge fade, zoom, points of interest and typography controls through the generated component Inspector.
 - Route Map preview attempts a MapKit snapshot when the map background is enabled and falls back to a local dark grid when a snapshot is unavailable.
-- Route Map export preloads MapKit snapshots once before MOV/PNG rasterization and passes them into the shared SwiftUI Route Map view as static render assets; if snapshot loading fails, export falls back to the local route/map grid.
+- Route Map export preloads MapKit snapshots once before MOV/PNG rasterization and makes them available to the renderer as static assets; if snapshot loading fails, export falls back to the local route/map grid.
 - Component route-map nodes are expanded by `OverlayComponentSkiaRenderer.routeMapHostElements` before snapshot requests and asset preloading, so a component map uses the same snapshot cache and fallback as the former native element.
 - Inspector supports normalized X/Y position entry plus shadow opacity and radius controls.
-- Up and down arrow keys nudge the selected overlay element vertically by one percent of the preview canvas.
+- Arrow keys nudge an unlocked selected overlay by one output pixel, or ten with Shift. Otherwise left and right step the playhead by one project frame.
 - OverlayComponentLibraryItem supplies both the grouped Overlay Pool and bundled lookup. Metrics uses five groups, Visuals uses Route & Progress, Training and Information, and Components exposes Basics alongside user components and drafts. All bundled tiles use ProjectDocument.addComponentFromLibrary. Authoring examples have no bundled lookup or migration.
 - Inspector shows a dark outer state when no overlay element is selected, but it only contains `Added Overlays`; it no longer carries the selectable overlay catalog.
 - Inspector added-overlay rows show icon, type, live value preview, visibility toggle, lock toggle, delete, and detail navigation without sorting affordances.
 - Added Overlays rows expose a context menu (`Copy Properties` / `Paste Properties`) for overlay configuration transfer.
 - Overlay visibility now gates both preview and export rendering across Skia and the SwiftUI oracle.
 - Overlay lock is persisted and currently blocks Preview canvas selection/drag plus position writes in `ProjectDocument.moveOverlay` / `setOverlayPosition`.
-- Overlay configuration paste is category-gated through `OverlayElementType.pasteCategory`; components paste only to components, and each native module pastes within its own category.
-- Distance Timeline is the bundled `studio.distance-timeline` component with minimal, dense, sport, splits, glass, neon, lower-third, and route presets, backed by the native `DistanceTimelineStyle` renderer; the native element type and detail view were removed without migration (ADR 0015).
-- Distance Timeline preview/export rendering supports distinct progress treatments, optional system-icon media slots for sport/lower-third, border/background controls, ticks, marker, glow, fade amount, route elevation underlay, and sampled GPS route geometry when available.
-- Distance Timeline Value is separate from Label, owns the value font controls, can be disabled, can switch between current/total distance and current distance only, switches metric/imperial units, and supports a Custom Values master toggle that expands four inline metric slots with independent group gap, item gap, size, color, and opacity. Group gap offsets the whole custom group without compressing custom text or changing item gap.
-- Distance Timeline Value stays top-anchored while Progress Gap adjusts only the distance from the Value row to the progress track.
-- Distance Timeline adds fine-grained controls for Value-to-progress gap, Progress Marker style/color, Label font/color/size/weight and Label-to-Value gap, plus Axis Label font/color/size/weight. Preview and export use the same `DistanceTimelineStyle` fields.
+- `OverlayElementType.pasteCategory` gates property paste. All addable components share the component category.
+- Distance Timeline, Elevation Chart and Route Map offer Minimal, Broadcast and Contrast. Check the bundled definition's `params` for editable fields. Swift render presets can include additional choices that do not appear in the Inspector.
+- [Distance Timeline](../overlay-modules/distance-timeline-overlay.md) separates value and label settings and uses the shared `DistanceTimelineStyle` for host drawing.
 - Charts and maps no longer draw attached stats bars (2026-11-09). `studio.stats-bar` is a standalone bundled component with up to four host-formatted metric slots, its own background, dividers and typography; the `statsBar` component-node field was removed, and the resolver always hides the native preset bars. Distance Timeline's former Percent content and the shared Stats Bar inspector controls are historical.
-- Dense and Splits Distance Timeline progress fills render as solid bars; tick marks and axis labels provide the technical/split visual detail.
-- The Glass preset no longer fakes a glass fill; its background is disabled until a real blur/material effect is implemented.
-- Distance Timeline axis labels use separate **Start / Finish** and **More Points** toggles, each with its own below/above placement and offset; Mode switches start/finish copy vs distance numerals (`0 <unit>` origin); Axis typography also styles the optional marker distance label. Marker size is a dedicated scale multiplier on the progress marker.
+- Distance Timeline endpoints and intermediate distance labels have separate visibility, placement and offset controls. Axis typography also styles the optional marker distance label.
 - Distance Timeline background/border bounds expand to cover Axis Labels. Preview selection uses the same dynamic bounds.
-- Metric picker menus for Distance Timeline custom values, Running Gauge regions, and Interval HUD Bar metric rows derive their selectable activity metrics from `ActivityMetricCatalog.selectableElementTypes`. Adding a new numeric activity metric to `OverlayElementType` should make it appear in these menus after adding the enum bridge case.
-- Distance Timeline ticks expose density control.
-- Distance Timeline media slots use the generic `OverlayIconSlot` model; the current UI exposes it only for Distance Timeline, but the Codable data and deterministic SVG renderer are reusable by other overlay modules.
-- Distance Timeline SVG import embeds static or animated SVG source in `OverlayStyle.distanceTimeline.mediaSlot`; preview and export sample animated SVG from overlay elapsed time so rendered frames are deterministic.
+- `ActivityMetricCatalog.selectableMetrics` supplies selectable `OverlayMetric` values to composite models. Check each model's mapping and the component parameter options when adding a metric.
 - Interval Timeline is the bundled `studio.interval-timeline` component, a horizontal interval-workout schedule overlay that complements Interval HUD Bar: it uses existing `ActivityTimeline.laps`, renders as a compact title-free timeline rail, keeps the current lap centered and enlarged by default, and summarizes hidden repetitions for high-count workouts such as `1min x25`. The native element type and detail view were removed without migration (ADR 0015). See `docs/design/overlays/interval-timeline/interval-timeline-overlay-ui.md` and `docs/overlay-modules/interval-timeline-overlay.md`.
 - Interval Timeline modes are explicit: Centered shows a neighbor window, while Full shows all enabled segments. Full mode supports Equal and Duration segment layouts, and Timeline controls can independently hide WU, Rest, and CD segments.
 - In Full + Equal mode, the Current Width slider starts at `Equal` and can increase the current segment's target share without changing the default equal-width layout.
@@ -83,10 +69,10 @@ Current implementation:
 - Interval Countdown is the bundled `studio.interval-countdown` component, a compact circular current-segment timer for structured workouts. It uses `structure.segment` host data (current lap, remaining time, group color) and general component nodes. The native `intervalCountdown` element type was removed without migration (ADR 0015). See `docs/design/overlays/interval-countdown/interval-countdown-overlay-ui.md` and `docs/overlay-modules/interval-countdown-overlay.md`.
 - Interval Work Summary is the bundled `studio.interval-work-summary` component, a short-lived post-work-lap card for structured workouts. It reads `structure.lastWork` (most recent completed active lap and completion age) and stays hidden outside its display window. The native `intervalWorkSummary` element type was removed without migration (ADR 0015). See `docs/design/overlays/interval-work-summary/interval-work-summary-overlay-ui.md` and `docs/overlay-modules/interval-work-summary-overlay.md`.
 - Zone Edge Bar is the bundled `studio.zone-edge-bar` component, an independent HR/pace zone overlay for edge-pinned or free placement. It reads Project Settings HR/pace zones and thresholds, renders current and threshold markers, supports horizontal and vertical bars, and shares the HR-zone palette used by Project Settings and Interval HUD Bar. The native element type and detail view were removed without migration (ADR 0015). See `docs/design/overlays/zone-edge-bar/zone-edge-bar-overlay-ui.md` and `docs/overlay-modules/zone-edge-bar-overlay.md`.
-- Elevation chart components (`studio.elevation-chart`, host-drawn `elevationChart` node) render line/area charts with playhead markers; Smoothing filters quantized elevation samples and draws curved paths in both preview and export, including Progress mode. Current marker sizes are resolved in `OverlayRenderModel` from the shared canvas scale and the marker size multiplier so preview and SwiftUI export remain proportional. The native element type and detail view were removed without migration (ADR 0015).
+- Elevation chart components (`studio.elevation-chart`, host-drawn `elevationChart` node) render line/area charts with playhead markers; Smoothing filters quantized elevation samples and draws curved paths in both preview and export, including Progress mode. Current marker sizes are resolved in `OverlayRenderModel` from the shared canvas scale and the marker size multiplier so preview and export remain proportional. The native element type and detail view were removed without migration (ADR 0015).
 - Running gauge components render circular ticks, a progress ring, section dividers, and core run metrics in both preview and export.
 - Route Map overlays render the route path, start marker, finish marker, and current-position marker in both preview and export.
-- `OverlayRenderModel` provides the shared layout data used by SwiftUI preview and AVFoundation export rendering.
+- `OverlayRenderModel` supplies shared layout helpers for host-drawn nodes in Skia preview and export.
 - Preview overlay positions, drag deltas, guides, font sizes, padding, and chart dimensions are based on the fitted project canvas inside the preview area, so resizing split panes keeps overlays anchored to the same normalized video position.
 - Preview can show 90%/80% safety guides and center crosshairs from an in-preview header toggle.
 - Preview draws temporary snap guide lines while an overlay drag is actively snapped; these lines are non-interactive and live only in Preview editing, not export rendering.
@@ -193,7 +179,7 @@ Open engineering decisions:
 - Whether template IDs should be stable UUIDs or derived from filenames.
 - How to handle missing future style fields when reading old templates.
 
-## Declarative Overlay Components (Experimental)
+## Declarative Overlay Components
 
 The v0.1 component runtime kernel lives in
 `Sources/RunningOverlay/Components/`. It loads and strictly validates
@@ -206,8 +192,8 @@ A `.component` overlay element stores an `OverlayComponentInstance`:
 `OverlayTemplateElement.component` holds the id/version/digest/source,
 `definition` for imported or project components, and `assets` (base64-keyed
 package paths) when image nodes reference assets; `params` holds the authored
-values. `OverlayComponentRegistry` parses and caches definitions by canonical
-digest plus asset path set, and `OverlayComponentSkiaRenderer` draws the
+values. `OverlayComponentRegistry` caches bundled definitions by ID, version and
+digest, and embedded definitions by canonical digest plus asset path set, and `OverlayComponentSkiaRenderer` draws the
 resolved tree through the shared preview/export Skia context. On project or
 template load, a bundled reference whose exact digest is no longer shipped is
 refreshed to the host's current definition for the same id and version; the
@@ -221,8 +207,8 @@ them with contain/fill fit.
 
 The editor wiring is:
 
-- Overlay Pool → Components lists `OverlayComponentLibraryItem.all` (bundled
-  `studio.*` definitions, read-only) and offers **Import Component…**, which
+- The Overlay Pool groups `OverlayComponentLibraryItem.all` across Metrics,
+  Visuals and Components. The Components tab offers **Import Component…**, which
   opens a package folder, `.rocomponent` ZIP archive or component JSON file.
   Import validation errors are shown in an alert with their JSON paths.
 - The same panel's **My Components** section lists definitions carried by the
@@ -234,11 +220,10 @@ The editor wiring is:
   and CRC verification. `__MACOSX/` and `.DS_Store` metadata is ignored.
 - `ProjectDocument.addComponentFromLibrary` and `importComponentPackage` each
   add one undo point; `addComponentElement` remains the shared mutation.
-- `OverlayComponentDetailView` generates the Inspector: Layout rows plus one
-  collapsible section per declared `section` (first-appearance order), with
-  controls chosen from `params.range`/step/style. Slider edits are continuous
-  and share one undo transaction; fields, toggles, menus and color wells are
-  discrete edits. `when` expressions hide controls against current data.
+- `OverlayComponentDetailView` presents presets, primary sections, Layout,
+  Effects, Advanced and component metadata. Advanced and metadata start
+  collapsed. `when` controls visibility. Sliders share one undo transaction
+  per gesture. Fields, toggles, menus and color wells use discrete edits.
 - **Duplicate to My Components** promotes a bundled element to an embedded
   project reference; bundled definitions themselves are never edited.
 
@@ -248,13 +233,9 @@ The editor wiring is:
 an equivalent declarative-component layout on the same Skia raster surface and
 reports changed pixels, maximum and mean channel deltas, and the bounding box of
 changed pixels. Set `PARITY_DUMP_DIR` to also write both renders as PNGs.
-`OverlayComponentParityTests` holds the Decor Solid Color pilots (rectangle and
-rounded rectangle, with and without element opacity) at exact thresholds. The
-numeric pilots and the 13-case `studio.numeric` parity suite ran against the
-native numeric renderer until ADR 0014 removed it; their exact-parity results
-are recorded in the November 2026 project log. The pilots found and fixed two real defects: element opacity was
-applied both as a layer and again per node, and components drew their own
-opacity layer while ignoring the host's element-level glow and shadow entirely.
+The chart, route, interval, weather and zone suites exercise host-drawn
+nodes. The original numeric and decor comparison renderers have retired.
+Keep opacity, glow and shadow on the host layer.
 
 Text nodes gained an optional `tracking` value (to match the native value line's
 `-fontSize * 0.012`) and an optional `frame`: without a frame a text node
@@ -327,30 +308,13 @@ swift run RunningOverlay --component-render path/to/Card.rocomponent \
 ```
 
 Validation works in every build and prints the id, version, digest and asset
-bytes. Rendering requires the Skia build; it uses default parameter values, no
+bytes. Rendering requires the Skia build. Without overrides it uses default parameter values, no
 activity data, a transparent canvas, and crops the PNG to the component's
 design size (measured size for content-sized definitions).
 
-Current limitations: the CLI render uses default parameters and no FIT data;
-bundled components currently ship without image assets; renaming a project
-component in place is not supported (export, edit the JSON and re-import);
-layout is limited to one-dimensional stacks and content-sized components, so
-wrapping, distribution and flexible sizing are not available. Adding the first component element raises
-the project schema to version 2, so this remains subject to the human review
-rules in `AGENTS.md` (project-file compatibility) and to pixel-parity evidence
-against native modules.
-
-- Format and data contract: `docs/overlay-components/spec-v0.1.md`.
-- Decision and gates: `docs/adr/0013-declarative-overlay-components.md`.
-- Tests: `OverlayComponentExpressionTests`, `OverlayComponentLoaderTests`,
-  `OverlayComponentMetricTests`,
-  `OverlayComponentDataTests`, `OverlayComponentResolverTests`,
-  `OverlayComponentIntegrationTests`, `OverlayComponentArchiveTests`,
-  `OverlayComponentParityTests`.
-- Fixtures: `Tests/RunningOverlayTests/Fixtures/Components/`.
-
-The next integration steps are M5d–M5e (legacy mapping, then native removal; see
-`docs/overlay-components/README.md`) and M6 (authoring guide and AI skill).
+Use the [component regression checks](../testing.md#component-regression-checks)
+after changing the runtime. Changes to project compatibility require focused
+human review.
 
 ### Component Authoring Commands
 

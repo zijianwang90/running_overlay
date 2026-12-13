@@ -1,6 +1,6 @@
 # Zone Edge Bar Overlay
 
-Last updated: 2026-06-16
+Last updated: 2026-12-13
 
 ## Module Goal
 
@@ -21,38 +21,17 @@ Zone Edge Bar reads the same global Project Settings physiology data as Interval
 
 Pace values of `0` or invalid values do not render a current-value marker. Threshold pace remains visible when configured and inside a pace zone.
 
-## Placement
+## Placement and rendering
 
-The overlay supports two placement modes:
+The [bundled component](../../Sources/RunningOverlay/Resources/Components/zone-edge-bar.json)
+uses the shared position and scale controls. Choose horizontal or vertical
+orientation and a marker side. Edge pinning belongs to the old native model.
+For a bar along the left edge, position it manually and choose trailing
+markers. Use leading markers at the right edge.
 
-- `Edge`: automatically pins to one video edge and centers along the opposite axis.
-- `Free`: uses the shared overlay position controls with editable length, thickness, and orientation.
-
-Edge marker direction points inward:
-
-- Top: marker below the bar.
-- Bottom: marker above the bar.
-- Left: marker to the right.
-- Right: marker to the left.
-
-Horizontal bars render Z1 → ZN from left to right. Vertical bars render Z1 at the bottom and ZN at the top.
-
-## Inspector Surface
-
-Inspector sections:
-
-- `Layout`: shared position, scale, opacity, visibility, and lock controls.
-- `Zone Bar`: metric, placement, edge/orientation, length, thickness, edge position, active-zone width/height, zone gap, inactive opacity, corner radius, bar-local border, and bar-local glow.
-- `Markers`: current marker, marker value, arrow size, threshold marker, and threshold size.
-- `Effects`: shared shadow controls for the full overlay group. Shared glow and fade-out rows are hidden because this overlay has no outer container surface for those effects.
-
-The overlay does not expose custom zone colors in v1. Colors remain shared with Project Settings, HR Zone numeric text, and Interval HUD Bar zone bars.
-
-## Rendering
-
-Preview and export use `OverlayRenderModel.zoneEdgeBarLayout(for:in:)` and `OverlaySharedZoneEdgeBarView`. The legacy PNG renderer also draws the module directly for calibration/export smoke coverage.
-
-The render rect includes marker space so edge and free placements do not clip the current or threshold markers. Arrow and threshold sizes scale from the bar thickness by default; `markerSizeScale` and `thresholdMarkerSizeScale` multiply those sizes and the reserved marker padding together, and the SwiftUI, Skia, and legacy renderers consume the same fields.
+Skia preview and export draw the resolved `segmentedBar`. The native
+`ZoneEdgeBarSkiaRenderer` supplies a comparison image in tests. The host
+provides the current and threshold zones, their colors and formatted values.
 
 ## Declarative Component Port
 
@@ -70,31 +49,37 @@ The port extended `segmentedBar` with the primitives this module needs:
 - Marker `scale`: the native `markerSizeScale` and
   `thresholdMarkerSizeScale` multipliers, clamped to 0.1...4.
 
-Native parity is exact for HR and pace metrics, horizontal `above` and free
-placements, top and bottom edge appearance, vertical free and left/right edge
-appearance, widened/thickened active zones, border on/off, glow, marker without
-its value pill, marker and threshold size scales, inactive opacity, zero corner
-radius and element scale 1.5.
+## Regression checks
 
-Rules that make the port pixel-faithful:
+`OverlayComponentZoneEdgeBarParityTests` compares the component with the
+native renderer at a matched bar position. Cases cover HR, pace, vertical
+and horizontal layouts, scale, border, glow and marker options. The edge
+cases supply a position explicitly. They do not imply automatic pinning.
 
-- Marker padding and the minimum arrow/text sizes are raw pixels in the native
-  renderer, so they are divided by `signal("host.scale")` in the definition.
-- The current-marker anchor uses the native asymmetry: horizontal callouts are
-  offset by their height plus the value text, vertical callouts by a fixed
-  84px pill allowance.
-- Edge placement cannot be reproduced by a component today: the host pins
-  `Edge` bars to the canvas edge and centers them, while a component is
-  positioned by the author. The port reproduces the pixels for a given rect and
-  leaves auto-pinning as future host work; the Inspector exposes orientation
-  and marker side instead of placement.
-- The component's content bounds reserve 64 design units of ink margin so the
-  outside callouts are not clipped; the authored position is that margin
-  outside the bar rect.
+The vertical current marker uses an 84-pixel allowance for its value pill.
+Check the visible text on both sides of the bar when changing margins.
+A correct bar frame alone cannot establish that the entire pill is visible.
 
-The native renderer stays as the parity oracle and as a render seed for the
-component; the native element type and its Inspector were removed without
-migration (ADR 0015).
+### Known baseline failure at `090447b`
+
+With a vertical bar and the current value enabled, the value pill can be
+clipped. The vertical free, left-edge and right-edge cases each differ from
+the native reference by 538 pixels on the 1280 × 720 test canvas. The
+maximum channel delta is 255 against a limit of 80. Preserve the threshold
+when fixing the bounds. The horizontal default should keep its compact frame.
+
+To reproduce with the [Skia SDK](../development/skia-sdk.md), run
+`./scripts/test.sh OverlayComponentZoneEdgeBarParityTests`. For a standalone
+PNG, use the [component rendering example](../development/component-development.md#try-a-component-locally)
+with `zone-edge-bar.json` and pass the following JSON file via `--component-params`.
+
+```json
+{
+  "orientation": "vertical", "markerSide": "trailing",
+  "markerEnabled": true, "markerShowsValue": true, "glowEnabled": false,
+  "length": 360, "fontSize": 12, "thickness": 10
+}
+```
 
 ## Out Of Scope For V1
 

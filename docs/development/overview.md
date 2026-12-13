@@ -9,92 +9,40 @@
 - Update documentation in the same step as product or implementation changes.
 - Project mutations should be routed through `ProjectDocument` methods so undo/redo, persistence, and future validation can be handled consistently.
 
-## 2. Proposed Technology Direction
+## 2. Technology
 
-This project is intended to be a native macOS application.
+The app targets macOS 15 or newer with Swift 6, Swift Package Manager and a
+generated Xcode project. SwiftUI hosts the editor with AppKit interaction
+surfaces. AVFoundation handles media and encoding. Product builds draw
+overlays through [Skia on Metal](skia-sdk.md). Projects use versioned JSON.
 
-Current bootstrap choice:
+## 3. Source map
 
-- Language: Swift.
-- UI: SwiftUI for the main app shell and panels.
-- Project bootstrap: Swift Package executable target.
+Under `Sources/RunningOverlay/`, follow the data across these directories.
 
-Initial recommendation for upcoming implementation:
+| Area | Responsibility |
+|---|---|
+| `App`, `UI` | Entry points, commands, editor panels, timeline interaction and preview composition |
+| `Project` | Document mutations, undo, project files, templates and settings |
+| `FitData`, `MediaImport`, `Timeline` | FIT/GPX samples, video metadata, clip placement and alignment |
+| `Components`, `Resources/Components` | Component runtime and shipped definitions |
+| `Authoring`, `Resources/Authoring` | Drafts, MCP tools and the published authoring contract |
+| `Overlay`, `Weather` | Element state, shared layout, formatting and host weather data |
+| `Render`, `Export` | Drawing, Metal sessions, frame sampling, encoding and editor packages |
 
-- Media preview and export: AVFoundation.
-- Timeline rendering UI: SwiftUI first, with AppKit interop if interaction precision requires it.
-- Default appearance: AppKit `darkAqua` with SwiftUI dark color scheme at the root view.
-- Activity parsing: keep focused FIT and GPX parsers behind one file-format router; evaluate external format libraries only when their quality and licensing justify the dependency.
-- Persistence: project document model encoded as JSON or a Swift-native document format during early development.
+`Sources/CSkiaBridge` exposes Skia to Swift. `Sources/OverlayPluginCore`
+contains the [native editor contracts](native-editor-plugins.md).
 
-Items to validate before implementation:
+## 4. Core data models
 
-- Whether transparent MOV export should use ProRes 4444 by default.
-- Whether AVFoundation can satisfy alpha export requirements directly for the selected codec and macOS deployment target.
-- Which FIT parser is reliable enough for Garmin-produced FIT files.
+`ProjectDocument` owns `ProjectSettings`, `ActivityTimeline`, media items,
+`TimelineModel` and `OverlayLayout`. A clip describes when to use source
+media. An activity record describes a sample on the activity axis. Keep the
+[time domains](../architecture.md#4-timing-model) explicit at their boundary.
 
-## 3. Suggested App Modules
-
-The implementation should evolve toward these boundaries:
-
-- `App`: app entry, window setup, commands, keyboard shortcuts.
-- `Project`: project document, settings, persistence.
-- `FitData`: FIT/GPX parsing, activity timeline, data sampling. The directory
-  name remains for source compatibility even though the subsystem accepts both
-  formats.
-- `MediaImport`: video import, metadata extraction, filename time parsing.
-- `Timeline`: tracks, clips, selection, zoom, playhead, alignment offsets.
-- `Overlay`: overlay element model, layout, styling, data binding.
-- `Preview`: video preview and overlay preview composition.
-- `Export`: shared frame renderer, MOV encoder, batch export, calibration PNG/MOV output, progress reporting.
-
-## 4. Core Data Models
-
-Initial model concepts:
-
-```text
-Project
-  settings: ProjectSettings
-  activity: ActivityTimeline
-  mediaItems: [MediaItem]
-  timeline: Timeline
-  overlayLayout: OverlayLayout
-
-ProjectSettings
-  resolution
-  frameRate
-  layerDataFrameRate
-  bitrate
-
-ActivityTimeline
-  startTimestamp
-  endTimestamp
-  duration
-  records: [ActivityRecord]
-
-MediaItem
-  id
-  fileURL
-  metadata
-  inferredStartTimestamp
-  duration
-  cameraGroupId
-
-TimelineClip
-  id
-  mediaItemId
-  trackId
-  activityStartTime
-  sourceStartTime
-  duration
-  alignmentOffset
-
-OverlayElement
-  id
-  type
-  frame
-  style
-  dataBinding
-```
-
-Timing values should use a high-precision representation such as `CMTime` for media and a consistent duration type for activity time. Conversion boundaries should be explicit.
+An `OverlayLayout` orders elements. Each `OverlayElement` carries position,
+scale, opacity, visibility, lock state and style. A component element also
+carries a definition reference and parameter overrides. The
+[component runtime](component-runtime.md) computes its draw tree and bounds
+at the requested sample time. See [Persistence](persistence.md) for the
+separate project and template representations.
