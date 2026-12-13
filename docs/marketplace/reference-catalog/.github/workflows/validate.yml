@@ -21,7 +21,7 @@ jobs:
           path: validator
           persist-credentials: false
       - name: Build validator
-        run: swift build --package-path validator -c release
+        run: swift build --package-path validator
       - name: Fetch published index
         run: |
           if [[ -n "${{ vars.MARKETPLACE_ORIGIN }}" ]]; then
@@ -29,7 +29,7 @@ jobs:
           fi
       - name: Validate
         run: |
-          app="$(swift build --package-path validator -c release --show-bin-path)/RunningOverlay"
+          app="$(swift build --package-path validator --show-bin-path)/RunningOverlay"
           args=(--marketplace-build content --marketplace-output "$RUNNER_TEMP/index.json")
           [[ -s previous-index.json ]] && args+=(--marketplace-previous previous-index.json)
           "$app" "${args[@]}"

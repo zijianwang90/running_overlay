@@ -27,10 +27,10 @@ jobs:
           path: validator
           persist-credentials: false
       - name: Build validator
-        run: swift build --package-path validator -c release
+        run: swift build --package-path validator
       - name: Build index against the live catalog
         run: |
-          app="$(swift build --package-path validator -c release --show-bin-path)/RunningOverlay"
+          app="$(swift build --package-path validator --show-bin-path)/RunningOverlay"
           args=(--marketplace-build content --marketplace-output site/catalog/index.json)
           if curl -fsSL "${{ vars.MARKETPLACE_ORIGIN }}/catalog/index.json" -o previous-index.json; then
             args+=(--marketplace-previous previous-index.json)
@@ -51,7 +51,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment:
-      name: marketplace-production
+      name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       pages: write
