@@ -17,6 +17,13 @@ This plan describes future work. Marketplace metadata lives outside both
 
 ## Product experience
 
+The Marketplace is a native module of the app, not a website. Users browse,
+preview and install inside a Marketplace window. The
+[content repository](https://github.com/zijianwang90/running-overlay-marketplace)
+and its GitHub Pages origin only serve the static index, thumbnails and
+release files that the app downloads; they have no browsing pages, and users
+never need to visit them.
+
 Open a shared Marketplace window from either the Overlay Pool or Templates
 Pool. Discover highlights curated collections and recent releases. Components
 and Templates share search, activity, metric, style, aspect ratio, placement,
