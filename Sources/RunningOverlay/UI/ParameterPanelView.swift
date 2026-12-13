@@ -114,13 +114,7 @@ private struct OverlayDetailHeader: View {
         }
         .padding(.leading, NumericTokens.panelPaddingX - 4)
         .padding(.trailing, NumericTokens.panelPaddingX)
-        .frame(height: NumericTokens.detailHeaderHeight)
-        .background(NumericTokens.panelBackgroundElevated)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(NumericTokens.borderSubtle)
-                .frame(height: 1)
-        }
+        .editorPanelHeaderStyle()
     }
 }
 
@@ -141,9 +135,6 @@ private struct ClipDetailView: View {
         VStack(spacing: 0) {
             if let clip = project.selectedClip(clipID) {
                 ClipDetailHeader(clip: clip)
-
-                Divider()
-                    .overlay(InspectorTheme.borderSubtle)
 
                 ScrollView {
                     VStack(spacing: 0) {
@@ -250,7 +241,7 @@ private func formatSeconds(_ seconds: TimeInterval) -> String {
     String(format: "%.2f s", seconds)
 }
 
-private struct ClipDetailHeader: View {
+struct ClipDetailHeader: View {
     @EnvironmentObject private var project: ProjectDocument
     let clip: TimelineClip
 
@@ -269,12 +260,7 @@ private struct ClipDetailHeader: View {
             }
         }
         .padding(.horizontal, NumericTokens.panelPaddingX)
-        .frame(height: NumericTokens.detailHeaderHeight)
-        .background(NumericTokens.panelBackgroundElevated)
-        .overlay(alignment: .bottom) {
-            Divider()
-                .overlay(NumericTokens.borderSubtle)
-        }
+        .editorPanelHeaderStyle()
     }
 }
 
