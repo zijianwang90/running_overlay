@@ -55,10 +55,10 @@ Skia checks in the PR validation section.
   renderer test ran. To force a full run, use CI's manual workflow dispatch
   on the PR branch. Scope detection errors fail the check rather than skip it.
 
-Full Skia validation also runs on every push to `main`, daily, and on manual
+Full Skia validation also runs on every push to `main` and on manual
 dispatch. The release workflow retains Skia-enabled tests, visual regression,
 and signed bundle validation. Investigate
-failures on `main` or scheduled runs promptly; manual visual approval covers
+failures on `main` promptly. Manual visual approval covers
 the reviewed revision and does not replace tests for subsequent changes.
 Current repository rules require `build-and-test`, not `skia-product`; verify
 the actual rules and required checks before relying on this policy.
