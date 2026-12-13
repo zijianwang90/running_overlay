@@ -539,7 +539,7 @@ Current implementation status:
 - MapKit is the first provider abstraction and the preview attempts `MKMapSnapshotter` when the map background is enabled.
 - When MapKit snapshot loading is unavailable, Route Map falls back to a local dark grid background.
 - The component renderer expands route-map nodes into the same snapshot requests and preloaded assets as the native route element, so component maps participate in map caching, preview and export.
-- Attached Stats Bar requirements are retired (2026-11-09). The component resolver always hides the native preset bars, and users add the standalone `studio.stats-bar` component wherever they want metric strips.
+- Attached Stats Bar requirements are retired (2026-11-09). Chart and map renderers ignore legacy bar settings. Users add the standalone `studio.stats-bar` component wherever they want metric strips.
 
 Remaining:
 
@@ -621,7 +621,7 @@ Export behavior:
 - If the dynamic rect reaches the full-frame fallback threshold, export must use a single full-frame render/draw path rather than layered drawing.
 - If the dynamic rect reaches the full-frame threshold but individual dynamic overlay rects remain small enough in aggregate, export may render those overlays separately into padded local images and composite them in one pixel-buffer pass.
 - Per-overlay and dynamic-region export compositing must convert SwiftUI top-left overlay rects into pixel-buffer draw rects so exported overlay positions match the editor preview.
-- In the per-overlay path, eligible Route Map overlays may cache the static route-map base once per export task and render only the current marker per sampled frame; this must be disabled when route-map stats bar content is visible.
+- In the per-overlay path, eligible Route Map overlays may cache the static route-map base once per export task and render only the current marker per sampled frame. Legacy attached Stats Bar settings must not affect cache eligibility for maps or elevation charts.
 - Full-frame fallback should render the full overlay frame directly, without the cropped layer wrapper used for dynamic-region rendering.
 - Long-running export rendering should release temporary rendering and CGContext objects promptly to reduce per-segment outliers.
 - Debug builds write task-level profiling files (`export_profile_<timestamp>.json` and `.csv`) into the destination folder after each completed export task; the files include summary totals, per-segment metrics, static/dynamic layer timings, render path, dynamic render rect, overlay counts, full-frame fallback count, per-overlay render metrics, and frame-level outlier metrics. Production builds export only the requested media output and do not write profiling sidecars.

@@ -114,7 +114,7 @@ struct ExportRenderPlan: Equatable {
                 elements: [element],
                 renderRect: paddedOverlayRect,
                 usesRouteMapStaticCache: Self.canUseRouteMapStaticCache(for: element, context: context),
-                usesElevationChartStaticFillCache: Self.canUseElevationChartStaticFillCache(for: element, context: context)
+                usesElevationChartStaticFillCache: Self.canUseElevationChartStaticFillCache(for: element)
             )
         }
         let overlayItems = individualOverlayItems
@@ -128,10 +128,7 @@ struct ExportRenderPlan: Equatable {
             : 0
         estimatedPerOverlayRenderCost = overlayRenderAreaRatio
             + Double(overlayItems.count) * Self.perOverlayItemOverhead
-        let cacheEligibleChartCount = overlayItems.filter { item in
-            item.elements.count == 1
-                && Self.canUseElevationChartStaticFillCache(for: item.elements[0], context: context)
-        }.count
+        let cacheEligibleChartCount = overlayItems.filter(\.usesElevationChartStaticFillCache).count
         let qualifiesForDispersedPerOverlay = overlayItems.count >= 2
             && cacheEligibleChartCount >= 2
             && maxIndividualOverlayAreaRatio < Self.perOverlayMaxIndividualAreaThreshold
@@ -149,8 +146,7 @@ struct ExportRenderPlan: Equatable {
         guard element.type == .routeMap else {
             return false
         }
-        let layout = OverlayRenderModel.routeMapLayout(for: element, in: context)
-        return layout.geometry != nil && (layout.statsBarLayout?.items.isEmpty ?? true)
+        return RouteGeometryBuilder.geometry(from: context.activity) != nil
     }
 
     /// Whether a full-profile elevation chart can use the static fill cache:
@@ -160,10 +156,9 @@ struct ExportRenderPlan: Equatable {
     /// cropping a baked lower-fill layer, so dual area is eligible too.
     ///
     /// Excludes charts whose per-frame content cannot be reduced to the marker:
-    /// progress-to-current mode (geometry grows), big numbers and a visible
-    /// stats bar (data text changes per frame), and the shared foreground glow
-    /// (applied to the whole composite, which the layered cache cannot match).
-    static func canUseElevationChartStaticFillCache(for element: OverlayElement, context: OverlayRenderContext) -> Bool {
+    /// progress-to-current mode grows the geometry, big numbers change per
+    /// frame, and foreground glow applies to the whole composite.
+    static func canUseElevationChartStaticFillCache(for element: OverlayElement) -> Bool {
         guard elevationChartStaticFillCacheEnabled else {
             return false
         }
@@ -181,10 +176,6 @@ struct ExportRenderPlan: Equatable {
             return false
         }
         guard !element.style.glowEnabled else {
-            return false
-        }
-        let layout = OverlayRenderModel.elevationChartLayout(for: element, in: context)
-        guard layout.statsBarLayout == nil else {
             return false
         }
         return true
@@ -1372,7 +1363,6 @@ struct SwiftUIOverlayVideoExporter {
         fillMode: .baseFill,
         showsLine: false,
         showsMarker: false,
-        showsStatsBar: false,
         showsBigNumbers: false,
         appliesOuterEffects: true
     )
@@ -1386,7 +1376,6 @@ struct SwiftUIOverlayVideoExporter {
         fillMode: .lowerOnly,
         showsLine: false,
         showsMarker: false,
-        showsStatsBar: false,
         showsBigNumbers: false,
         appliesOuterEffects: false
     )
@@ -1400,7 +1389,6 @@ struct SwiftUIOverlayVideoExporter {
         fillMode: .none,
         showsLine: true,
         showsMarker: false,
-        showsStatsBar: false,
         showsBigNumbers: false,
         appliesOuterEffects: false
     )
@@ -1415,7 +1403,6 @@ struct SwiftUIOverlayVideoExporter {
         fillMode: .none,
         showsLine: false,
         showsMarker: true,
-        showsStatsBar: false,
         showsBigNumbers: false,
         appliesOuterEffects: false
     )

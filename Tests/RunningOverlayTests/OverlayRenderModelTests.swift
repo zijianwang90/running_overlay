@@ -86,45 +86,58 @@ struct OverlayRenderModelTests {
         #expect(style.distanceTimelineAxisLabelTextTopY(trackRect: track, placement: .above, scaledGap: gap, textLineHeight: textH) == track.minY - gap - textH)
     }
 
-    @Test func distanceTimelineBottomStatsBarClearsAxisLabelsInsideAndOutside() throws {
+    @Test func legacyStatsBarsRoundTripWithoutChangingHostGeometry() throws {
         var style = OverlayStyle.default
         style.distanceTimeline.showAxisLabels = true
         style.distanceTimeline.showDistancePoints = true
-        style.distanceTimeline.statsBar.visible = true
-        style.distanceTimeline.statsBar.placement = .bottomAttached
+        style.distanceTimeline.statsBar.visible = false
+        style.elevationChart.statsBar.visible = false
+        style.routeMapStatsBar.visible = false
         let context = OverlayRenderContext(
-            canvasSize: OverlayRenderContext.referenceCanvasSize,
-            activity: sampleActivity(),
-            elapsedTime: 5
+            canvasSize: OverlayRenderContext.referenceCanvasSize, activity: sampleRouteActivity(), elapsedTime: 5
         )
+        let position = CGPoint(x: 0.5, y: 0.5)
+        var timeline = OverlayElement(type: .distanceTimeline, position: position, scale: 1, style: style)
+        var chart = OverlayElement(type: .elevationChart, position: position, scale: 1, style: style)
+        var map = OverlayElement(type: .routeMap, position: position, scale: 1, style: style)
+        let track = OverlayRenderModel.distanceTimelineLayout(for: timeline, in: context)
+        let profile = OverlayRenderModel.elevationChartLayout(for: chart, in: context)
+        let route = OverlayRenderModel.routeMapLayout(for: map, in: context)
 
-        var element = OverlayElement(type: .distanceTimeline, position: CGPoint(x: 0.5, y: 0.25), scale: 1, style: style)
-        var layout = OverlayRenderModel.distanceTimelineLayout(for: element, in: context)
-        let outsideRect = try #require(layout.distanceTimelineStatsBarRect())
-        #expect(outsideRect.minY > layout.distanceTimelineContentBounds().maxY)
-
-        element.style.distanceTimeline.statsBar.inside = true
-        layout = OverlayRenderModel.distanceTimelineLayout(for: element, in: context)
-        let insideRect = try #require(layout.distanceTimelineStatsBarRect())
-        #expect(insideRect.minY > layout.distanceTimelineContentBounds().maxY)
-        #expect(insideRect == outsideRect)
-    }
-
-    @Test func distanceTimelineSideStatsBarsClearMainContent() throws {
-        var style = OverlayStyle.default
         style.distanceTimeline.statsBar.visible = true
         style.distanceTimeline.statsBar.placement = .rightAttached
-        let element = OverlayElement(type: .distanceTimeline, position: CGPoint(x: 0.5, y: 0.25), scale: 1, style: style)
-        let context = OverlayRenderContext(
-            canvasSize: OverlayRenderContext.referenceCanvasSize,
-            activity: sampleActivity(),
-            elapsedTime: 5
-        )
+        style.elevationChart.statsBar.visible = true
+        style.elevationChart.statsBar.inside = true
+        style.routeMapStatsBar.visible = true
+        style.routeMapStatsBar.placement = .insideBottom
+        style.routeMapStatsBar.inside = true
+        let decoded = try JSONDecoder().decode(OverlayStyle.self, from: JSONEncoder().encode(style))
+        #expect(decoded.distanceTimeline.statsBar == style.distanceTimeline.statsBar)
+        #expect(decoded.elevationChart.statsBar == style.elevationChart.statsBar)
+        #expect(decoded.routeMapStatsBar == style.routeMapStatsBar)
+        timeline.style = decoded
+        chart.style = decoded
+        map.style = decoded
+        let restored = OverlayRenderModel.distanceTimelineLayout(for: timeline, in: context)
+        #expect(restored.trackRect == track.trackRect)
+        #expect(restored.distanceTimelineContentBounds() == track.distanceTimelineContentBounds())
+        #expect(OverlayRenderModel.elevationChartLayout(for: chart, in: context).chartHeight == profile.chartHeight)
+        #expect(OverlayRenderModel.routeMapLayout(for: map, in: context).contentRect == route.contentRect)
+    }
 
-        let layout = OverlayRenderModel.distanceTimelineLayout(for: element, in: context)
-        let statsRect = try #require(layout.distanceTimelineStatsBarRect())
-
-        #expect(statsRect.minX > layout.distanceTimelineContentBounds().maxX)
+    @Test func legacyPercentAndPresetDefaultsStillDecode() throws {
+        let decoder = JSONDecoder()
+        let legacy = try decoder.decode(DistanceTimelineStyle.self, from: Data(#"{"showPercent":true}"#.utf8))
+        #expect(legacy.statsBar.visible)
+        #expect(legacy.statsBar.slots.first?.metric == .progress)
+        for preset in [DistanceTimelinePreset.sport, .neon, .lowerThird] {
+            let data = try JSONEncoder().encode(["preset": preset])
+            let style = try decoder.decode(DistanceTimelineStyle.self, from: data)
+            #expect(style.statsBar.visible)
+            #expect(style.statsBar.placement == .rightAttached)
+            #expect(style.statsBar.height == (preset == .lowerThird ? 72 : 58))
+            #expect(style.statsBar.slots.filter(\.visible).map(\.metric) == [.progress])
+        }
     }
 
     @Test func distanceTimelinePresetLayoutIncludesSportMediaSlotAndRouteElevation() {
@@ -137,7 +150,6 @@ struct OverlayRenderModelTests {
 
         #expect(sportLayout.style.preset == .sport)
         #expect(sportLayout.mediaSlotRect != nil)
-        #expect(sportLayout.style.showPercent)
 
         var routeStyle = OverlayStyle.default
         routeStyle.distanceTimeline = .preset(.route)
@@ -185,55 +197,7 @@ struct OverlayRenderModelTests {
         #expect(layout.progress == 0.5)
         #expect(layout.samples == [100, 110])
         #expect(layout.style.preset == .gradientArea)
-        #expect(layout.statsBarItems.count == 3)
         #expect(layout.chartHeight == 146)
-    }
-
-    @Test func elevationChartInsideStatsBarReservesChartClearance() {
-        var style = OverlayStyle.default
-        style.elevationChart.statsBar.inside = true
-        let element = OverlayElement(type: .elevationChart, position: CGPoint(x: 0.5, y: 0.5), scale: 1, style: style)
-        let context = OverlayRenderContext(
-            canvasSize: OverlayRenderContext.referenceCanvasSize,
-            activity: sampleActivity(),
-            elapsedTime: 5
-        )
-
-        let layout = OverlayRenderModel.elevationChartLayout(for: element, in: context)
-
-        #expect(layout.style.statsBar.inside)
-        #expect(layout.chartHeight == 82)
-    }
-
-    @Test func elevationChartStatsBarLayoutScalesWithCanvasSize() throws {
-        var style = OverlayStyle.default
-        style.elevationChart.statsBar.visible = true
-        style.elevationChart.statsBar.height = 44
-        style.elevationChart.statsBar.valueFontSize = 18
-        style.elevationChart.statsBar.labelFontSize = 10
-        style.elevationChart.statsBar.itemSpacing = 8
-        let element = OverlayElement(type: .elevationChart, position: CGPoint(x: 0.5, y: 0.5), scale: 1, style: style)
-        let activity = sampleActivity()
-
-        let hd = OverlayRenderModel.elevationChartLayout(
-            for: element,
-            in: OverlayRenderContext(canvasSize: OverlayRenderContext.referenceCanvasSize, activity: activity, elapsedTime: 5)
-        )
-        let half = OverlayRenderModel.elevationChartLayout(
-            for: element,
-            in: OverlayRenderContext(canvasSize: CGSize(width: 640, height: 360), activity: activity, elapsedTime: 5)
-        )
-
-        let hdBar = try #require(hd.statsBarLayout)
-        let halfBar = try #require(half.statsBarLayout)
-
-        // 640x360 is exactly half the 1280x720 reference, so every scaled
-        // stats bar dimension and font must be exactly twice the half-size value.
-        #expect(abs(hdBar.rect.width - halfBar.rect.width * 2) < 0.001)
-        #expect(abs(hdBar.rect.height - halfBar.rect.height * 2) < 0.001)
-        #expect(abs(hdBar.valueFontSize - halfBar.valueFontSize * 2) < 0.001)
-        #expect(abs(hdBar.labelFontSize - halfBar.labelFontSize * 2) < 0.001)
-        #expect(abs(hdBar.itemSpacing - halfBar.itemSpacing * 2) < 0.001)
     }
 
     @Test func elevationChartCurrentMarkerScalesWithCanvasSizeAndMultiplier() {
@@ -257,40 +221,6 @@ struct OverlayRenderModelTests {
         #expect(abs(hd.markerHaloSize - half.markerHaloSize * 2) < 0.001)
         #expect(abs(hd.markerDotSize - half.markerDotSize * 2) < 0.001)
         #expect(abs(hd.markerRingSize - half.markerRingSize * 2) < 0.001)
-    }
-
-    @Test func elevationChartStatsBarLayoutAbsentWhenHidden() {
-        var style = OverlayStyle.default
-        style.elevationChart.statsBar.visible = false
-        let element = OverlayElement(type: .elevationChart, position: CGPoint(x: 0.5, y: 0.5), scale: 1, style: style)
-        let context = OverlayRenderContext(
-            canvasSize: OverlayRenderContext.referenceCanvasSize,
-            activity: sampleActivity(),
-            elapsedTime: 5
-        )
-
-        let layout = OverlayRenderModel.elevationChartLayout(for: element, in: context)
-
-        #expect(layout.statsBarLayout == nil)
-    }
-
-    @Test func elevationChartStatsBarLayoutPositionsInsideAboveCardBottom() {
-        var style = OverlayStyle.default
-        style.elevationChart.statsBar.visible = true
-        style.elevationChart.statsBar.inside = true
-        let element = OverlayElement(type: .elevationChart, position: CGPoint(x: 0.5, y: 0.5), scale: 1, style: style)
-        let context = OverlayRenderContext(
-            canvasSize: OverlayRenderContext.referenceCanvasSize,
-            activity: sampleActivity(),
-            elapsedTime: 5
-        )
-
-        let layout = OverlayRenderModel.elevationChartLayout(for: element, in: context)
-        let bar = layout.statsBarLayout
-
-        #expect(bar != nil)
-        // Inside bar sits within the card and clears the bottom padding.
-        #expect((bar?.rect.maxY ?? .greatestFiniteMagnitude) <= layout.rect.height - layout.verticalPadding + 0.001)
     }
 
     @Test func elevationChartSupportsWideCompactBottomStripLayout() {

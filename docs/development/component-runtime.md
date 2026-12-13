@@ -56,9 +56,10 @@ The chart, map and other host nodes adapt resolved fields to existing Swift
 render models. An internal `OverlayElementType` case can therefore be needed
 even when users cannot add it. Route map host elements also drive snapshot
 requests before rendering. Trace these consumers before deleting a style
-field. A useful counterexample is the attached Stats Bar. The resolver hides
-it for Distance Timeline, Elevation Chart and Route Map, while a separate
-`studio.stats-bar` instance owns its own bounds, metrics and styling.
+field. For example, Distance Timeline, Elevation Chart and Route Map retain
+legacy bar fields for project serialization. Host renderers ignore those
+fields even when a preset enables them. Only a separate `studio.stats-bar`
+instance samples the strip metrics and owns its bounds and styling.
 
 For a missing tile check the library and resource name. For a missing control
 check the parameter declaration and its `when` condition. For clipped output

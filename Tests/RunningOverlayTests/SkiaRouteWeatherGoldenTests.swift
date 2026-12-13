@@ -148,52 +148,27 @@ struct SkiaRouteWeatherGoldenTests {
         }
     }
 
-    @Test func routeMapStatsBarOutside() async throws {
-        try await OverlayPreferenceFixtures.withDefaults {
-            let element = routeElement { style in
+    @Test func legacyRouteStatsBarsLeavePixelsUnchanged() throws {
+        try OverlayPreferenceFixtures.withDefaults {
+            let baseline = routeElement { style in
                 style.routeMapBackgroundStyle = .none
-                style.shadowEnabled = false
-                style.routeMapStatsBar.visible = true
-                style.routeMapStatsBar.placement = .bottomAttached
-                style.routeMapStatsBar.inside = false
-                style.routeMapStatsBar.height = 64
-                style.routeMapStatsBar.slots = [
-                    RouteMapStatsBarSlot(metric: .distance, visible: true, customLabel: ""),
-                    RouteMapStatsBarSlot(metric: .pace, visible: true, customLabel: ""),
-                    RouteMapStatsBarSlot(metric: .elapsedTime, visible: true, customLabel: ""),
-                    RouteMapStatsBarSlot(metric: .heartRate, visible: false, customLabel: ""),
-                ]
+                style.routeMapStatsBar.visible = false
             }
-            try await assertParity(
-                element: element,
-                elapsedTime: 30,
-                label: "route-stats-outside"
-            )
-        }
-    }
-
-    @Test func routeMapStatsBarInside() async throws {
-        try await OverlayPreferenceFixtures.withDefaults {
-            let element = routeElement { style in
-                style.routeMapBackgroundStyle = .none
-                style.shadowEnabled = false
-                style.backgroundEnabled = true
-                style.backgroundColor = .black
-                style.backgroundOpacity = 0.5
-                style.routeMapStatsBar.visible = true
-                style.routeMapStatsBar.placement = .insideBottom
-                style.routeMapStatsBar.inside = true
-                style.routeMapStatsBar.height = 48
-                style.routeMapStatsBar.slots = [
-                    RouteMapStatsBarSlot(metric: .distance, visible: true, customLabel: ""),
-                    RouteMapStatsBarSlot(metric: .progress, visible: true, customLabel: "Done"),
+            for placement in [RouteMapStatsBarPlacement.bottomAttached, .insideBottom] {
+                var legacy = baseline
+                legacy.style.routeMapStatsBar.visible = true
+                legacy.style.routeMapStatsBar.placement = placement
+                legacy.style.routeMapStatsBar.inside = placement.isInside
+                legacy.style.routeMapStatsBar.slots = [
+                    RouteMapStatsBarSlot(metric: .distance, visible: true, customLabel: "Run")
                 ]
+                try NativeComponentParityHarness.assertParity(
+                    label: "legacy-route-\(placement.rawValue)",
+                    native: OverlayLayout(elements: [baseline]),
+                    component: OverlayLayout(elements: [legacy]),
+                    activity: Self.activity(), elapsedTime: 30, size: Self.canvas, thresholds: .exact
+                )
             }
-            try await assertParity(
-                element: element,
-                elapsedTime: 30,
-                label: "route-stats-inside"
-            )
         }
     }
 
@@ -342,8 +317,6 @@ struct SkiaRouteWeatherGoldenTests {
     ) -> OverlayElement {
         var style = OverlayStyle.default
         style.fontName = "Menlo"
-        style.routeMapStatsBar.valueFontName = "Menlo"
-        style.routeMapStatsBar.labelFontName = "Menlo"
         configure(&style)
         return OverlayElement(
             type: .routeMap,

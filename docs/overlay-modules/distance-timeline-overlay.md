@@ -10,11 +10,9 @@ Last updated: 2026-12-13
 > native type are dropped on load. This document remains the rendering and
 > design reference for that node.
 >
-> **Stats Bar is no longer attached (2026-11-09).** The timeline draws only its
-> own track, axis and marker. Metric strips are the standalone
-> `studio.stats-bar` component, placed freely by the user; the `statsBar` field
-> was removed from the component node format and attached bars are always
-> hidden by the resolver.
+> Add `studio.stats-bar` as a separate component for a metric strip.
+> Projects retain `distanceTimeline.statsBar` for compatibility. The host
+> ignores this field during layout, preview and export.
 
 ## Purpose
 

@@ -66,7 +66,6 @@ struct ElevationChartLayerVisibility: Equatable {
     var fillMode: ElevationChartFillRenderMode = .standard
     var showsLine = true
     var showsMarker = true
-    var showsStatsBar = true
     var showsBigNumbers = true
     var appliesOuterEffects = true
 }

@@ -10,11 +10,9 @@ Last updated: 2026-12-13
 > on load. This document remains the rendering and design reference for that
 > node.
 >
-> **Stats Bar is no longer attached (2026-11-09).** The chart draws only its
-> own profile, marker and labels. A metric strip is now the standalone
-> `studio.stats-bar` component, placed freely by the user; the `statsBar`
-> field was removed from the component node format and attached bars are
-> always hidden by the resolver.
+> Add `studio.stats-bar` as a separate component for a metric strip.
+> Projects retain `elevationChart.statsBar` for compatibility. The host
+> ignores this field during layout, preview and export.
 
 The [bundled definition](../../Sources/RunningOverlay/Resources/Components/elevation-chart.json)
 declares the editable chart parameters.

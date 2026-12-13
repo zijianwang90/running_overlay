@@ -189,8 +189,6 @@ struct SkiaChartsGPUParityTests {
         var style = OverlayStyle.default
         var elevation = ElevationChartStyle.preset(preset)
         elevation.bigNumberFontName = "Helvetica Neue"
-        elevation.statsBar.valueFontName = "Helvetica Neue"
-        elevation.statsBar.labelFontName = "Helvetica Neue"
         style.elevationChart = elevation
         style.fontName = "Helvetica Neue"
         return OverlayElement(
