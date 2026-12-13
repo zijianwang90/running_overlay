@@ -48,12 +48,17 @@ Skia checks in the PR validation section.
   maintainer may merge after required checks and reviews pass without waiting
   for a pending `skia-product`. Do not disregard a known Skia failure without
   determining its cause and relevance; report it and follow up as appropriate.
-- CI automatically skips Skia on PRs consisting solely of `docs/`, `AGENTS.md`,
-  `.github/ISSUE_TEMPLATE/`, `.github/CODEOWNERS`, or the PR template. All
-  other paths conservatively run it, including mixed and unknown changes. An
-  intentional skip is reported by `skia-product`; it is not evidence that a
-  renderer test ran. To force a full run, use CI's manual workflow dispatch
-  on the PR branch. Scope detection errors fail the check rather than skip it.
+- The required `build-and-test` check runs documentation and publication
+  checks on Linux for docs-only PRs. Allowlisted editor UI and MCP authoring
+  changes run the SDK-free Swift suite, visual checks and audit on macOS.
+  MCP changes must also pass `skia-product`, including real PNG rendering.
+  These reduced scopes omit release packaging. Check the file lists in
+  [the scope selector](../scripts/skia-ci-scope.py) before relying on a skip.
+- Unknown files, empty diffs and changes to shared rendering, bundled resources,
+  build or CI select full product validation. Mixed PRs take the broadest
+  applicable scope. A scope error fails both checks. If a listed file gains
+  rendering or packaging responsibilities, remove it from the allowlist and
+  run CI manually on that branch. Manual dispatch also runs timing probes.
 
 Full Skia validation also runs on every push to `main` and on manual
 dispatch. The release workflow retains Skia-enabled tests, visual regression,

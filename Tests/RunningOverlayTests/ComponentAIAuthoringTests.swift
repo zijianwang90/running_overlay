@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import RunningOverlay
@@ -291,6 +292,14 @@ struct ComponentAIAuthoringTests {
         let encoded = try #require(image["data"] as? String)
         let data = try #require(Data(base64Encoded: encoded))
         #expect(data.starts(with: [0x89, 0x50, 0x4E, 0x47]))
+        // A valid but transparent PNG is useless to the authoring client.
+        let bitmap = try #require(NSBitmapImageRep(data: data))
+        let hasVisiblePixels = (0..<bitmap.pixelsHigh).contains { y in
+            (0..<bitmap.pixelsWide).contains { x in
+                (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0
+            }
+        }
+        #expect(hasVisiblePixels)
 
         let badParams = try tool(server, "render_component", [
             "component": try Self.metricCard(), "params": ["nope": 1]
