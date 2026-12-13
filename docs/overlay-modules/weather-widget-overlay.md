@@ -1,6 +1,6 @@
 # Weather Widget Overlay
 
-Last updated: 2026-11-09
+Last updated: 2026-12-13
 
 > **Status: bundled component.** The native `.weatherWidget` element and
 > `WeatherWidgetOverlayDetailView` were removed without migration (ADR 0015).
@@ -203,38 +203,20 @@ Product preview and export share `SkiaWeatherWidgetModule` and its render model.
 `SwiftUIOverlayVideoExporter` coordinates export; its retained SwiftUI comparison
 backend rasterizes the shared weather view with `ImageRenderer`.
 
-### Inspector UI (`WeatherWidgetOverlayDetailView.swift`)
+### Inspector and project edits
 
-New file following the dense detail view structure of the other overlay Inspectors. Use `InspectorDense*` primitives directly — no wrappers.
+The Overlay Pool lists Weather Widget under Visuals → Information.
+`OverlayComponentDetailView` generates controls from the
+[bundled definition](../../Sources/RunningOverlay/Resources/Components/weather-widget.json).
+The host provides Layout, Effects and the weather snapshot readout.
 
-| Section | Key controls |
-|---|---|
-| Layout | Host position/scale/opacity plus the component width and height bindings |
-| Effects | Host shadow/glow controls |
-| Component | Component metadata and "Duplicate to My Components" |
-| Weather | Cached snapshot readout and activity-location fetch action |
-| Weather Data / Visibility / Labels / Card / Slots / Text | Generated from the component definition |
-Shared `OverlayBackgroundInspectorModule` and `OverlayBorderInspectorModule` are intentionally omitted for Weather Widget 1.0.
-
-When `dataSource` is an API source, Weather hides manual value text inputs because condition, temperature, and metric values are owned by the cached API payload. Unit and metric slot assignments remain editable.
-
-Reset Style (shared detail header action menu) restores the card defaults and keeps the temperature unit. There is no footer.
-
-### ProjectDocument Mutations (`ProjectDocument.swift`)
-
-```swift
-mutateWeatherWidgetStyle(_ id:, _ mutate:)               // registerUndoPoint
-mutateWeatherWidgetStyleContinuous(_ id:, _ mutate:)     // registerContinuousUndoPoint
-fetchWeatherForActivityLocation(_ id:)                   // uses first FIT GPS route point
-fetchWeatherForNewWeatherWidget(_ id:)                   // automatic activity-location fetch without an undo step
-```
-
-Also update `defaultOverlayStyle(for:)` to set `style.weatherWidget = .simpleCard` for `.weatherWidget`, then switch the new widget to `.openMeteo` with empty `locationText` and `cachedWeather = nil`.
-
-### Routing
-
-- **`ParameterPanelView.swift`** — add `else if element.type == .weatherWidget` branch routing to `WeatherWidgetOverlayDetailView`.
-- **`OverlayPoolView.swift`** — add new `OverlayCategory` case `.weather` (label: "Weather"); register tile with `systemImage: "cloud.sun.fill"`.
+- Edit declared settings through `ProjectDocument.setComponentParameter`.
+  Slider updates share one undo transaction until `finishContinuousEdit()`.
+- The activity-location action calls `fetchWeatherForComponents`. Open-Meteo
+  and OpenWeather update the project cache shared by weather components.
+  Manual mode uses the entered values without a network request.
+- Automatic refresh after activity import uses the component weather path
+  without adding an undo point.
 
 ### Phase 2: WeatherFetcher (`Sources/RunningOverlay/Weather/WeatherFetcher.swift`)
 

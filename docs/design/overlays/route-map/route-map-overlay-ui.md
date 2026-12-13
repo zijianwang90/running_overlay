@@ -2,19 +2,15 @@
 
 Last updated: 2026-04-28 (Stats Bar major refactor — placement, layout modes, dividers, blur, corner radius)
 
-## Purpose
+## Scope
 
-Route Map Overlay is a composite overlay that combines a **map background**, a
-**polyline of the GPS route**, **start / finish markers**, and a **fully
-customizable Status Bar**. Unlike Numeric Overlays, it is not a single text field;
-it is a small visual module dropped on top of the source video. This spec
-captures the editing surface and visual rules so the implementation stays
-consistent with the rest of the Inspector design system.
-
-This spec extends and supersedes the Inspector portions of
-[`docs/overlay-modules/route-map-overlay.md`](../../../overlay-modules/route-map-overlay.md),
-which still owns rendering architecture, GPS data, map snapshot caching, and
-phase planning.
+This document and its [structured companion](route-map-overlay-ui.spec.json)
+record the retired native Inspector. The setter names and attached Stats Bar
+below are historical. For current editing behavior see the
+[Route Map module](../../../overlay-modules/route-map-overlay.md) and
+[bundled parameters](../../../../Sources/RunningOverlay/Resources/Components/route-map.json).
+The generated Inspector writes overrides through
+`ProjectDocument.setComponentParameter`.
 
 ## Design Reference
 
