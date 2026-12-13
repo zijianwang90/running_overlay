@@ -7,6 +7,8 @@ struct RunningOverlayApp: App {
     @NSApplicationDelegateAdaptor(RunningOverlayAppDelegate.self) private var appDelegate
     @StateObject private var project: ProjectDocument
     @StateObject private var componentDrafts: ComponentDraftLibrary
+    /// Touches the network only when the Marketplace window opens.
+    @StateObject private var marketplace = MarketplaceStore()
 
     init() {
         let project = ProjectDocument()
@@ -46,6 +48,8 @@ struct RunningOverlayApp: App {
         .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
+            MarketplaceCommands()
+
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") {
                     project.undo()
@@ -230,6 +234,14 @@ struct RunningOverlayApp: App {
                 ))
             }
         }
+
+        Window("Marketplace", id: MarketplaceView.windowID) {
+            MarketplaceView()
+                .environmentObject(marketplace)
+                .environmentObject(project)
+                .preferredColorScheme(.dark)
+        }
+        .defaultSize(width: 1180, height: 760)
     }
 }
 

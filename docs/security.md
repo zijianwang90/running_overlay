@@ -30,3 +30,17 @@ Running Overlay Studio processes activity timestamps, GPS traces, local media pa
 and optional API credentials. Test cases and issue reports must use synthetic
 or intentionally public data. OpenWeather keys and signing credentials must
 never be committed.
+
+## Marketplace Downloads
+
+Catalog data is untrusted input. The app accepts it only from the single
+trusted HTTPS origin in `MarketplaceOrigin`: requests and redirects must stay
+on that scheme, host, port and path prefix, with no user info, query or
+fragment, and every path segment must be a safe file name. Sessions are
+ephemeral, without cookies or URL cache. Only HTTP 200 is accepted, and
+responses are streamed with size limits (8 MiB for the index, 1 MiB for
+other catalog files, and each release file's declared size). Activities,
+featured lists, preview images and release files must match the SHA-256 in
+the index. Installs are staged, re-validated with the M1 release validator,
+then moved into the library atomically; a failure leaves the library
+unchanged. The cached catalog is re-verified on every read.

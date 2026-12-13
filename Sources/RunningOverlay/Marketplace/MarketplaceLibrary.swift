@@ -9,7 +9,7 @@ import Foundation
 /// releases are installed, which the user asked for explicitly and which
 /// marketplace components each template needs. Different versions of one
 /// listing coexist. The library never edits an open project.
-struct MarketplaceLibrary {
+struct MarketplaceLibrary: Sendable {
     static let stateSchema = "ros.marketplace-library/1"
     static let stateFilename = "library.json"
 

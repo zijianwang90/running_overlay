@@ -81,8 +81,8 @@ same source and resource tree.
 ## Privacy Inventory
 
 - User files: FIT/GPX files, source videos, SVG/icon assets, overlay templates, and export destinations are chosen through `NSOpenPanel` / `NSSavePanel`. The app should not scan arbitrary user directories.
-- Local storage: user overlay templates are stored as JSON under Application Support.
-- Network: Open-Meteo and optional user-configured OpenWeather historical weather requests, plus MapKit snapshot requests, are outbound only.
+- Local storage: user overlay templates are stored as JSON under Application Support; the Marketplace catalog cache and installed components live under `Application Support/RunningOverlay/Marketplace/`.
+- Network: Open-Meteo and optional user-configured OpenWeather historical weather requests, MapKit snapshot requests, and Marketplace catalog downloads from the project's GitHub Pages origin are outbound only.
 - Credentials: the optional OpenWeather API key is stored in the user's macOS Keychain, excluded from project snapshots/templates, and sent only to OpenWeather when that provider is selected.
 - Location: weather lookup uses GPS coordinates from the imported activity file. The app does not request the Mac's current location.
 - Tracking/ads: none.

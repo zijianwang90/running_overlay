@@ -7,8 +7,11 @@ This contract describes how reviewed components and templates are laid out,
 identified, validated and indexed for distribution. It sits outside both
 [`ros.component/0.1`](../overlay-components/spec-v0.1.md) and the local
 `.rotemplate` format: neither file gains fields, and nothing here enters a
-project. The app has no network access to the catalog yet; see
-[outside M1](../marketplace.md#m1-implementation-handoff).
+project. Since M3 the app reads the catalog only from the trusted HTTPS
+origin in `MarketplaceOrigin`; redirects and file URLs outside that origin
+are rejected and every fetched file is checked against the index. See
+[M3](../marketplace.md#m3--component-browser) and
+[security](../security.md#marketplace-downloads).
 
 - JSON Schemas: [listing](schema/ros-marketplace-1.listing.schema.json),
   [activities](schema/ros-marketplace-1.activities.schema.json),
