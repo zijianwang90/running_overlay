@@ -95,14 +95,14 @@ struct OverlayComponentIntegrationTests {
         #expect(reformatted.definition == imported.definition)
     }
 
-    @Test func bundledReferenceDoesNotEmbedDefinition() throws {
+    @Test func retiredBundledReferenceDoesNotResolve() throws {
         let bundled = try OverlayComponentReference(
             definitionData: try fixtureData("hr-pill"),
             source: .bundled
         )
 
         #expect(bundled.definition == nil)
-        #expect(OverlayComponentRegistry.definition(for: bundled) != nil)
+        #expect(OverlayComponentRegistry.definition(for: bundled) == nil)
     }
 
     @Test func templateRoundTripPreservesComponentElement() throws {
@@ -255,9 +255,9 @@ struct OverlayComponentIntegrationTests {
 
     // MARK: - Bundled library
 
-    @Test func bundledExamplesResolveByDigest() throws {
+    @Test func bundledComponentResolvesByDigest() throws {
         let item = try #require(
-            OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" }
+            OverlayComponentLibraryItem.all.first { $0.id == "studio.decor-shape" }
         )
         let reference = try OverlayComponentLibrary.reference(for: item)
 
@@ -267,7 +267,7 @@ struct OverlayComponentIntegrationTests {
 
         let definition = try #require(OverlayComponentRegistry.definition(for: reference))
         #expect(definition.id == item.id)
-        #expect(definition.name.resolve() == "Heart Rate Pill")
+        #expect(definition.name.resolve() == "Shape")
 
         // A stale digest must not resolve to a different bundled build.
         var stale = reference
@@ -279,7 +279,7 @@ struct OverlayComponentIntegrationTests {
     @Test func addingBundledComponentFromLibraryUsesDisplayName() throws {
         let project = ProjectDocument()
         let item = try #require(
-            OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" }
+            OverlayComponentLibraryItem.all.first { $0.id == "studio.decor-shape" }
         )
 
         let id = try #require(project.addComponentFromLibrary(item))
@@ -288,14 +288,14 @@ struct OverlayComponentIntegrationTests {
         #expect(element.type == .component)
         #expect(element.component?.reference.source == .bundled)
         #expect(element.component?.reference.definition == nil)
-        #expect(element.displayLabel == "Heart Rate Pill")
+        #expect(element.displayLabel == "Shape")
         #expect(project.selection == .overlayElement(id))
     }
 
     @MainActor
     @Test func duplicatingBundledComponentEmbedsDefinition() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
+        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.decor-shape" })
         let id = try #require(project.addComponentFromLibrary(item))
         let originalDigest = project.selectedOverlay(id)?.component?.reference.digest
 
@@ -315,8 +315,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func numberParametersClampAndQuantizeWithOneUndoPoint() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
-        let id = try #require(project.addComponentFromLibrary(item))
+        let id = project.addComponentElement(reference: try reference())
         // hr-pill radius: 0...36, step 1.
         project.setComponentParameter(id, parameterID: "radius", value: .number(100))
         #expect(project.selectedOverlay(id)?.component?.parameters["radius"] == .number(36))
@@ -333,8 +332,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func continuousParameterEditsShareOneUndoTransaction() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
-        let id = try #require(project.addComponentFromLibrary(item))
+        let id = project.addComponentElement(reference: try reference())
 
         project.setComponentParameter(id, parameterID: "radius", value: .number(10), continuous: true)
         project.setComponentParameter(id, parameterID: "radius", value: .number(20), continuous: true)
@@ -348,8 +346,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func invalidParameterValuesAreIgnored() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
-        let id = try #require(project.addComponentFromLibrary(item))
+        let id = project.addComponentElement(reference: try reference())
 
         project.setComponentParameter(id, parameterID: "showTrend", value: .number(1))
         project.setComponentParameter(id, parameterID: "unknown", value: .number(1))
@@ -367,8 +364,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func colorParametersStoreCanonicalHex() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
-        let id = try #require(project.addComponentFromLibrary(item))
+        let id = project.addComponentElement(reference: try reference())
 
         project.setComponentParameter(id, parameterID: "accent", value: .string("#ff0000"))
 
@@ -381,8 +377,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func booleanParametersPersistAsBool() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
-        let id = try #require(project.addComponentFromLibrary(item))
+        let id = project.addComponentElement(reference: try reference())
 
         project.setComponentParameter(id, parameterID: "showTrend", value: .boolean(false))
 
@@ -392,10 +387,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func stringParametersAreTruncatedToMaxLength() throws {
         let project = ProjectDocument()
-        let item = try #require(
-            OverlayComponentLibraryItem.all.first { $0.id == "studio.examples.lap-splits" }
-        )
-        let id = try #require(project.addComponentFromLibrary(item))
+        let id = project.addComponentElement(reference: try reference("lap-splits"))
 
         let long = String(repeating: "A", count: 40)
         project.setComponentParameter(id, parameterID: "title", value: .string(long))
@@ -573,7 +565,7 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func bundledComponentsStayOutOfProjectCatalog() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
+        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.decor-shape" })
         _ = try #require(project.addComponentFromLibrary(item))
         #expect(project.projectComponentEntries.isEmpty)
     }
@@ -619,9 +611,9 @@ struct OverlayComponentIntegrationTests {
     @MainActor
     @Test func duplicatingComponentOverlayKeepsItsPayload() throws {
         let project = ProjectDocument()
-        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" })
+        let item = try #require(OverlayComponentLibraryItem.all.first { $0.id == "studio.decor-shape" })
         let id = try #require(project.addComponentFromLibrary(item))
-        project.setComponentParameter(id, parameterID: "radius", value: .number(12))
+        project.setComponentParameter(id, parameterID: "cornerRadius", value: .number(12))
         let original = try #require(project.overlayLayout.elements.first { $0.id == id })
 
         project.duplicateOverlay(id)
@@ -663,27 +655,17 @@ struct OverlayComponentIntegrationTests {
         }
     }
 
-    /// Every Overlay Pool visual/decor tile creates a bundled component, not a
-    /// native element. Native types still decode for projects saved earlier.
-    @Test func poolTilesCreateBundledComponents() throws {
+    @Test func poolSectionsCoverEachActiveEntryOnce() throws {
         let items = OverlayComponentLibraryItem.all
-        #expect(!OverlayTileInfo.all.isEmpty)
-        for tile in OverlayTileInfo.all {
-            let matches = items.filter { $0.id == tile.componentID }
-            #expect(matches.count == 1, "\(tile.id) maps to \(tile.componentID)")
-            let item = try #require(matches.first)
-            _ = try OverlayComponentLibrary.reference(for: item)
-        }
-    }
-
-    /// Each bundled component has exactly one creation entry: interval and
-    /// chart modules under Visuals, decor and examples under Components.
-    @Test func poolOffersEachBundledComponentOnce() {
-        let visualIDs = OverlayTileInfo.tiles(for: .visuals).map(\.componentID)
-        let componentsTabIDs = OverlayComponentLibraryItem.componentsTabItems.map(\.id)
-        #expect(Set(visualIDs).isDisjoint(with: componentsTabIDs))
-        let modules = OverlayComponentLibraryItem.intervalComponents + OverlayComponentLibraryItem.chartComponents
-        #expect(Set(modules.map(\.id)) == Set(visualIDs))
+        #expect(items.count == 34)
+        #expect(Set(items.map(\.id)).count == items.count)
+        #expect(OverlayComponentLibraryItem.visualSections.map { $0.items.count } == [3, 5, 2])
+        #expect(OverlayComponentLibraryItem.metricSections.map { $0.items.count } == [5, 5, 3, 5, 3])
+        let ids = try Set(items.map { try OverlayComponentLibrary.reference(for: $0).id })
+        #expect(ids.count == 14)
+        #expect(ids.isDisjoint(with: [
+            "studio.running-gauge", "studio.builtin.heart-rate-pill", "studio.examples.lap-splits"
+        ]))
     }
 
     /// The preview resolves every component each frame. A bundled lookup that

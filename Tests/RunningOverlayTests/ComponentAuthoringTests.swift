@@ -4,9 +4,10 @@ import Testing
 
 struct ComponentAuthoringTests {
     private func definition() throws -> OverlayComponentDefinition {
-        let item = try #require(OverlayComponentLibraryItem.examples.first)
-        let reference = try OverlayComponentLibrary.reference(for: item)
-        return try #require(OverlayComponentRegistry.definition(for: reference))
+        let url = try #require(Bundle.module.url(
+            forResource: "hr-pill", withExtension: "json", subdirectory: "Fixtures/Components"
+        ))
+        return try OverlayComponentLoader.load(data: Data(contentsOf: url)).definition
     }
 
     private func command() -> ComponentRenderCommand {

@@ -354,7 +354,6 @@ Initial overlay elements:
 - Live elevation chart.
 - Cadence.
 - Power.
-- Running Gauge.
 
 Overlay canvas requirements:
 
@@ -372,7 +371,7 @@ Current implementation status:
 - Overlay elements display sampled values from the activity timeline at the current playhead.
 - Overlay values are sampled at the current playhead quantized by the project Layer Data FPS setting.
 - Preview overlay elements can be dragged within the preview.
-- The left Overlay Pool owns the add-overlay catalog and groups add tiles by Metrics, Charts, and Route.
+- Overlay Pool groups 21 Metrics presets and 10 Visuals by use. Components contains My Components, Drafts and Basics (Shape, Text and Symbol).
 - Inspector uses a compact dark tool-panel layout for added-overlay management and selected-overlay detail states.
 - Inspector width is preserved across outer/detail/editing hierarchy states so internal selection changes do not resize the right panel or truncate tile labels.
 - The Inspector outer state shows added overlays as live-value rows and does not duplicate Overlay Pool add tiles.
@@ -394,7 +393,7 @@ Current implementation status:
 - Added-overlay rows and Preview overlays share one context menu: `Duplicate`, `Copy Properties`, `Paste Properties`, `Hide`/`Show`, `Lock`/`Unlock`, and `Delete`.
 - `Duplicate` (also Edit > Duplicate Overlay, Command-D, for the selected overlay) inserts a visible, unlocked copy with the same type, scale, opacity, and style, offset 24 output pixels down and right, stacked directly above the original, and selects it. It registers one undo point.
 - Property paste is limited to the same overlay category (for example, distance timeline -> distance timeline only, or component -> component only).
-- Running Gauge is the bundled `studio.running-gauge` component (ADR 0015); the native `runningGauge` element type and its Inspector were removed without migration. The generated component Inspector exposes the same renderer parameters as editable component parameters: layout preset, per-region metric bindings, dial, ring, ticks, dividers, typography, and colors. Preview and export share the component renderer, which draws through the native `RunningGaugeLayoutEngine` region-frame and divider-segment helpers.
+- Running Gauge, Heart Rate Pill and Lap Splits are authoring examples only. Projects referencing their retired bundled IDs have no migration.
 - Selecting a running gauge component can still change its data layout through the `layoutPreset` parameter; region parameters are generated per layout. There is no longer a named style preset stored on the overlay element.
 - Space starts/stops playhead playback, and the overlay values update as playhead time changes.
 - Left and right arrows move the timeline playhead by exactly one project frame for fine timing checks when no unlocked overlay is selected.

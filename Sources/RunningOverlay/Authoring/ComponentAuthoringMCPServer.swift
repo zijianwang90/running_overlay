@@ -30,6 +30,7 @@ enum ComponentAuthoringGuide {
         Example(name: "metric-card", summary: "Content-sized card with one metric value, unit and label."),
         Example(name: "hr-pill", summary: "Heart-rate pill with a sparkline from a time series."),
         Example(name: "lap-splits", summary: "List of lap rows built with repeat."),
+        Example(name: "running-gauge", summary: "Circular dial with configurable metric regions."),
         Example(name: "weather-card", summary: "Host-drawn weatherWidget node with a data-source param.")
     ]
 

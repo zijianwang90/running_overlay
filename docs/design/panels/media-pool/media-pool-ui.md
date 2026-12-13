@@ -334,8 +334,8 @@ Controls:
 
 - Category segmented control:
   - `Metrics`
-  - `Charts`
-  - `Route`
+  - `Visuals`
+  - `Components`
 - Height: 24 px.
 - Use full-segment hit targets.
 - Center the category control within the Overlay Pool content area.
@@ -348,10 +348,10 @@ Tiles:
 - Tile height: 56-64 px.
 - Tile content:
   - Leading icon.
-  - Primary label, e.g. `Heart Rate`, `Pace`, `Distance`, `Running Gauge`, `Route Map`.
+  - Primary label, e.g. `Heart Rate`, `Pace`, `Distance`, `Route Map`.
   - Secondary hint, e.g. `bpm`, `min/km`, `GPS path`.
 - Featured overlays may use a small blue accent line, but tile icons and primary labels stay the same white primary text as other overlays.
-- Tile tap calls `project.addOverlayElement(tile.type)`.
+- Tile tap calls `project.addComponentFromLibrary(item)`.
 - After adding, prefer selecting the new overlay and opening its detail Inspector so the next action is editing.
 
 Empty and disabled states:

@@ -315,7 +315,7 @@ Controls:
 Implementation mapping:
 
 - Numeric overlays have no text presets; they are the `studio.numeric` component (ADR 0014).
-- Running Gauge is the `studio.running-gauge` component (ADR 0015); dial, ring, region, and typography settings are component parameters.
+- Running Gauge is an authoring example; dial, ring, region, and typography settings are component parameters.
 - Route Map does not expose a preset; line color mode and Glow live in the Route Line section.
 - Existing style supports font name, font size, font weight, foreground color, background opacity, shadow opacity, and shadow radius.
 

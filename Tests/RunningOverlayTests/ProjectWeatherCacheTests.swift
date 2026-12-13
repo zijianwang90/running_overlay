@@ -36,7 +36,7 @@ struct ProjectWeatherCacheTests {
     }
 
     private static func weatherReference() throws -> OverlayComponentReference {
-        let item = try #require(OverlayComponentLibraryItem.chartComponents.first {
+        let item = try #require(OverlayComponentLibraryItem.all.first {
             $0.resourceName == "weather-widget"
         })
         let data = try #require(OverlayComponentLibrary.data(for: item))

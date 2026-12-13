@@ -363,7 +363,7 @@ import Testing
     /// fitted on-screen canvas.
     @Test func componentFrameQueryReusesPaintedBounds() throws {
         let item = try #require(
-            OverlayComponentLibraryItem.all.first { $0.id == "studio.builtin.heart-rate-pill" }
+            OverlayComponentLibraryItem.all.first { $0.id == "studio.decor-shape" }
         )
         let reference = try OverlayComponentLibrary.reference(for: item)
         let element = OverlayElement(
