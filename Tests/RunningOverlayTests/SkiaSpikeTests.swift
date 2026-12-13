@@ -21,12 +21,15 @@ import Testing
         let activity = Self.activity()
         let size = CGSize(width: 1920, height: 1080)
         let skia = try #require(SkiaEasyRunRenderer(size: size))
-        let frames = 120
+        // Only the final frame is compared. PRs warm up both renderers and
+        // compare the same 59.5s frame without timing the intervening frames.
+        let sampleOnly = ProcessInfo.processInfo.environment["SKIA_PR_SAMPLE_ONLY"] == "1"
+        let frames = sampleOnly ? [0, 119] : Array(0..<120)
 
         // Baseline: the shipping SwiftUI renderer, rasterized without PNG encoding.
         let swiftStart = ContinuousClock.now
         var lastImage: CGImage?
-        for i in 0..<frames {
+        for i in frames {
             lastImage = try await SwiftUIOverlayVideoExporter.renderFrameCGImage(
                 overlayLayout: layout,
                 activity: activity,
@@ -34,19 +37,20 @@ import Testing
                 size: size
             )
         }
-        let swiftUIMs = Self.ms(ContinuousClock.now - swiftStart) / Double(frames)
+        let swiftUIMs = Self.ms(ContinuousClock.now - swiftStart) / Double(frames.count)
         let image = try #require(lastImage)
 
         let skiaStart = ContinuousClock.now
-        for i in 0..<frames {
+        for i in frames {
             _ = skia.render(layout: layout, activity: activity, elapsedTime: Double(i) * 0.5)
         }
-        let skiaMs = Self.ms(ContinuousClock.now - skiaStart) / Double(frames)
+        let skiaMs = Self.ms(ContinuousClock.now - skiaStart) / Double(frames.count)
 
+        let lastFrame = try #require(frames.last)
         let (skPixels, skRow) = try #require(skia.render(
             layout: layout,
             activity: activity,
-            elapsedTime: Double(frames - 1) * 0.5
+            elapsedTime: Double(lastFrame) * 0.5
         ))
         let cgPixels = try #require(SwiftUIOverlayVideoExporter.rasterizeCanvas(
             draws: [(image, CGRect(origin: .zero, size: size))],
