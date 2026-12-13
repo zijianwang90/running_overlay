@@ -22,6 +22,42 @@ struct OverlayComponentRunningGaugeTests {
         #expect(!result.nodes.isEmpty)
     }
 
+    @Test func invalidRegionFieldsReportSingleDiagnosticEach() throws {
+        let json = """
+        {
+          "spec": "ros.component/0.1",
+          "id": "test.gauge-region-diagnostics",
+          "version": "1.0.0",
+          "name": { "en": "Gauge Region Diagnostics" },
+          "size": [260, 260],
+          "nodes": [
+            {
+              "type": "runningGauge",
+              "frame": [0, 0, 260, 260],
+              "font": { "family": "Menlo", "size": 24, "weight": "bold" },
+              "regions": [
+                {
+                  "region": "invalidSlot",
+                  "metric": "pace",
+                  "valueWeight": "extraSuperBold",
+                  "labelWeight": "notAWeight"
+                }
+              ]
+            }
+          ]
+        }
+        """
+        do {
+            _ = try OverlayComponentLoader.load(data: Data(json.utf8))
+            Issue.record("Expected invalid runningGauge region fields to fail loading")
+        } catch let error as OverlayComponentValidationError {
+            let paths = error.diagnostics.map(\.path)
+            #expect(paths.filter { $0 == "$.nodes[0].regions[0].region" }.count == 1)
+            #expect(paths.filter { $0 == "$.nodes[0].regions[0].valueWeight" }.count == 1)
+            #expect(paths.filter { $0 == "$.nodes[0].regions[0].labelWeight" }.count == 1)
+        }
+    }
+
     static func activity() -> ActivityTimeline {
         let start = Date(timeIntervalSince1970: 1_735_689_600)
         var records: [ActivityRecord] = []

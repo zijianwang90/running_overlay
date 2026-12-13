@@ -2919,6 +2919,43 @@ enum OverlayComponentSkiaRenderer {
         }
     }
 
+    // MARK: - Host-drawn module helpers
+
+    /// The host applies the element's opacity, glow, and shadow once around
+    /// the whole component; host-drawn modules receive an effect-free seed to
+    /// avoid double-blending.
+    private static var effectFreeHostStyle: OverlayStyle {
+        var style = OverlayStyle.default
+        style.shadowEnabled = false
+        style.glowEnabled = false
+        return style
+    }
+
+    private static func hostScale(
+        elementScale: Double,
+        renderContext: OverlayRenderContext
+    ) -> Double {
+        max(renderContext.canvasScale * elementScale, 0.0001)
+    }
+
+    private static func makeHostElement(
+        type: OverlayElementType,
+        frame: CGRect,
+        elementScale: Double,
+        style: OverlayStyle,
+        renderContext: OverlayRenderContext
+    ) -> OverlayElement {
+        OverlayElement(
+            type: type,
+            position: CGPoint(
+                x: frame.midX / max(renderContext.canvasSize.width, 1),
+                y: frame.midY / max(renderContext.canvasSize.height, 1)
+            ),
+            scale: elementScale,
+            style: style
+        )
+    }
+
     // MARK: - Running gauge
 
     private static func drawRunningGauge(
@@ -2968,17 +3005,11 @@ enum OverlayComponentSkiaRenderer {
             safeRadius: diameter * 0.40
         )
         let canvas = SkiaChartsCanvas(context: context, size: frame.size)
-        // The host applies the element's opacity, glow and shadow once around
-        // the whole component. The chart renderer applies element effects
-        // itself, so hand it an effect-free element to avoid a second blend.
-        var hostStyle = OverlayStyle.default
-        hostStyle.shadowEnabled = false
-        hostStyle.glowEnabled = false
         SkiaRunningGaugeRenderer.draw(
             canvas: canvas,
             layout: layout,
             opacity: 1,
-            effects: hostStyle
+            effects: effectFreeHostStyle
         )
     }
 
@@ -2997,12 +3028,10 @@ enum OverlayComponentSkiaRenderer {
         // node's frame so preview and export reuse the same layout for
         // the track, labels and marker.
         var resolvedStyle = style
-        let scale = max(renderContext.canvasScale * space.elementScale, 0.0001)
+        let scale = hostScale(elementScale: space.elementScale, renderContext: renderContext)
         resolvedStyle.width = frame.width / scale
         resolvedStyle.height = frame.height / scale
-        var hostStyle = OverlayStyle.default
-        hostStyle.shadowEnabled = false
-        hostStyle.glowEnabled = false
+        var hostStyle = effectFreeHostStyle
         hostStyle.fontSize = valueFontSize
         // The native module paints its background and border from the shared
         // element style. Map the node's declarative fields onto it and drop
@@ -3017,14 +3046,12 @@ enum OverlayComponentSkiaRenderer {
         hostStyle.borderOpacity = resolvedStyle.borderOpacity
         hostStyle.borderWidth = resolvedStyle.borderWidth
         hostStyle.distanceTimeline = resolvedStyle
-        let element = OverlayElement(
+        let element = makeHostElement(
             type: .distanceTimeline,
-            position: CGPoint(
-                x: frame.midX / max(renderContext.canvasSize.width, 1),
-                y: frame.midY / max(renderContext.canvasSize.height, 1)
-            ),
-            scale: space.elementScale,
-            style: hostStyle
+            frame: frame,
+            elementScale: space.elementScale,
+            style: hostStyle,
+            renderContext: renderContext
         )
         let layout = OverlayRenderModel.distanceTimelineLayout(for: element, in: renderContext)
         let canvas = SkiaChartsCanvas(context: context, size: frame.size)
@@ -3045,12 +3072,10 @@ enum OverlayComponentSkiaRenderer {
     ) {
         guard frame.width > 0, frame.height > 0 else { return }
         var resolvedStyle = style
-        let scale = max(renderContext.canvasScale * space.elementScale, 0.0001)
+        let scale = hostScale(elementScale: space.elementScale, renderContext: renderContext)
         resolvedStyle.width = frame.width / scale
         resolvedStyle.height = frame.height / scale
-        var hostStyle = OverlayStyle.default
-        hostStyle.shadowEnabled = false
-        hostStyle.glowEnabled = false
+        var hostStyle = effectFreeHostStyle
         hostStyle.fontName = fontName
         hostStyle.fontSize = valueFontSize
         hostStyle.foregroundColor = foregroundColor
@@ -3063,14 +3088,12 @@ enum OverlayComponentSkiaRenderer {
         hostStyle.borderEnabled = resolvedStyle.borderEnabled
         hostStyle.borderOpacity = resolvedStyle.borderOpacity
         hostStyle.elevationChart = resolvedStyle
-        let element = OverlayElement(
+        let element = makeHostElement(
             type: .elevationChart,
-            position: CGPoint(
-                x: frame.midX / max(renderContext.canvasSize.width, 1),
-                y: frame.midY / max(renderContext.canvasSize.height, 1)
-            ),
-            scale: space.elementScale,
-            style: hostStyle
+            frame: frame,
+            elementScale: space.elementScale,
+            style: hostStyle,
+            renderContext: renderContext
         )
         let layout = OverlayRenderModel.elevationChartLayout(for: element, in: renderContext)
         let canvas = SkiaChartsCanvas(context: context, size: frame.size)
@@ -3107,7 +3130,7 @@ enum OverlayComponentSkiaRenderer {
         renderContext: OverlayRenderContext
     ) -> OverlayElement {
         var hostStyle = style
-        let scale = max(renderContext.canvasScale * elementScale, 0.0001)
+        let scale = hostScale(elementScale: elementScale, renderContext: renderContext)
         if hostStyle.routeMapWidth <= 0 {
             hostStyle.routeMapWidth = frame.width / scale
         }
@@ -3117,14 +3140,12 @@ enum OverlayComponentSkiaRenderer {
         hostStyle.backgroundEnabled = hostStyle.routeMapBackgroundStyle != .none
         hostStyle.backgroundPaddingX = 0
         hostStyle.backgroundPaddingY = 0
-        return OverlayElement(
+        return makeHostElement(
             type: .routeMap,
-            position: CGPoint(
-                x: frame.midX / max(renderContext.canvasSize.width, 1),
-                y: frame.midY / max(renderContext.canvasSize.height, 1)
-            ),
-            scale: elementScale,
-            style: hostStyle
+            frame: frame,
+            elementScale: elementScale,
+            style: hostStyle,
+            renderContext: renderContext
         )
     }
 
@@ -3165,24 +3186,18 @@ enum OverlayComponentSkiaRenderer {
         context: OpaquePointer
     ) {
         guard frame.width > 0, frame.height > 0 else { return }
-        var hostStyle = OverlayStyle.default
-        // The host applies the element's opacity, glow and shadow once around
-        // the whole component; the weather module must not blend them again.
-        hostStyle.shadowEnabled = false
-        hostStyle.glowEnabled = false
-        let scale = max(renderContext.canvasScale * space.elementScale, 0.0001)
+        var hostStyle = effectFreeHostStyle
+        let scale = hostScale(elementScale: space.elementScale, renderContext: renderContext)
         var widget = style
         widget.width = frame.width / scale
         widget.height = frame.height / scale
         hostStyle.weatherWidget = widget
-        let element = OverlayElement(
+        let element = makeHostElement(
             type: .weatherWidget,
-            position: CGPoint(
-                x: frame.midX / max(renderContext.canvasSize.width, 1),
-                y: frame.midY / max(renderContext.canvasSize.height, 1)
-            ),
-            scale: space.elementScale,
-            style: hostStyle
+            frame: frame,
+            elementScale: space.elementScale,
+            style: hostStyle,
+            renderContext: renderContext
         )
         let assets = renderContext.renderAssets ?? SkiaRenderAssets()
         // Components do not run the host's preload pass over weather elements,

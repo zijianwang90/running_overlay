@@ -646,33 +646,29 @@ struct OverlayComponentResolver {
         }
 
         func color(_ source: OverlayComponentColorSource?, default fallback: OverlayColor? = nil) -> OverlayColor? {
-            guard let source else { return fallback }
-            return source.evaluate(in: context)
+            context.optionalColor(source, default: fallback)
         }
 
         func number(_ source: OverlayComponentNumberSource?, default fallback: Double) -> Double {
-            source?.evaluate(in: context) ?? fallback
+            context.number(source, default: fallback)
         }
 
         func flag(_ source: OverlayComponentNumberSource?, default fallback: Bool) -> Bool {
-            guard let source else { return fallback }
-            return (source.evaluate(in: context) ?? (fallback ? 1 : 0)) != 0
+            context.flag(source, default: fallback)
         }
 
         func weight(
             _ source: OverlayComponentStringSource?,
             default fallback: OverlayFontWeight
         ) -> OverlayFontWeight {
-            guard let source else { return fallback }
-            return OverlayFontWeight(rawValue: source.evaluate(in: context)) ?? fallback
+            context.weight(source, default: fallback)
         }
 
         func stringEnum<Enum: RawRepresentable>(
             _ source: OverlayComponentStringSource?,
             default fallback: Enum
         ) -> Enum where Enum.RawValue == String {
-            guard let source else { return fallback }
-            return Enum(rawValue: source.evaluate(in: context)) ?? fallback
+            context.stringEnum(source, default: fallback)
         }
 
         let resolved: OverlayComponentResolvedNode
@@ -1276,28 +1272,23 @@ struct OverlayComponentResolver {
 
         case .runningGauge(let gauge):
             guard let rect = frame() else { return nil }
-            return resolveRunningGaugeNode(gauge, rect: rect, path: path,
-                                           context: context, diagnostics: &diagnostics)
+            return resolveRunningGaugeNode(gauge, rect: rect, path: path, context: context, diagnostics: &diagnostics)
 
         case .distanceTimeline(let timeline):
             guard let rect = frame() else { return nil }
-            return resolveDistanceTimelineNode(timeline, rect: rect, path: path,
-                                               context: context, diagnostics: &diagnostics)
+            return resolveDistanceTimelineNode(timeline, rect: rect, context: context)
 
         case .elevationChart(let chart):
             guard let rect = frame() else { return nil }
-            return resolveElevationChartNode(chart, rect: rect, path: path,
-                                             context: context, diagnostics: &diagnostics)
+            return resolveElevationChartNode(chart, rect: rect, context: context)
 
         case .routeMap(let map):
             guard let rect = frame() else { return nil }
-            return resolveRouteMapNode(map, rect: rect, path: path,
-                                       context: context, diagnostics: &diagnostics)
+            return resolveRouteMapNode(map, rect: rect, context: context)
 
         case .weatherWidget(let widget):
             guard let rect = frame() else { return nil }
-            return resolveWeatherWidgetNode(widget, rect: rect, path: path,
-                                            context: context, diagnostics: &diagnostics)
+            return resolveWeatherWidgetNode(widget, rect: rect, context: context)
 
 
         case .repeatNode(let over, let itemName, let indexName, let maximum, let children):
@@ -1339,77 +1330,47 @@ struct OverlayComponentResolver {
         return resolved
     }
 
-    private func nodeNumber(_ source: OverlayComponentNumberSource?, default fallback: Double,
-                           context: OverlayComponentEvaluationContext) -> Double {
-        source?.evaluate(in: context) ?? fallback
-    }
-
-    private func nodeFlag(_ source: OverlayComponentNumberSource?, default fallback: Bool,
-                          context: OverlayComponentEvaluationContext) -> Bool {
-        guard let source else { return fallback }
-        return (source.evaluate(in: context) ?? (fallback ? 1 : 0)) != 0
-    }
-
-    private func nodeColor(_ source: OverlayComponentColorSource?, default fallback: OverlayColor?,
-                           context: OverlayComponentEvaluationContext) -> OverlayColor? {
-        guard let source else { return fallback }
-        return source.evaluate(in: context)
-    }
-
-    private func nodeWeight(_ source: OverlayComponentStringSource?, default fallback: OverlayFontWeight,
-                            context: OverlayComponentEvaluationContext) -> OverlayFontWeight {
-        guard let source else { return fallback }
-        return OverlayFontWeight(rawValue: source.evaluate(in: context)) ?? fallback
-    }
-
-    private func nodeStringEnum<Enum: RawRepresentable>(
-        _ source: OverlayComponentStringSource?, default fallback: Enum,
-        context: OverlayComponentEvaluationContext
-    ) -> Enum where Enum.RawValue == String {
-        guard let source else { return fallback }
-        return Enum(rawValue: source.evaluate(in: context)) ?? fallback
-    }
-
     @inline(never)
-    private func resolveRunningGaugeNode(_ gauge: OverlayComponentRunningGauge, rect: CGRect, path: String,
-        context: OverlayComponentEvaluationContext, diagnostics: inout [String]
+    private func resolveRunningGaugeNode(
+        _ gauge: OverlayComponentRunningGauge,
+        rect: CGRect,
+        path: String,
+        context: OverlayComponentEvaluationContext,
+        diagnostics: inout [String]
     ) -> OverlayComponentResolvedNode? {
-        let resolved: OverlayComponentResolvedNode
-        
-        let presetName = gauge.layoutPreset?.evaluate(in: context) ?? "topTwoMiddleBottom"
-        let layoutPreset = RunningGaugeLayoutPreset(rawValue: presetName) ?? .topTwoMiddleBottom
+        let layoutPreset: RunningGaugeLayoutPreset = context.stringEnum(gauge.layoutPreset, default: .topTwoMiddleBottom)
         var style = RunningGaugeStyle.default
         style.layoutPreset = layoutPreset
         style.fontName = gauge.font.family.evaluate(in: context)
-        style.dialBackgroundColor = gauge.dialBackgroundColor?.evaluate(in: context) ?? style.dialBackgroundColor
-        style.dialBackgroundOpacity = nodeNumber(gauge.dialBackgroundOpacity, default: style.dialBackgroundOpacity, context: context)
-        style.glassEffectEnabled = nodeFlag(gauge.glassEffectEnabled, default: style.glassEffectEnabled, context: context)
-        style.outerRingEnabled = nodeFlag(gauge.outerRingEnabled, default: style.outerRingEnabled, context: context)
-        style.outerRingColor = gauge.outerRingColor?.evaluate(in: context) ?? style.outerRingColor
-        style.outerRingOpacity = nodeNumber(gauge.outerRingOpacity, default: style.outerRingOpacity, context: context)
-        style.outerRingWidthScale = nodeNumber(gauge.outerRingWidthScale, default: style.outerRingWidthScale, context: context)
-        style.tickMarksEnabled = nodeFlag(gauge.tickMarksEnabled, default: style.tickMarksEnabled, context: context)
-        style.tickColor = gauge.tickColor?.evaluate(in: context) ?? style.tickColor
-        style.tickOpacity = nodeNumber(gauge.tickOpacity, default: style.tickOpacity, context: context)
-        style.majorTickOpacity = nodeNumber(gauge.majorTickOpacity, default: style.majorTickOpacity, context: context)
-        style.tickCount = Int(nodeNumber(gauge.tickCount, default: Double(style.tickCount), context: context).rounded())
-        style.majorTickEvery = Int(nodeNumber(gauge.majorTickEvery, default: Double(style.majorTickEvery), context: context).rounded())
-        style.progressRingEnabled = nodeFlag(gauge.progressRingEnabled, default: style.progressRingEnabled, context: context)
-        style.progressColor = gauge.progressColor?.evaluate(in: context) ?? style.progressColor
-        style.progressTrackColor = gauge.progressTrackColor?.evaluate(in: context) ?? style.progressTrackColor
-        style.progressTrackOpacity = nodeNumber(gauge.progressTrackOpacity, default: style.progressTrackOpacity, context: context)
-        style.progressRingWidthScale = nodeNumber(gauge.progressRingWidthScale, default: style.progressRingWidthScale, context: context)
-        style.progressRoundedCaps = nodeFlag(gauge.progressRoundedCaps, default: style.progressRoundedCaps, context: context)
-        style.dividerEnabled = nodeFlag(gauge.dividerEnabled, default: style.dividerEnabled, context: context)
-        style.dividerColor = gauge.dividerColor?.evaluate(in: context) ?? style.dividerColor
-        style.dividerOpacity = nodeNumber(gauge.dividerOpacity, default: style.dividerOpacity, context: context)
-        style.dividerWidth = nodeNumber(gauge.dividerWidth, default: style.dividerWidth, context: context)
-        style.monospacedDigits = nodeFlag(gauge.monospacedDigits, default: style.monospacedDigits, context: context)
-        style.primaryFontWeight = nodeWeight(gauge.primaryFontWeight, default: style.primaryFontWeight, context: context)
-        style.secondaryFontWeight = nodeWeight(gauge.secondaryFontWeight, default: style.secondaryFontWeight, context: context)
-        style.primaryTextColor = gauge.primaryTextColor?.evaluate(in: context) ?? style.primaryTextColor
-        style.secondaryTextColor = gauge.secondaryTextColor?.evaluate(in: context) ?? style.secondaryTextColor
-        style.accentColor = gauge.accentColor?.evaluate(in: context) ?? style.accentColor
+        style.dialBackgroundColor = context.color(gauge.dialBackgroundColor, default: style.dialBackgroundColor)
+        style.dialBackgroundOpacity = context.number(gauge.dialBackgroundOpacity, default: style.dialBackgroundOpacity)
+        style.glassEffectEnabled = context.flag(gauge.glassEffectEnabled, default: style.glassEffectEnabled)
+        style.outerRingEnabled = context.flag(gauge.outerRingEnabled, default: style.outerRingEnabled)
+        style.outerRingColor = context.color(gauge.outerRingColor, default: style.outerRingColor)
+        style.outerRingOpacity = context.number(gauge.outerRingOpacity, default: style.outerRingOpacity)
+        style.outerRingWidthScale = context.number(gauge.outerRingWidthScale, default: style.outerRingWidthScale)
+        style.tickMarksEnabled = context.flag(gauge.tickMarksEnabled, default: style.tickMarksEnabled)
+        style.tickColor = context.color(gauge.tickColor, default: style.tickColor)
+        style.tickOpacity = context.number(gauge.tickOpacity, default: style.tickOpacity)
+        style.majorTickOpacity = context.number(gauge.majorTickOpacity, default: style.majorTickOpacity)
+        style.tickCount = context.roundedInt(gauge.tickCount, default: style.tickCount)
+        style.majorTickEvery = context.roundedInt(gauge.majorTickEvery, default: style.majorTickEvery)
+        style.progressRingEnabled = context.flag(gauge.progressRingEnabled, default: style.progressRingEnabled)
+        style.progressColor = context.color(gauge.progressColor, default: style.progressColor)
+        style.progressTrackColor = context.color(gauge.progressTrackColor, default: style.progressTrackColor)
+        style.progressTrackOpacity = context.number(gauge.progressTrackOpacity, default: style.progressTrackOpacity)
+        style.progressRingWidthScale = context.number(gauge.progressRingWidthScale, default: style.progressRingWidthScale)
+        style.progressRoundedCaps = context.flag(gauge.progressRoundedCaps, default: style.progressRoundedCaps)
+        style.dividerEnabled = context.flag(gauge.dividerEnabled, default: style.dividerEnabled)
+        style.dividerColor = context.color(gauge.dividerColor, default: style.dividerColor)
+        style.dividerOpacity = context.number(gauge.dividerOpacity, default: style.dividerOpacity)
+        style.dividerWidth = context.number(gauge.dividerWidth, default: style.dividerWidth)
+        style.monospacedDigits = context.flag(gauge.monospacedDigits, default: style.monospacedDigits)
+        style.primaryFontWeight = context.weight(gauge.primaryFontWeight, default: style.primaryFontWeight)
+        style.secondaryFontWeight = context.weight(gauge.secondaryFontWeight, default: style.secondaryFontWeight)
+        style.primaryTextColor = context.color(gauge.primaryTextColor, default: style.primaryTextColor)
+        style.secondaryTextColor = context.color(gauge.secondaryTextColor, default: style.secondaryTextColor)
+        style.accentColor = context.color(gauge.accentColor, default: style.accentColor)
 
         var configs: [RunningGaugeRegionConfig] = []
         for (index, region) in (gauge.regions ?? []).enumerated() {
@@ -1429,14 +1390,14 @@ struct OverlayComponentResolver {
                 region: gaugeRegion,
                 metric: gaugeMetric,
                 customLabel: region.customLabel?.evaluate(in: context) ?? "",
-                showLabel: nodeFlag(region.showLabel, default: true, context: context),
-                showUnit: nodeFlag(region.showUnit, default: true, context: context),
+                showLabel: context.flag(region.showLabel, default: true),
+                showUnit: context.flag(region.showUnit, default: true),
                 showIcon: false,
-                valueFontScale: nodeNumber(region.valueFontScale, default: 1, context: context),
-                labelFontScale: nodeNumber(region.labelFontScale, default: 0.32, context: context),
-                unitFontScale: nodeNumber(region.unitFontScale, default: 0.42, context: context),
-                valueWeight: nodeWeight(region.valueWeight, default: .bold, context: context),
-                labelWeight: nodeWeight(region.labelWeight, default: .medium, context: context),
+                valueFontScale: context.number(region.valueFontScale, default: 1),
+                labelFontScale: context.number(region.labelFontScale, default: 0.32),
+                unitFontScale: context.number(region.unitFontScale, default: 0.42),
+                valueWeight: context.weight(region.valueWeight, default: .bold),
+                labelWeight: context.weight(region.labelWeight, default: .medium),
                 valueColor: region.valueColor?.evaluate(in: context),
                 labelColor: region.labelColor?.evaluate(in: context)
             ))
@@ -1458,268 +1419,211 @@ struct OverlayComponentResolver {
                 )
             )
         }
-        resolved = .runningGauge(
+        return .runningGauge(
             frame: rect,
             gauge: OverlayComponentResolvedGauge(
                 style: style,
-                progress: min(max(nodeNumber(gauge.progress, default: 0, context: context), 0), 1),
+                progress: min(max(context.number(gauge.progress, default: 0), 0), 1),
                 regions: regions
             )
         )
-        return resolved
     }
 
     @inline(never)
-    private func resolveDistanceTimelineNode(_ timeline: OverlayComponentDistanceTimeline, rect: CGRect, path: String,
-        context: OverlayComponentEvaluationContext, diagnostics: inout [String]
+    private func resolveDistanceTimelineNode(
+        _ timeline: OverlayComponentDistanceTimeline,
+        rect: CGRect,
+        context: OverlayComponentEvaluationContext
     ) -> OverlayComponentResolvedNode? {
-        let resolved: OverlayComponentResolvedNode
-        
         var style = DistanceTimelineStyle.default
-        style.width = nodeNumber(timeline.width, default: style.width, context: context)
-        style.height = nodeNumber(timeline.height, default: style.height, context: context)
-        style.valueUnitSystem = nodeStringEnum(timeline.valueUnitSystem, default: style.valueUnitSystem, context: context)
-        style.showValue = nodeFlag(timeline.showValue, default: style.showValue, context: context)
-        style.showTotalDistance = nodeFlag(timeline.showTotalDistance, default: style.showTotalDistance, context: context)
-        style.showLabel = nodeFlag(timeline.showLabel, default: style.showLabel, context: context)
+        style.width = context.number(timeline.width, default: style.width)
+        style.height = context.number(timeline.height, default: style.height)
+        style.valueUnitSystem = context.stringEnum(timeline.valueUnitSystem, default: style.valueUnitSystem)
+        style.showValue = context.flag(timeline.showValue, default: style.showValue)
+        style.showTotalDistance = context.flag(timeline.showTotalDistance, default: style.showTotalDistance)
+        style.showLabel = context.flag(timeline.showLabel, default: style.showLabel)
         style.label = timeline.label?.evaluate(in: context) ?? style.label
         style.labelFontName = timeline.labelFontFamily?.evaluate(in: context) ?? style.labelFontName
-        style.labelFontSize = nodeNumber(timeline.labelFontSize, default: style.labelFontSize, context: context)
-        style.labelFontWeight = nodeWeight(timeline.labelFontWeight, default: style.labelFontWeight, context: context)
-        style.labelColor = nodeColor(timeline.labelColor, default: style.labelColor, context: context) ?? style.labelColor
-        style.labelValueSpacing = nodeNumber(timeline.labelValueSpacing, default: style.labelValueSpacing, context: context)
-        style.showAxisLabels = nodeFlag(timeline.showAxisLabels, default: style.showAxisLabels, context: context)
-        style.axisLabelMode = nodeStringEnum(timeline.axisLabelMode, default: style.axisLabelMode, context: context)
-        style.axisLabelOffset = nodeNumber(timeline.axisLabelOffset, default: style.axisLabelOffset, context: context)
+        style.labelFontSize = context.number(timeline.labelFontSize, default: style.labelFontSize)
+        style.labelFontWeight = context.weight(timeline.labelFontWeight, default: style.labelFontWeight)
+        style.labelColor = context.color(timeline.labelColor, default: style.labelColor)
+        style.labelValueSpacing = context.number(timeline.labelValueSpacing, default: style.labelValueSpacing)
+        style.showAxisLabels = context.flag(timeline.showAxisLabels, default: style.showAxisLabels)
+        style.axisLabelMode = context.stringEnum(timeline.axisLabelMode, default: style.axisLabelMode)
+        style.axisLabelOffset = context.number(timeline.axisLabelOffset, default: style.axisLabelOffset)
         style.axisLabelFontName = timeline.axisLabelFontFamily?.evaluate(in: context) ?? style.axisLabelFontName
-        style.axisLabelFontSize = nodeNumber(timeline.axisLabelFontSize, default: style.axisLabelFontSize, context: context)
-        style.axisLabelFontWeight = nodeWeight(timeline.axisLabelFontWeight, default: style.axisLabelFontWeight, context: context)
-        style.axisLabelColor = nodeColor(timeline.axisLabelColor, default: style.axisLabelColor, context: context) ?? style.axisLabelColor
-        style.showDistancePoints = nodeFlag(timeline.showDistancePoints, default: style.showDistancePoints, context: context)
-        style.distancePointCount = Int(nodeNumber(timeline.distancePointCount, default: Double(style.distancePointCount), context: context).rounded())
-        style.distancePointOffset = nodeNumber(timeline.distancePointOffset, default: style.distancePointOffset, context: context)
-        style.midpointAxisLabelOffset = nodeNumber(timeline.midpointAxisLabelOffset, default: style.midpointAxisLabelOffset, context: context)
-        style.axisEndpointLabelPlacement = nodeStringEnum(timeline.axisEndpointLabelPlacement, default: style.axisEndpointLabelPlacement, context: context)
-        style.axisMidpointLabelPlacement = nodeStringEnum(timeline.axisMidpointLabelPlacement, default: style.axisMidpointLabelPlacement, context: context)
-        style.markerDistanceLabelEnabled = nodeFlag(timeline.markerDistanceLabelEnabled, default: style.markerDistanceLabelEnabled, context: context)
-        style.markerDistanceLabelPlacement = nodeStringEnum(timeline.markerDistanceLabelPlacement, default: style.markerDistanceLabelPlacement, context: context)
-        style.markerDistanceLabelOffset = nodeNumber(timeline.markerDistanceLabelOffset, default: style.markerDistanceLabelOffset, context: context)
-        style.currentMarkerSizeMultiplier = nodeNumber(timeline.currentMarkerSizeMultiplier, default: style.currentMarkerSizeMultiplier, context: context)
-        style.backgroundEnabled = nodeFlag(timeline.backgroundEnabled, default: style.backgroundEnabled, context: context)
-        style.backgroundColor = nodeColor(timeline.backgroundColor, default: style.backgroundColor, context: context) ?? style.backgroundColor
-        style.backgroundOpacity = nodeNumber(timeline.backgroundOpacity, default: style.backgroundOpacity, context: context)
-        style.borderEnabled = nodeFlag(timeline.borderEnabled, default: style.borderEnabled, context: context)
-        style.borderColor = nodeColor(timeline.borderColor, default: style.borderColor, context: context) ?? style.borderColor
-        style.borderOpacity = nodeNumber(timeline.borderOpacity, default: style.borderOpacity, context: context)
-        style.borderWidth = nodeNumber(timeline.borderWidth, default: style.borderWidth, context: context)
-        style.cornerRadius = nodeNumber(timeline.cornerRadius, default: style.cornerRadius, context: context)
-        style.paddingX = nodeNumber(timeline.paddingX, default: style.paddingX, context: context)
-        style.paddingY = nodeNumber(timeline.paddingY, default: style.paddingY, context: context)
-        style.trackHeight = nodeNumber(timeline.trackHeight, default: style.trackHeight, context: context)
-        style.trackOpacity = nodeNumber(timeline.trackOpacity, default: style.trackOpacity, context: context)
-        style.fillColor = nodeColor(timeline.fillColor, default: style.fillColor, context: context) ?? style.fillColor
-        style.tickMarksEnabled = nodeFlag(timeline.tickMarksEnabled, default: style.tickMarksEnabled, context: context)
-        style.tickDensity = Int(nodeNumber(timeline.tickDensity, default: Double(style.tickDensity), context: context).rounded())
-        style.currentMarkerEnabled = nodeFlag(timeline.currentMarkerEnabled, default: style.currentMarkerEnabled, context: context)
-        style.currentMarkerStyle = nodeStringEnum(timeline.currentMarkerStyle, default: style.currentMarkerStyle, context: context)
-        style.currentMarkerColor = nodeColor(timeline.currentMarkerColor, default: style.currentMarkerColor, context: context) ?? style.currentMarkerColor
-        style.glowEnabled = nodeFlag(timeline.glowEnabled, default: style.glowEnabled, context: context)
-        style.fadeEnabled = nodeFlag(timeline.fadeEnabled, default: style.fadeEnabled, context: context)
-        style.fadeEdge = nodeStringEnum(timeline.fadeEdge, default: style.fadeEdge, context: context)
-        style.fadeAmount = nodeNumber(timeline.fadeAmount, default: style.fadeAmount, context: context)
-        style.mediaSlotEnabled = nodeFlag(timeline.mediaSlotEnabled, default: style.mediaSlotEnabled, context: context)
-        style.mediaSlotMode = nodeStringEnum(timeline.mediaSlotMode, default: style.mediaSlotMode, context: context)
+        style.axisLabelFontSize = context.number(timeline.axisLabelFontSize, default: style.axisLabelFontSize)
+        style.axisLabelFontWeight = context.weight(timeline.axisLabelFontWeight, default: style.axisLabelFontWeight)
+        style.axisLabelColor = context.color(timeline.axisLabelColor, default: style.axisLabelColor)
+        style.showDistancePoints = context.flag(timeline.showDistancePoints, default: style.showDistancePoints)
+        style.distancePointCount = context.roundedInt(timeline.distancePointCount, default: style.distancePointCount)
+        style.distancePointOffset = context.number(timeline.distancePointOffset, default: style.distancePointOffset)
+        style.midpointAxisLabelOffset = context.number(timeline.midpointAxisLabelOffset, default: style.midpointAxisLabelOffset)
+        style.axisEndpointLabelPlacement = context.stringEnum(timeline.axisEndpointLabelPlacement, default: style.axisEndpointLabelPlacement)
+        style.axisMidpointLabelPlacement = context.stringEnum(timeline.axisMidpointLabelPlacement, default: style.axisMidpointLabelPlacement)
+        style.markerDistanceLabelEnabled = context.flag(timeline.markerDistanceLabelEnabled, default: style.markerDistanceLabelEnabled)
+        style.markerDistanceLabelPlacement = context.stringEnum(timeline.markerDistanceLabelPlacement, default: style.markerDistanceLabelPlacement)
+        style.markerDistanceLabelOffset = context.number(timeline.markerDistanceLabelOffset, default: style.markerDistanceLabelOffset)
+        style.currentMarkerSizeMultiplier = context.number(timeline.currentMarkerSizeMultiplier, default: style.currentMarkerSizeMultiplier)
+        style.backgroundEnabled = context.flag(timeline.backgroundEnabled, default: style.backgroundEnabled)
+        style.backgroundColor = context.color(timeline.backgroundColor, default: style.backgroundColor)
+        style.backgroundOpacity = context.number(timeline.backgroundOpacity, default: style.backgroundOpacity)
+        style.borderEnabled = context.flag(timeline.borderEnabled, default: style.borderEnabled)
+        style.borderColor = context.color(timeline.borderColor, default: style.borderColor)
+        style.borderOpacity = context.number(timeline.borderOpacity, default: style.borderOpacity)
+        style.borderWidth = context.number(timeline.borderWidth, default: style.borderWidth)
+        style.cornerRadius = context.number(timeline.cornerRadius, default: style.cornerRadius)
+        style.paddingX = context.number(timeline.paddingX, default: style.paddingX)
+        style.paddingY = context.number(timeline.paddingY, default: style.paddingY)
+        style.trackHeight = context.number(timeline.trackHeight, default: style.trackHeight)
+        style.trackOpacity = context.number(timeline.trackOpacity, default: style.trackOpacity)
+        style.fillColor = context.color(timeline.fillColor, default: style.fillColor)
+        style.tickMarksEnabled = context.flag(timeline.tickMarksEnabled, default: style.tickMarksEnabled)
+        style.tickDensity = context.roundedInt(timeline.tickDensity, default: style.tickDensity)
+        style.currentMarkerEnabled = context.flag(timeline.currentMarkerEnabled, default: style.currentMarkerEnabled)
+        style.currentMarkerStyle = context.stringEnum(timeline.currentMarkerStyle, default: style.currentMarkerStyle)
+        style.currentMarkerColor = context.color(timeline.currentMarkerColor, default: style.currentMarkerColor)
+        style.glowEnabled = context.flag(timeline.glowEnabled, default: style.glowEnabled)
+        style.fadeEnabled = context.flag(timeline.fadeEnabled, default: style.fadeEnabled)
+        style.fadeEdge = context.stringEnum(timeline.fadeEdge, default: style.fadeEdge)
+        style.fadeAmount = context.number(timeline.fadeAmount, default: style.fadeAmount)
+        style.mediaSlotEnabled = context.flag(timeline.mediaSlotEnabled, default: style.mediaSlotEnabled)
+        style.mediaSlotMode = context.stringEnum(timeline.mediaSlotMode, default: style.mediaSlotMode)
         style.mediaSystemImage = timeline.mediaSystemImage?.evaluate(in: context) ?? style.mediaSystemImage
-        style.mediaSlotSize = nodeNumber(timeline.mediaSlotSize, default: style.mediaSlotSize, context: context)
-        style.elevationProfileVisible = nodeFlag(timeline.elevationProfileVisible, default: style.elevationProfileVisible, context: context)
+        style.mediaSlotSize = context.number(timeline.mediaSlotSize, default: style.mediaSlotSize)
+        style.elevationProfileVisible = context.flag(timeline.elevationProfileVisible, default: style.elevationProfileVisible)
         // Attached stats bars are retired; Stats Bar is a standalone component.
         style.statsBar.visible = false
-        resolved = .distanceTimeline(
+        return .distanceTimeline(
             frame: rect,
             style: style,
-            valueFontSize: max(nodeNumber(timeline.valueFontSize, default: 28, context: context), 1)
+            valueFontSize: max(context.number(timeline.valueFontSize, default: 28), 1)
         )
-        return resolved
     }
 
     @inline(never)
-    private func resolveElevationChartNode(_ chart: OverlayComponentElevationChart, rect: CGRect, path: String,
-        context: OverlayComponentEvaluationContext, diagnostics: inout [String]
+    private func resolveElevationChartNode(
+        _ chart: OverlayComponentElevationChart,
+        rect: CGRect,
+        context: OverlayComponentEvaluationContext
     ) -> OverlayComponentResolvedNode? {
-        let resolved: OverlayComponentResolvedNode
-        
         var style = ElevationChartStyle.default
-        style.width = nodeNumber(chart.width, default: style.width, context: context)
-        style.height = nodeNumber(chart.height, default: style.height, context: context)
-        style.chartStyle = nodeStringEnum(chart.chartStyle, default: style.chartStyle, context: context)
-        style.smoothingEnabled = nodeFlag(chart.smoothingEnabled, default: style.smoothingEnabled, context: context)
-        style.smoothingAmount = nodeNumber(chart.smoothingAmount, default: style.smoothingAmount, context: context)
-        style.progressMode = nodeStringEnum(chart.progressMode, default: style.progressMode, context: context)
-        style.chartPaddingX = nodeNumber(chart.chartPaddingX, default: style.chartPaddingX, context: context)
-        style.chartPaddingY = nodeNumber(chart.chartPaddingY, default: style.chartPaddingY, context: context)
-        style.lineColor = nodeColor(chart.lineColor, default: style.lineColor, context: context) ?? style.lineColor
-        style.lineWidth = nodeNumber(chart.lineWidth, default: style.lineWidth, context: context)
-        style.lineOpacity = nodeNumber(chart.lineOpacity, default: style.lineOpacity, context: context)
-        style.fillEnabled = nodeFlag(chart.fillEnabled, default: style.fillEnabled, context: context)
-        style.fillStartColor = nodeColor(chart.fillStartColor, default: style.fillStartColor, context: context) ?? style.fillStartColor
-        style.fillEndColor = nodeColor(chart.fillEndColor, default: style.fillEndColor, context: context) ?? style.fillEndColor
-        style.fillOpacity = nodeNumber(chart.fillOpacity, default: style.fillOpacity, context: context)
-        style.dualAreaEnabled = nodeFlag(chart.dualAreaEnabled, default: style.dualAreaEnabled, context: context)
-        style.upperFillColor = nodeColor(chart.upperFillColor, default: style.upperFillColor, context: context) ?? style.upperFillColor
-        style.lowerFillColor = nodeColor(chart.lowerFillColor, default: style.lowerFillColor, context: context) ?? style.lowerFillColor
-        style.currentMarkerEnabled = nodeFlag(chart.currentMarkerEnabled, default: style.currentMarkerEnabled, context: context)
-        style.markerColor = nodeColor(chart.markerColor, default: style.markerColor, context: context) ?? style.markerColor
-        style.markerSizeMultiplier = nodeNumber(chart.markerSizeMultiplier, default: style.markerSizeMultiplier, context: context)
-        style.markerPlayheadLineEnabled = nodeFlag(chart.markerPlayheadLineEnabled, default: style.markerPlayheadLineEnabled, context: context)
-        style.markerLabelEnabled = nodeFlag(chart.markerLabelEnabled, default: style.markerLabelEnabled, context: context)
-        style.gridEnabled = nodeFlag(chart.gridEnabled, default: style.gridEnabled, context: context)
-        style.axisLineEnabled = nodeFlag(chart.axisLineEnabled, default: style.axisLineEnabled, context: context)
-        style.axisLabelsEnabled = nodeFlag(chart.axisLabelsEnabled, default: style.axisLabelsEnabled, context: context)
-        style.bigNumbersEnabled = nodeFlag(chart.bigNumbersEnabled, default: style.bigNumbersEnabled, context: context)
-        style.bigNumberMetric = nodeStringEnum(chart.bigNumberMetric, default: style.bigNumberMetric, context: context)
-        style.bigNumberFontSize = nodeNumber(chart.bigNumberFontSize, default: style.bigNumberFontSize, context: context)
+        style.width = context.number(chart.width, default: style.width)
+        style.height = context.number(chart.height, default: style.height)
+        style.chartStyle = context.stringEnum(chart.chartStyle, default: style.chartStyle)
+        style.smoothingEnabled = context.flag(chart.smoothingEnabled, default: style.smoothingEnabled)
+        style.smoothingAmount = context.number(chart.smoothingAmount, default: style.smoothingAmount)
+        style.progressMode = context.stringEnum(chart.progressMode, default: style.progressMode)
+        style.chartPaddingX = context.number(chart.chartPaddingX, default: style.chartPaddingX)
+        style.chartPaddingY = context.number(chart.chartPaddingY, default: style.chartPaddingY)
+        style.lineColor = context.color(chart.lineColor, default: style.lineColor)
+        style.lineWidth = context.number(chart.lineWidth, default: style.lineWidth)
+        style.lineOpacity = context.number(chart.lineOpacity, default: style.lineOpacity)
+        style.fillEnabled = context.flag(chart.fillEnabled, default: style.fillEnabled)
+        style.fillStartColor = context.color(chart.fillStartColor, default: style.fillStartColor)
+        style.fillEndColor = context.color(chart.fillEndColor, default: style.fillEndColor)
+        style.fillOpacity = context.number(chart.fillOpacity, default: style.fillOpacity)
+        style.dualAreaEnabled = context.flag(chart.dualAreaEnabled, default: style.dualAreaEnabled)
+        style.upperFillColor = context.color(chart.upperFillColor, default: style.upperFillColor)
+        style.lowerFillColor = context.color(chart.lowerFillColor, default: style.lowerFillColor)
+        style.currentMarkerEnabled = context.flag(chart.currentMarkerEnabled, default: style.currentMarkerEnabled)
+        style.markerColor = context.color(chart.markerColor, default: style.markerColor)
+        style.markerSizeMultiplier = context.number(chart.markerSizeMultiplier, default: style.markerSizeMultiplier)
+        style.markerPlayheadLineEnabled = context.flag(chart.markerPlayheadLineEnabled, default: style.markerPlayheadLineEnabled)
+        style.markerLabelEnabled = context.flag(chart.markerLabelEnabled, default: style.markerLabelEnabled)
+        style.gridEnabled = context.flag(chart.gridEnabled, default: style.gridEnabled)
+        style.axisLineEnabled = context.flag(chart.axisLineEnabled, default: style.axisLineEnabled)
+        style.axisLabelsEnabled = context.flag(chart.axisLabelsEnabled, default: style.axisLabelsEnabled)
+        style.bigNumbersEnabled = context.flag(chart.bigNumbersEnabled, default: style.bigNumbersEnabled)
+        style.bigNumberMetric = context.stringEnum(chart.bigNumberMetric, default: style.bigNumberMetric)
+        style.bigNumberFontSize = context.number(chart.bigNumberFontSize, default: style.bigNumberFontSize)
         style.bigNumberFontName = chart.bigNumberFontFamily?.evaluate(in: context) ?? style.bigNumberFontName
-        style.bigNumberFontWeight = nodeWeight(chart.bigNumberFontWeight, default: style.bigNumberFontWeight, context: context)
-        style.backgroundEnabled = nodeFlag(chart.backgroundEnabled, default: style.backgroundEnabled, context: context)
-        style.backgroundColor = nodeColor(chart.backgroundColor, default: style.backgroundColor, context: context) ?? style.backgroundColor
-        style.backgroundOpacity = nodeNumber(chart.backgroundOpacity, default: style.backgroundOpacity, context: context)
-        style.cornerRadius = nodeNumber(chart.cornerRadius, default: style.cornerRadius, context: context)
-        style.borderEnabled = nodeFlag(chart.borderEnabled, default: style.borderEnabled, context: context)
-        style.borderOpacity = nodeNumber(chart.borderOpacity, default: style.borderOpacity, context: context)
-        style.shadowEnabled = nodeFlag(chart.shadowEnabled, default: style.shadowEnabled, context: context)
-        style.shadowOpacity = nodeNumber(chart.shadowOpacity, default: style.shadowOpacity, context: context)
-        style.shadowRadius = nodeNumber(chart.shadowRadius, default: style.shadowRadius, context: context)
-        style.glowEnabled = nodeFlag(chart.glowEnabled, default: style.glowEnabled, context: context)
-        style.glowOpacity = nodeNumber(chart.glowOpacity, default: style.glowOpacity, context: context)
+        style.bigNumberFontWeight = context.weight(chart.bigNumberFontWeight, default: style.bigNumberFontWeight)
+        style.backgroundEnabled = context.flag(chart.backgroundEnabled, default: style.backgroundEnabled)
+        style.backgroundColor = context.color(chart.backgroundColor, default: style.backgroundColor)
+        style.backgroundOpacity = context.number(chart.backgroundOpacity, default: style.backgroundOpacity)
+        style.cornerRadius = context.number(chart.cornerRadius, default: style.cornerRadius)
+        style.borderEnabled = context.flag(chart.borderEnabled, default: style.borderEnabled)
+        style.borderOpacity = context.number(chart.borderOpacity, default: style.borderOpacity)
+        style.shadowEnabled = context.flag(chart.shadowEnabled, default: style.shadowEnabled)
+        style.shadowOpacity = context.number(chart.shadowOpacity, default: style.shadowOpacity)
+        style.shadowRadius = context.number(chart.shadowRadius, default: style.shadowRadius)
+        style.glowEnabled = context.flag(chart.glowEnabled, default: style.glowEnabled)
+        style.glowOpacity = context.number(chart.glowOpacity, default: style.glowOpacity)
         // Attached stats bars are retired; Stats Bar is a standalone component.
         style.statsBar.visible = false
         let defaultStyle = OverlayStyle.default
-        resolved = .elevationChart(
+        return .elevationChart(
             frame: rect,
             style: style,
-            valueFontSize: max(nodeNumber(chart.valueFontSize, default: defaultStyle.fontSize, context: context), 1),
+            valueFontSize: max(context.number(chart.valueFontSize, default: defaultStyle.fontSize), 1),
             fontName: chart.fontFamily?.evaluate(in: context) ?? defaultStyle.fontName,
-            foregroundColor: nodeColor(chart.foregroundColor, default: defaultStyle.foregroundColor, context: context) ?? defaultStyle.foregroundColor
+            foregroundColor: context.color(chart.foregroundColor, default: defaultStyle.foregroundColor)
         )
-        return resolved
     }
 
     @inline(never)
     private func resolveWeatherWidgetNode(
-        _ widget: OverlayComponentWeatherWidget, rect: CGRect, path: String,
-        context: OverlayComponentEvaluationContext, diagnostics: inout [String]
+        _ widget: OverlayComponentWeatherWidget,
+        rect: CGRect,
+        context: OverlayComponentEvaluationContext
     ) -> OverlayComponentResolvedNode? {
-
         var style = WeatherWidgetStyle.simpleCard
-        let dataSource: WeatherDataSource = nodeStringEnum(
-        widget.dataSource, default: .openMeteo, context: context
-        )
-        style.manualCondition = nodeStringEnum(widget.condition, default: style.manualCondition, context: context)
-        style.manualTemperatureCelsius = nodeNumber(
-        widget.temperatureCelsius, default: style.manualTemperatureCelsius, context: context
-        )
-        style.manualHumidity = nodeNumber(widget.humidity, default: style.manualHumidity, context: context)
-        style.manualHigh = nodeNumber(widget.highCelsius, default: style.manualHigh, context: context)
-        style.manualLow = nodeNumber(widget.lowCelsius, default: style.manualLow, context: context)
-        style.manualWind = nodeNumber(widget.windKph, default: style.manualWind, context: context)
-        style.manualFeelsLike = nodeNumber(
-        widget.feelsLikeCelsius, default: style.manualFeelsLike, context: context
-        )
-        style.temperatureUnit = nodeStringEnum(
-        widget.temperatureUnit, default: style.temperatureUnit, context: context
-        )
-        style.useFITTemperature = nodeFlag(
-        widget.useActivityTemperature, default: style.useFITTemperature, context: context
-        )
+        let dataSource: WeatherDataSource = context.stringEnum(widget.dataSource, default: .openMeteo)
+        style.manualCondition = context.stringEnum(widget.condition, default: style.manualCondition)
+        style.manualTemperatureCelsius = context.number(widget.temperatureCelsius, default: style.manualTemperatureCelsius)
+        style.manualHumidity = context.number(widget.humidity, default: style.manualHumidity)
+        style.manualHigh = context.number(widget.highCelsius, default: style.manualHigh)
+        style.manualLow = context.number(widget.lowCelsius, default: style.manualLow)
+        style.manualWind = context.number(widget.windKph, default: style.manualWind)
+        style.manualFeelsLike = context.number(widget.feelsLikeCelsius, default: style.manualFeelsLike)
+        style.temperatureUnit = context.stringEnum(widget.temperatureUnit, default: style.temperatureUnit)
+        style.useFITTemperature = context.flag(widget.useActivityTemperature, default: style.useFITTemperature)
         style.locationText = widget.locationText?.evaluate(in: context) ?? style.locationText
-        style.showLocation = nodeFlag(widget.showLocation, default: style.showLocation, context: context)
-        style.showWeekday = nodeFlag(widget.showWeekday, default: style.showWeekday, context: context)
-        style.showHumidity = nodeFlag(widget.showHumidity, default: style.showHumidity, context: context)
-        style.showHighLow = nodeFlag(widget.showHighLow, default: style.showHighLow, context: context)
-        style.showWind = nodeFlag(widget.showWind, default: style.showWind, context: context)
-        style.showFeelsLike = nodeFlag(widget.showFeelsLike, default: style.showFeelsLike, context: context)
-        style.showIcon = nodeFlag(widget.showIcon, default: style.showIcon, context: context)
-        style.showConditionLabel = nodeFlag(
-        widget.showConditionLabel, default: style.showConditionLabel, context: context
-        )
-        style.conditionLabelOverride = widget.conditionLabelOverride?.evaluate(in: context)
-        ?? style.conditionLabelOverride
+        style.showLocation = context.flag(widget.showLocation, default: style.showLocation)
+        style.showWeekday = context.flag(widget.showWeekday, default: style.showWeekday)
+        style.showHumidity = context.flag(widget.showHumidity, default: style.showHumidity)
+        style.showHighLow = context.flag(widget.showHighLow, default: style.showHighLow)
+        style.showWind = context.flag(widget.showWind, default: style.showWind)
+        style.showFeelsLike = context.flag(widget.showFeelsLike, default: style.showFeelsLike)
+        style.showIcon = context.flag(widget.showIcon, default: style.showIcon)
+        style.showConditionLabel = context.flag(widget.showConditionLabel, default: style.showConditionLabel)
+        style.conditionLabelOverride = widget.conditionLabelOverride?.evaluate(in: context) ?? style.conditionLabelOverride
         style.humiditySuffix = widget.humiditySuffix?.evaluate(in: context) ?? style.humiditySuffix
-        style.humidityMetricLabel = widget.humidityMetricLabel?.evaluate(in: context)
-        ?? style.humidityMetricLabel
+        style.humidityMetricLabel = widget.humidityMetricLabel?.evaluate(in: context) ?? style.humidityMetricLabel
         style.windMetricLabel = widget.windMetricLabel?.evaluate(in: context) ?? style.windMetricLabel
-        style.feelsLikeMetricLabel = widget.feelsLikeMetricLabel?.evaluate(in: context)
-        ?? style.feelsLikeMetricLabel
-        style.cardBackgroundOpacity = nodeNumber(
-        widget.cardBackgroundOpacity, default: style.cardBackgroundOpacity, context: context
-        )
-        style.cardCornerRadius = nodeNumber(
-        widget.cardCornerRadius, default: style.cardCornerRadius, context: context
-        )
-        style.dividerEnabled = nodeFlag(widget.dividerEnabled, default: style.dividerEnabled, context: context)
-        style.dividerColor = nodeColor(
-        widget.dividerColor, default: style.dividerColor, context: context
-        ) ?? style.dividerColor
-        style.dividerThickness = nodeNumber(
-        widget.dividerThickness, default: style.dividerThickness, context: context
-        )
-        style.dividerOpacity = nodeNumber(
-        widget.dividerOpacity, default: style.dividerOpacity, context: context
-        )
-        style.iconSize = nodeNumber(widget.iconSize, default: style.iconSize, context: context)
-        style.slotBackgroundColor = nodeColor(
-        widget.slotBackgroundColor, default: style.slotBackgroundColor, context: context
-        ) ?? style.slotBackgroundColor
-        style.slotBackgroundOpacity = nodeNumber(
-        widget.slotBackgroundOpacity, default: style.slotBackgroundOpacity, context: context
-        )
-        style.slotSpacing = nodeNumber(widget.slotSpacing, default: style.slotSpacing, context: context)
+        style.feelsLikeMetricLabel = widget.feelsLikeMetricLabel?.evaluate(in: context) ?? style.feelsLikeMetricLabel
+        style.cardBackgroundOpacity = context.number(widget.cardBackgroundOpacity, default: style.cardBackgroundOpacity)
+        style.cardCornerRadius = context.number(widget.cardCornerRadius, default: style.cardCornerRadius)
+        style.dividerEnabled = context.flag(widget.dividerEnabled, default: style.dividerEnabled)
+        style.dividerColor = context.color(widget.dividerColor, default: style.dividerColor)
+        style.dividerThickness = context.number(widget.dividerThickness, default: style.dividerThickness)
+        style.dividerOpacity = context.number(widget.dividerOpacity, default: style.dividerOpacity)
+        style.iconSize = context.number(widget.iconSize, default: style.iconSize)
+        style.slotBackgroundColor = context.color(widget.slotBackgroundColor, default: style.slotBackgroundColor)
+        style.slotBackgroundOpacity = context.number(widget.slotBackgroundOpacity, default: style.slotBackgroundOpacity)
+        style.slotSpacing = context.number(widget.slotSpacing, default: style.slotSpacing)
 
         let family = widget.fontFamily?.evaluate(in: context)
-        .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         func textStyle(
-        _ base: WeatherTextStyle,
-        size: OverlayComponentNumberSource?,
-        weight: OverlayComponentStringSource?,
-        color: OverlayComponentColorSource?
+            _ base: WeatherTextStyle,
+            size: OverlayComponentNumberSource?,
+            weight: OverlayComponentStringSource?,
+            color: OverlayComponentColorSource?
         ) -> WeatherTextStyle {
-        var result = base
-        if let family, !family.isEmpty { result.fontName = family }
-        result.fontSize = nodeNumber(size, default: result.fontSize, context: context)
-        result.fontWeight = nodeWeight(weight, default: result.fontWeight, context: context)
-        result.color = nodeColor(color, default: result.color, context: context) ?? result.color
-        return result
+            var result = base
+            if let family, !family.isEmpty { result.fontName = family }
+            result.fontSize = context.number(size, default: result.fontSize)
+            result.fontWeight = context.weight(weight, default: result.fontWeight)
+            result.color = context.color(color, default: result.color)
+            return result
         }
-        style.locationTextStyle = textStyle(
-        style.locationTextStyle,
-        size: widget.locationFontSize,
-        weight: widget.locationFontWeight,
-        color: widget.locationColor
-        )
-        style.conditionTextStyle = textStyle(
-        style.conditionTextStyle,
-        size: widget.conditionFontSize,
-        weight: widget.conditionFontWeight,
-        color: widget.conditionColor
-        )
-        style.temperatureTextStyle = textStyle(
-        style.temperatureTextStyle,
-        size: widget.temperatureFontSize,
-        weight: widget.temperatureFontWeight,
-        color: widget.temperatureColor
-        )
-        style.slotTitleTextStyle = textStyle(
-        style.slotTitleTextStyle,
-        size: widget.slotTitleFontSize,
-        weight: widget.slotTitleFontWeight,
-        color: widget.slotTitleColor
-        )
-        style.slotLabelTextStyle = textStyle(
-        style.slotLabelTextStyle,
-        size: widget.slotLabelFontSize,
-        weight: widget.slotLabelFontWeight,
-        color: widget.slotLabelColor
-        )
+        style.locationTextStyle = textStyle(style.locationTextStyle, size: widget.locationFontSize, weight: widget.locationFontWeight, color: widget.locationColor)
+        style.conditionTextStyle = textStyle(style.conditionTextStyle, size: widget.conditionFontSize, weight: widget.conditionFontWeight, color: widget.conditionColor)
+        style.temperatureTextStyle = textStyle(style.temperatureTextStyle, size: widget.temperatureFontSize, weight: widget.temperatureFontWeight, color: widget.temperatureColor)
+        style.slotTitleTextStyle = textStyle(style.slotTitleTextStyle, size: widget.slotTitleFontSize, weight: widget.slotTitleFontWeight, color: widget.slotTitleColor)
+        style.slotLabelTextStyle = textStyle(style.slotLabelTextStyle, size: widget.slotLabelFontSize, weight: widget.slotLabelFontWeight, color: widget.slotLabelColor)
 
         var slots: [WeatherMetricSlotValue] = []
         if style.showHumidity { slots.append(.humidity) }
@@ -1729,63 +1633,61 @@ struct OverlayComponentResolver {
         style.metricSlots = slots.isEmpty ? style.metricSlots : slots
 
         if dataSource.isAPI, let snapshot = context.data?.weatherSnapshot() {
-        style.dataSource = dataSource
-        style.cachedWeather = snapshot
+            style.dataSource = dataSource
+            style.cachedWeather = snapshot
         } else {
-        style.dataSource = .manual
-        style.cachedWeather = nil
+            style.dataSource = .manual
+            style.cachedWeather = nil
         }
         return .weatherWidget(frame: rect, style: style)
     }
 
     @inline(never)
-    private func resolveRouteMapNode(_ map: OverlayComponentRouteMap, rect: CGRect, path: String,
-        context: OverlayComponentEvaluationContext, diagnostics: inout [String]
+    private func resolveRouteMapNode(
+        _ map: OverlayComponentRouteMap,
+        rect: CGRect,
+        context: OverlayComponentEvaluationContext
     ) -> OverlayComponentResolvedNode? {
-        let resolved: OverlayComponentResolvedNode
-        
-        let defaultStyle = OverlayStyle.default
-        var style = defaultStyle
+        var style = OverlayStyle.default
         style.shadowEnabled = false
         style.glowEnabled = false
-        style.routeMapShape = nodeStringEnum(map.shape, default: style.routeMapShape, context: context)
-        style.routeMapBackgroundStyle = nodeStringEnum(map.backgroundStyle, default: style.routeMapBackgroundStyle, context: context)
-        style.routeMapCornerRadius = nodeNumber(map.cornerRadius, default: style.routeMapCornerRadius, context: context)
+        style.routeMapShape = context.stringEnum(map.shape, default: style.routeMapShape)
+        style.routeMapBackgroundStyle = context.stringEnum(map.backgroundStyle, default: style.routeMapBackgroundStyle)
+        style.routeMapCornerRadius = context.number(map.cornerRadius, default: style.routeMapCornerRadius)
         style.backgroundRadius = style.routeMapCornerRadius
-        style.backgroundOpacity = nodeNumber(map.backgroundOpacity, default: style.backgroundOpacity, context: context)
-        style.routeMapStartMarkerStyle = nodeStringEnum(map.startMarkerStyle, default: style.routeMapStartMarkerStyle, context: context)
-        style.routeMapEndMarkerStyle = nodeStringEnum(map.endMarkerStyle, default: style.routeMapEndMarkerStyle, context: context)
-        style.routeMapRunnerMarkerStyle = nodeStringEnum(map.runnerMarkerStyle, default: style.routeMapRunnerMarkerStyle, context: context)
-        style.routeMapStartMarkerColor = nodeColor(map.startMarkerColor, default: style.routeMapStartMarkerColor, context: context) ?? style.routeMapStartMarkerColor
-        style.routeMapEndMarkerColor = nodeColor(map.endMarkerColor, default: style.routeMapEndMarkerColor, context: context) ?? style.routeMapEndMarkerColor
-        style.routeMapRunnerDotColor = nodeColor(map.runnerMarkerColor, default: style.routeMapRunnerDotColor, context: context) ?? style.routeMapRunnerDotColor
-        style.glowEnabled = nodeFlag(map.glowEnabled, default: style.glowEnabled, context: context)
-        style.routeMapMapOpacity = nodeNumber(map.mapOpacity, default: style.routeMapMapOpacity, context: context)
-        style.borderEnabled = nodeFlag(map.borderEnabled, default: style.borderEnabled, context: context)
-        style.borderColor = nodeColor(map.borderColor, default: style.borderColor, context: context) ?? style.borderColor
-        style.borderOpacity = nodeNumber(map.borderOpacity, default: style.borderOpacity, context: context)
-        style.borderWidth = nodeNumber(map.borderWidth, default: style.borderWidth, context: context)
-        style.foregroundColor = nodeColor(map.foregroundColor, default: style.foregroundColor, context: context) ?? style.foregroundColor
+        style.backgroundOpacity = context.number(map.backgroundOpacity, default: style.backgroundOpacity)
+        style.routeMapStartMarkerStyle = context.stringEnum(map.startMarkerStyle, default: style.routeMapStartMarkerStyle)
+        style.routeMapEndMarkerStyle = context.stringEnum(map.endMarkerStyle, default: style.routeMapEndMarkerStyle)
+        style.routeMapRunnerMarkerStyle = context.stringEnum(map.runnerMarkerStyle, default: style.routeMapRunnerMarkerStyle)
+        style.routeMapStartMarkerColor = context.color(map.startMarkerColor, default: style.routeMapStartMarkerColor)
+        style.routeMapEndMarkerColor = context.color(map.endMarkerColor, default: style.routeMapEndMarkerColor)
+        style.routeMapRunnerDotColor = context.color(map.runnerMarkerColor, default: style.routeMapRunnerDotColor)
+        style.glowEnabled = context.flag(map.glowEnabled, default: style.glowEnabled)
+        style.routeMapMapOpacity = context.number(map.mapOpacity, default: style.routeMapMapOpacity)
+        style.borderEnabled = context.flag(map.borderEnabled, default: style.borderEnabled)
+        style.borderColor = context.color(map.borderColor, default: style.borderColor)
+        style.borderOpacity = context.number(map.borderOpacity, default: style.borderOpacity)
+        style.borderWidth = context.number(map.borderWidth, default: style.borderWidth)
+        style.foregroundColor = context.color(map.foregroundColor, default: style.foregroundColor)
         style.fontName = map.fontFamily?.evaluate(in: context) ?? style.fontName
-        style.fontSize = nodeNumber(map.fontSize, default: style.fontSize, context: context)
-        style.fontWeight = nodeWeight(map.fontWeight, default: style.fontWeight, context: context)
-        style.routeMapWidth = max(nodeNumber(map.width, default: style.routeMapWidth, context: context), 1)
-        style.routeMapHeight = max(nodeNumber(map.height, default: style.routeMapHeight, context: context), 1)
-        let edgeFade = nodeStringEnum(map.edgeFade, default: style.routeMapEdgeFade, context: context)
+        style.fontSize = context.number(map.fontSize, default: style.fontSize)
+        style.fontWeight = context.weight(map.fontWeight, default: style.fontWeight)
+        style.routeMapWidth = max(context.number(map.width, default: style.routeMapWidth), 1)
+        style.routeMapHeight = max(context.number(map.height, default: style.routeMapHeight), 1)
+        let edgeFade = context.stringEnum(map.edgeFade, default: style.routeMapEdgeFade)
         style.routeMapEdgeFade = edgeFade
         style.backgroundFadeOutEnabled = edgeFade == .fadeOut
-        style.routeMapFadeAmount = nodeNumber(map.fadeAmount, default: style.routeMapFadeAmount, context: context)
+        style.routeMapFadeAmount = context.number(map.fadeAmount, default: style.routeMapFadeAmount)
         style.backgroundFadeOutAmount = style.routeMapFadeAmount
-        style.routeMapColorMode = nodeStringEnum(map.colorMode, default: style.routeMapColorMode, context: context)
-        style.routeMapGradientStart = nodeColor(map.gradientStart, default: style.routeMapGradientStart, context: context) ?? style.routeMapGradientStart
-        style.routeMapGradientMiddle = nodeColor(map.gradientMiddle, default: style.routeMapGradientMiddle, context: context) ?? style.routeMapGradientMiddle
-        style.routeMapGradientEnd = nodeColor(map.gradientEnd, default: style.routeMapGradientEnd, context: context) ?? style.routeMapGradientEnd
-        style.routeMapZoom = min(max(nodeNumber(map.zoom, default: style.routeMapZoom, context: context), 0.5), 3)
-        style.routeMapShowsPointsOfInterest = nodeFlag(map.showsPointsOfInterest, default: style.routeMapShowsPointsOfInterest, context: context)
+        style.routeMapColorMode = context.stringEnum(map.colorMode, default: style.routeMapColorMode)
+        style.routeMapGradientStart = context.color(map.gradientStart, default: style.routeMapGradientStart)
+        style.routeMapGradientMiddle = context.color(map.gradientMiddle, default: style.routeMapGradientMiddle)
+        style.routeMapGradientEnd = context.color(map.gradientEnd, default: style.routeMapGradientEnd)
+        style.routeMapZoom = min(max(context.number(map.zoom, default: style.routeMapZoom), 0.5), 3)
+        style.routeMapShowsPointsOfInterest = context.flag(map.showsPointsOfInterest, default: style.routeMapShowsPointsOfInterest)
         // Attached stats bars are retired; Stats Bar is a standalone component.
         style.routeMapStatsBar.visible = false
-        resolved = .routeMap(frame: rect, style: style)
-        return resolved
+        return .routeMap(frame: rect, style: style)
     }
 
     private func resolvePathCommand(
@@ -1818,5 +1720,42 @@ struct OverlayComponentResolver {
         case .close:
             return .close
         }
+    }
+}
+
+private extension OverlayComponentEvaluationContext {
+    func number(_ source: OverlayComponentNumberSource?, default fallback: Double) -> Double {
+        source?.evaluate(in: self) ?? fallback
+    }
+
+    func roundedInt(_ source: OverlayComponentNumberSource?, default fallback: Int) -> Int {
+        Int(number(source, default: Double(fallback)).rounded())
+    }
+
+    func flag(_ source: OverlayComponentNumberSource?, default fallback: Bool) -> Bool {
+        guard let source else { return fallback }
+        return (source.evaluate(in: self) ?? (fallback ? 1 : 0)) != 0
+    }
+
+    func color(_ source: OverlayComponentColorSource?, default fallback: OverlayColor) -> OverlayColor {
+        source?.evaluate(in: self) ?? fallback
+    }
+
+    func optionalColor(_ source: OverlayComponentColorSource?, default fallback: OverlayColor? = nil) -> OverlayColor? {
+        guard let source else { return fallback }
+        return source.evaluate(in: self)
+    }
+
+    func weight(_ source: OverlayComponentStringSource?, default fallback: OverlayFontWeight) -> OverlayFontWeight {
+        guard let source else { return fallback }
+        return OverlayFontWeight(rawValue: source.evaluate(in: self)) ?? fallback
+    }
+
+    func stringEnum<Enum: RawRepresentable>(
+        _ source: OverlayComponentStringSource?,
+        default fallback: Enum
+    ) -> Enum where Enum.RawValue == String {
+        guard let source else { return fallback }
+        return Enum(rawValue: source.evaluate(in: self)) ?? fallback
     }
 }
