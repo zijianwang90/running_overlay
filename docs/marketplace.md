@@ -376,10 +376,20 @@ loaded, a listing's details name required and optional signals the activity
 cannot supply; installing is never blocked. The new metrics are
 component-only: published templates pin bundled `studio.numeric` 1.0.0 by
 digest, so adding them to the Numeric preset or native slots needs a
-versioned bundled component first. Next: M6b (`activity.cadenceRPM`;
-`activity.cadence` becomes `null` for non-foot sports, changing existing
-cycling projects) and M6c (pool lengths, swim pace per 100 m, stroke rate,
-multisport transitions, wind direction).
+versioned bundled component first.
+
+M6b implemented: cadence follows the sport. `activity.cadence` stays steps
+per minute for foot sports and for files without a sport (GPX, older FIT);
+`activity.cadenceRPM` is crank rpm for cycling; other sports and multisport
+files expose neither, instead of the former doubled value. Lap records add
+`avgCadenceRPM`. The `cadence` metric and native overlays show rpm for
+cycling, so existing cycling projects change from a doubled "spm" reading
+to rpm.
+
+Further sports are added as community designs need them, not up front.
+Candidates, each its own small change with tests: pool lengths and swim pace
+per 100 m, stroke rate, per-session sport for multisport files (triathlon
+legs), and wind direction from weather.
 
 Today the [component runtime](development/component-runtime.md) offers
 distance, time, power, heart rate, elevation and route data among other

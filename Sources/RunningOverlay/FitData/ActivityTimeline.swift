@@ -362,8 +362,31 @@ struct ActivityTimeline: Equatable, Codable {
         return gain
     }
 
+    /// The stored cadence (the file's per-cycle value doubled), whatever the
+    /// sport. Display and signals use `stepCadence` or `cadenceRPM`.
     func cadence(at elapsedTime: TimeInterval) -> Int? {
         interpolatedValue(at: elapsedTime, keyPath: \.cadence).map { Int($0.rounded()) }
+    }
+
+    var cadenceKind: ActivityCadenceKind { ActivityCadenceKind(sport: sport) }
+
+    /// Steps per minute; nil unless the sport counts steps.
+    func stepCadence(at elapsedTime: TimeInterval) -> Int? {
+        cadenceKind == .steps ? cadence(at: elapsedTime) : nil
+    }
+
+    /// Crank revolutions per minute; nil unless the activity is cycling.
+    func cadenceRPM(at elapsedTime: TimeInterval) -> Double? {
+        guard cadenceKind == .revolutions else { return nil }
+        return interpolatedValue(at: elapsedTime, keyPath: \.cadence).map { $0 / 2 }
+    }
+
+    func lapStepCadence(_ lap: LapRecord) -> Int? {
+        cadenceKind == .steps ? lap.avgCadenceSPM : nil
+    }
+
+    func lapCadenceRPM(_ lap: LapRecord) -> Double? {
+        cadenceKind == .revolutions ? lap.avgCadenceSPM.map { Double($0) / 2 } : nil
     }
 
     func power(at elapsedTime: TimeInterval) -> Int? {

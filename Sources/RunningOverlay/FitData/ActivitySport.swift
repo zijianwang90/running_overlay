@@ -62,3 +62,31 @@ enum ActivitySport {
         return distinct.first ?? sessions.first ?? fileSport
     }
 }
+
+/// What the file's cadence counts for the activity's sport. FIT records one
+/// value per cycle (strides or crank revolutions); the parser stores it
+/// doubled as steps per minute, which is right only for foot sports.
+enum ActivityCadenceKind: Equatable, Sendable {
+    /// Steps per minute: foot sports, and files that do not name a sport
+    /// (GPX, older FIT), which keeps the long-standing meaning.
+    case steps
+    /// Crank revolutions per minute: cycling.
+    case revolutions
+    /// Another sport, or several in one file; no cadence is exposed.
+    case unsupported
+
+    static let footSports: Set<String> = [
+        ActivitySport.running, ActivitySport.trailRunning, ActivitySport.walking, ActivitySport.hiking
+    ]
+
+    init(sport: String?) {
+        guard let sport else { self = .steps; return }
+        if Self.footSports.contains(sport) {
+            self = .steps
+        } else if sport == ActivitySport.cycling {
+            self = .revolutions
+        } else {
+            self = .unsupported
+        }
+    }
+}
