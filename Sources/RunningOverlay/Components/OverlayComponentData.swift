@@ -53,7 +53,9 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
         case "activity.elevationGain":
             return activity.elevationGain(at: time).map(OverlayComponentValue.number) ?? .null
         case "activity.cadence":
-            return activity.cadence(at: time).map { .number(Double($0)) } ?? .null
+            return activity.stepCadence(at: time).map { .number(Double($0)) } ?? .null
+        case "activity.cadenceRPM":
+            return activity.cadenceRPM(at: time).map(OverlayComponentValue.number) ?? .null
         case "activity.power":
             return activity.power(at: time).map { .number(Double($0)) } ?? .null
         case "activity.grade":
@@ -84,7 +86,7 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
         case "zone.pace":
             return paceZone(at: time)
         case "structure.currentLap":
-            return activity.currentLap(at: time).map(Self.lapRecord) ?? .null
+            return activity.currentLap(at: time).map(lapRecord) ?? .null
         case "structure.current":
             return currentStructure(at: time)
         case "route.current":
@@ -147,12 +149,12 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
         case "zone.paceZones":
             return zoneList(isPace: true)
         case "structure.laps":
-            return .list(activity.laps.map(Self.lapRecord))
+            return .list(activity.laps.map(lapRecord))
         case "structure.intervals":
             return .list(
                 activity.laps
                     .filter { $0.kind == .active || $0.kind == .rest }
-                    .map(Self.lapRecord)
+                    .map(lapRecord)
             )
         default:
             return .null
@@ -184,7 +186,9 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
         case "activity.elevationGain":
             return activity.elevationGain(at: clamped).map(OverlayComponentValue.number) ?? .null
         case "activity.cadence":
-            return activity.cadence(at: clamped).map { .number(Double($0)) } ?? .null
+            return activity.stepCadence(at: clamped).map { .number(Double($0)) } ?? .null
+        case "activity.cadenceRPM":
+            return activity.cadenceRPM(at: clamped).map(OverlayComponentValue.number) ?? .null
         case "activity.power":
             return activity.power(at: clamped).map { .number(Double($0)) } ?? .null
         case "activity.grade":
@@ -338,7 +342,13 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
         ])
     }
 
-    static func lapRecord(_ lap: LapRecord) -> OverlayComponentValue {
+    func lapRecord(_ lap: LapRecord) -> OverlayComponentValue {
+        Self.lapRecord(lap, activity: activity)
+    }
+
+    /// `avgCadence` is steps per minute and `avgCadenceRPM` crank rpm; each
+    /// is null unless the activity's sport uses that kind of cadence.
+    static func lapRecord(_ lap: LapRecord, activity: ActivityTimeline) -> OverlayComponentValue {
         .record([
             "index": .number(Double(lap.lapIndex)),
             "startElapsed": .number(lap.startElapsedTime),
@@ -349,7 +359,8 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
             "avgPace": lap.avgPaceSecondsPerKm.map(OverlayComponentValue.number) ?? .null,
             "avgHeartRate": lap.avgHeartRate.map { .number(Double($0)) } ?? .null,
             "maxHeartRate": lap.maxHeartRate.map { .number(Double($0)) } ?? .null,
-            "avgCadence": lap.avgCadenceSPM.map { .number(Double($0)) } ?? .null,
+            "avgCadence": activity.lapStepCadence(lap).map { .number(Double($0)) } ?? .null,
+            "avgCadenceRPM": activity.lapCadenceRPM(lap).map(OverlayComponentValue.number) ?? .null,
             "avgPower": lap.avgPowerWatts.map { .number(Double($0)) } ?? .null,
             "totalAscent": lap.totalAscent.map { .number(Double($0)) } ?? .null,
             "kind": .string(lap.kind.rawValue)

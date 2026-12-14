@@ -191,7 +191,8 @@ Missing data resolves to `null`; it is never an error.
 | `activity.avgPace` | number? | seconds per kilometer |
 | `activity.elevation` | number? | meters |
 | `activity.elevationGain` | number? | meters |
-| `activity.cadence` | number? | steps per minute |
+| `activity.cadence` | number? | steps per minute; `null` unless `activity.sport` is a foot sport (`running`, `trail-running`, `walking`, `hiking`) or absent |
+| `activity.cadenceRPM` | number? | crank revolutions per minute; `null` unless `activity.sport` is `cycling` |
 | `activity.power` | number? | watts |
 | `activity.grade` | number? | percent |
 | `activity.temperature` | number? | degrees Celsius |
@@ -217,8 +218,8 @@ Missing data resolves to `null`; it is never an error.
 (sessions of several sports, such as a triathlon), `rowing`, `paddling`,
 `sailing`, `cross-country-skiing`, `alpine-skiing` or `other`. Later hosts may
 add IDs; compare against the ones you support and treat others as `other`.
-GPX files carry no sport. `activity.speed` and `activity.verticalSpeed` are
-also series; `activity.course` is not, because headings wrap at 360°.
+GPX files carry no sport. `activity.speed`, `activity.verticalSpeed` and
+`activity.cadenceRPM` are also series; `activity.course` is not, because headings wrap at 360°.
 
 ### 5.2 Records
 
@@ -226,7 +227,7 @@ also series; `activity.course` is not, because headings wrap at 360°.
 |---|---|
 | `zone.heartRate` | `index` (1-based), `count`, `label` (`Z2`), `color` (`#RRGGBBAA`), `lower`, `upper` bpm; `null` when zones are not configured |
 | `zone.pace` | same shape for pace zones, values in seconds per kilometer; `null` when unavailable |
-| `structure.currentLap` | `index`, `elapsed`, `distance`, `avgPace`, `avgHeartRate`, `maxHeartRate`, `avgCadence`, `avgPower`, `kind`; `null` before the first lap |
+| `structure.currentLap` | `index`, `elapsed`, `distance`, `avgPace`, `avgHeartRate`, `maxHeartRate`, `avgCadence` (steps per minute), `avgCadenceRPM`, `avgPower`, `kind`; the cadence fields follow the `activity.cadence` and `activity.cadenceRPM` rules; `null` before the first lap |
 | `structure.current` | `index`, `phase` (`warmup`, `active`, `rest`, `cooldown`), `elapsed`, `duration`, `remaining`, `progress` (0..1); `null` for unstructured activities |
 | `route.current` | `lat`, `lon`, `distanceFraction` (0..1), `elevation`; `null` when the activity has no GPS |
 | `weather.current` | `temperatureC`, `condition`, `icon`, `windSpeedMPS`, `humidity`; `null` when weather is unavailable |
@@ -304,7 +305,7 @@ native overlay always show the same text. Use `signal` for raw numbers and
 | `pace`, `avgPace`, `lapPace` | `paceMetric`, `paceImperial`, `paceRowing` |
 | `distance` | `distanceKilometers`, `distanceMiles`, `distanceMeters` |
 | `elevation`, `elevationGain` | `elevationMeters`, `elevationFeet` |
-| `cadence` | `spm` |
+| `cadence` | `spm` (shows rpm with unit `rpm` for cycling, and `--` for sports without a cadence) |
 | `power` | `watts` |
 | `calories` | `kcal` |
 | `elapsedTime` | `durationHMS`, `durationMS`, `durationSeconds` |

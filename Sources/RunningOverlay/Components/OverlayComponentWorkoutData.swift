@@ -72,14 +72,14 @@ extension OverlayComponentActivityData {
     }
 
     func lastWork(at time: TimeInterval) -> OverlayComponentValue {
-        guard let lap = activity.lastActiveLap(at: time), var result = Self.lapRecord(lap).record else {
+        guard let lap = activity.lastActiveLap(at: time), var result = lapRecord(lap).record else {
             return .null
         }
         result["completionAge"] = .number(time - lap.endElapsedTime)
         result["groupColor"] = .color(intervalColors.active)
         result["metrics"] = .record([
-            "metric": OverlayWorkoutFormatting.summary(lap: lap, imperial: false),
-            "imperial": OverlayWorkoutFormatting.summary(lap: lap, imperial: true)
+            "metric": OverlayWorkoutFormatting.summary(lap: lap, imperial: false, activity: activity),
+            "imperial": OverlayWorkoutFormatting.summary(lap: lap, imperial: true, activity: activity)
         ])
         return .record(result)
     }
@@ -171,7 +171,7 @@ enum OverlayWorkoutFormatting {
         meters >= 1000 ? String(format: "%.2f km", meters / 1000) : "\(Int(meters.rounded())) m"
     }
 
-    static func summary(lap: LapRecord, imperial: Bool) -> OverlayComponentValue {
+    static func summary(lap: LapRecord, imperial: Bool, activity: ActivityTimeline) -> OverlayComponentValue {
         var records: [String: OverlayComponentValue] = [:]
         for metric in IntervalWorkSummaryMetric.allCases {
             let value: String
@@ -200,7 +200,10 @@ enum OverlayWorkoutFormatting {
             case .avgHeartRate: value = lap.avgHeartRate.map(String.init) ?? "--"; unit = "bpm"
             case .maxHeartRate: value = lap.maxHeartRate.map(String.init) ?? "--"; unit = "bpm"
             case .avgPower: value = lap.avgPowerWatts.map(String.init) ?? "--"; unit = "W"
-            case .avgCadence: value = lap.avgCadenceSPM.map(String.init) ?? "--"; unit = "spm"
+            case .avgCadence:
+                (value, unit) = OverlayValueFormatter.formatCadence(
+                    steps: activity.lapStepCadence(lap), rpm: activity.lapCadenceRPM(lap), kind: activity.cadenceKind
+                )
             }
             records[metric.rawValue] = .record([
                 "value": .string(value), "unit": .string(unit), "label": .string(metric.shortLabel)

@@ -45,7 +45,9 @@ convert media source time to activity time. `metric(...)` uses
 `ActivityTimeline` derives `activity.speed` from the pace samples, and
 `activity.verticalSpeed` and `activity.course` over a centered 10-second
 window; `activity.sport` comes from the FIT session and sport messages
-(`ActivitySport`). `OverlayComponentSignalAvailability` reports which
+(`ActivitySport`). `ActivityCadenceKind` decides from the sport whether the
+stored cadence is steps (`activity.cadence`), crank rpm
+(`activity.cadenceRPM`) or neither. `OverlayComponentSignalAvailability` reports which
 declared signals a loaded activity cannot supply, for Marketplace hints.
 A cached definition still needs fresh data at each sampled time.
 

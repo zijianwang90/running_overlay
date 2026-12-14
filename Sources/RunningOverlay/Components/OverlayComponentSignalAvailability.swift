@@ -19,7 +19,9 @@ enum OverlayComponentSignalAvailability {
         case "activity.grade":
             return records.contains { $0.gradePercent != nil }
         case "activity.cadence":
-            return records.contains { $0.cadence != nil }
+            return activity.cadenceKind == .steps && records.contains { $0.cadence != nil }
+        case "activity.cadenceRPM":
+            return activity.cadenceKind == .revolutions && records.contains { $0.cadence != nil }
         case "activity.power":
             return records.contains { $0.powerWatts != nil }
         case "activity.temperature":

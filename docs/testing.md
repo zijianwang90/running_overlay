@@ -138,7 +138,9 @@ synthetic eastbound climb (including a stop and a file without GPS), check
 their component signals, series, host formatting and loader acceptance,
 sport mapping and persistence, and the missing-data report used by the
 Marketplace. `FitFileParserTests` read sport from synthetic session and
-sport messages, including a five-session triathlon.
+sport messages, including a five-session triathlon. `ActivityCadenceTests`
+check steps, rpm and no cadence for foot, unknown, cycling and other sports
+across signals, series, lap records, host formatting and availability.
 
 ```sh
 ./scripts/test.sh MarketplaceCatalogTests
@@ -146,6 +148,7 @@ sport messages, including a five-session triathlon.
 ./scripts/test.sh MarketplaceSubmissionTests
 ./scripts/test.sh MarketplaceRemixTests
 ./scripts/test.sh ActivityMotionSignalTests
+./scripts/test.sh ActivityCadenceTests
 ./scripts/marketplace-catalog.sh check-reference
 ```
 

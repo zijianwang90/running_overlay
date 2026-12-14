@@ -28,8 +28,8 @@ remixes installed components with attribution, shows published prompts and
 JSON, and links each listing to the content repository's report form, whose
 review and delisting procedures are documented. M6 has started: speed,
 vertical speed, course and sport signals with host formatting and per-listing
-missing-data hints (M6a); cycling cadence semantics and swim and multisport
-data follow.
+missing-data hints (M6a), and sport-aware cadence with cycling rpm (M6b).
+Other sports' data is added as community designs need it.
 
 ## Native Editor Integration (2026-11-05)
 

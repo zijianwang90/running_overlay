@@ -44,6 +44,16 @@ enum OverlayValueFormatter {
         return (rounded > 0 ? "+\(rounded)" : "\(rounded)", unit)
     }
 
+    /// Cadence in the sport's unit: steps per minute for foot sports and
+    /// unknown files, rpm for cycling, and a placeholder otherwise.
+    static func formatCadence(steps: Int?, rpm: Double?, kind: ActivityCadenceKind) -> (value: String, unit: String) {
+        switch kind {
+        case .steps: return (steps.map(String.init) ?? "--", "spm")
+        case .revolutions: return (rpm.map { "\(Int($0.rounded()))" } ?? "--", "rpm")
+        case .unsupported: return ("--", "")
+        }
+    }
+
     static let cardinalPoints = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 
     /// Course as whole degrees (000–359) or an eight-point compass label.
@@ -167,11 +177,16 @@ enum OverlayValueFormatter {
                 unit: formatted.unit
             )
         case .cadence:
+            let cadence = formatCadence(
+                steps: activity.stepCadence(at: elapsedTime),
+                rpm: activity.cadenceRPM(at: elapsedTime),
+                kind: activity.cadenceKind
+            )
             return OverlayValueComponents(
                 label: resolvedLabel("Cadence"),
                 shortLabel: "CAD",
-                value: activity.cadence(at: elapsedTime).map(String.init) ?? "--",
-                unit: "spm"
+                value: cadence.value,
+                unit: cadence.unit
             )
         case .power:
             return OverlayValueComponents(

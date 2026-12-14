@@ -57,7 +57,7 @@ enum OverlayComponentSignalCatalog {
         "activity.elapsed", "activity.remaining", "activity.distance",
         "activity.duration", "activity.totalDistance",
         "activity.heartRate", "activity.pace", "activity.avgPace",
-        "activity.elevation", "activity.elevationGain", "activity.cadence",
+        "activity.elevation", "activity.elevationGain", "activity.cadence", "activity.cadenceRPM",
         "activity.power", "activity.grade", "activity.temperature",
         "activity.calories", "activity.lapPace", "activity.verticalOscillation",
         "activity.groundContactTime", "activity.strideLength", "activity.verticalRatio",
@@ -76,7 +76,7 @@ enum OverlayComponentSignalCatalog {
     static let seriesSignals: Set<String> = [
         "activity.elapsed", "activity.remaining", "activity.distance",
         "activity.heartRate", "activity.pace", "activity.avgPace",
-        "activity.elevation", "activity.elevationGain", "activity.cadence",
+        "activity.elevation", "activity.elevationGain", "activity.cadence", "activity.cadenceRPM",
         "activity.power", "activity.grade", "activity.temperature",
         "activity.calories", "activity.lapPace", "activity.verticalOscillation",
         "activity.groundContactTime", "activity.strideLength", "activity.verticalRatio",

@@ -644,6 +644,7 @@
                   "activity.elevation",
                   "activity.elevationGain",
                   "activity.cadence",
+                  "activity.cadenceRPM",
                   "activity.power",
                   "activity.grade",
                   "activity.temperature",
