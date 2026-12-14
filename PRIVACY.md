@@ -85,6 +85,18 @@ installs a component or template.
   local check flags file paths, email addresses, key-like strings,
   coordinates and image metadata before export. The creator ID and display
   name are remembered in the app's local preferences.
+- **Duplicate as Draft** and **Remix with AI…** copy an installed
+  component into the local component drafts folder and record its origin
+  (listing ID, version, name, creator and license) in `remixes.json` in the
+  Marketplace folder, so a later submission credits the original. Remix with
+  AI copies a starter prompt to the clipboard; the app sends nothing to any
+  AI service.
+- **Report a Problem…** opens the content repository's public issue form in
+  the default browser, prefilled only with the listing's public ID and
+  version. The app sends no report itself; whatever is typed into the form
+  is public on GitHub.
+- **Show Design Prompt** and **View JSON** read verified release files from
+  the library or the trusted catalog origin.
 
 ## Credentials
 

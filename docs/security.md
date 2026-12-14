@@ -44,3 +44,10 @@ featured lists, preview images and release files must match the SHA-256 in
 the index. Installs are staged, re-validated with the M1 release validator,
 then moved into the library atomically; a failure leaves the library
 unchanged. The cached catalog is re-verified on every read.
+Design prompts and component or template JSON shown in the Marketplace come
+only from hash-verified release files. They are displayed as plain,
+selectable text (never Markdown, links or HTML) and marked as untrusted;
+nothing in them is executed or sent anywhere. Copy Prompt and Remix with AI
+only place text on the clipboard. Report a Problem opens a fixed
+content-repository URL whose query holds only the public listing ID and
+version.

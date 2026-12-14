@@ -386,6 +386,7 @@ private struct MarketplaceListingDetail: View {
                         .frame(height: 220)
                     header(listing)
                     actions(listing)
+                    MarketplaceListingExtras(listing: listing)
                     Text(listing.description)
                         .font(EditorTheme.bodyFont)
                         .foregroundStyle(EditorTheme.textSecondary)
@@ -616,6 +617,7 @@ private struct MarketplaceListingDetail: View {
 private struct MarketplaceDelistedDetail: View {
     @EnvironmentObject private var store: MarketplaceStore
     @EnvironmentObject private var project: ProjectDocument
+    @EnvironmentObject private var drafts: ComponentDraftLibrary
     let item: MarketplaceLibrary.Item
 
     var body: some View {
@@ -627,12 +629,14 @@ private struct MarketplaceDelistedDetail: View {
             HStack {
                 if item.type == .component {
                     Button("Add to Project") { store.addToProject(item, project: project) }
+                    Button("Duplicate as Draft") { store.duplicate(item, drafts: drafts, withAI: false) }
                 } else {
                     MarketplaceTemplateActions(item: item, prominent: false)
                 }
                 if item.explicit {
                     Button("Uninstall", role: .destructive) { store.uninstall(item) }
                 }
+                Button("Report a Problem…") { store.report(id: item.id, version: item.version) }
             }
             Spacer()
         }

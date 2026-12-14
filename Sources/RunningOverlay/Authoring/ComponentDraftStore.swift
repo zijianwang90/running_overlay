@@ -173,6 +173,41 @@ struct ComponentDraftStore {
         return try save(name: name, data: data)
     }
 
+    /// Creates a new draft without replacing one: a `.json` document, or a
+    /// `.rocomponent` package when the definition carries image assets.
+    @discardableResult
+    func saveNew(name: String, data: Data, assets: [String: Data]) throws -> ComponentDraft {
+        guard !assets.isEmpty else { return try save(name: name, data: data, replaceExisting: false) }
+        let slug = Self.slug(name)
+        guard !slug.isEmpty else { throw ComponentDraftError.invalidName(name) }
+        guard data.count <= Self.maximumDocumentBytes else { throw ComponentDraftError.tooLarge }
+        let reference = try OverlayComponentReference(definitionData: data, source: .imported, assets: assets)
+        guard !reference.id.hasPrefix("studio.") else { throw ComponentDraftError.reservedID(reference.id) }
+        try ensureDirectory()
+        let package = directory.appendingPathComponent(slug).appendingPathExtension(Self.packageExtension)
+        let document = directory.appendingPathComponent(slug).appendingPathExtension(Self.fileExtension)
+        guard !FileManager.default.fileExists(atPath: package.path),
+              !FileManager.default.fileExists(atPath: document.path) else {
+            throw ComponentDraftError.alreadyExists(slug)
+        }
+        let staging = directory.appendingPathComponent(".\(slug)-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: staging) }
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        try data.write(to: staging.appendingPathComponent("component.json"))
+        for (path, bytes) in assets {
+            let url = staging.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try bytes.write(to: url)
+        }
+        try FileManager.default.moveItem(at: staging, to: package)
+        return ComponentDraft(
+            id: slug,
+            url: package,
+            modified: Date(),
+            status: .valid(reference, displayName: Self.displayName(for: reference))
+        )
+    }
+
     /// The outermost JSON object in pasted text, ignoring surrounding prose
     /// and Markdown code fences.
     static func componentJSON(fromPastedText text: String) -> Data? {

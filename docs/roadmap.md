@@ -22,9 +22,11 @@ independent of the app and component engine milestone numbers.
 rendering. M1–M4 are implemented: the in-app Marketplace window browses and
 installs components and templates from the trusted catalog and applies
 templates offline, alongside explicit file imports; draft reload is isolated
-from same-id installed components. M5 has started: the app prepares
-validated, privacy-reviewed submission packages locally; remix actions and
-content-repository review procedures follow.
+from same-id installed components. M5 is implemented: the app prepares
+validated, privacy-reviewed submission packages locally, duplicates and
+remixes installed components with attribution, shows published prompts and
+JSON, and links each listing to the content repository's report form, whose
+review and delisting procedures are documented. M6 is next.
 
 ## Native Editor Integration (2026-11-05)
 

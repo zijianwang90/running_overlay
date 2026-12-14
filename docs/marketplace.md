@@ -332,9 +332,19 @@ or come from a chosen image re-encoded without metadata. The privacy review
 flags local paths, email addresses, key-like strings, coordinate pairs and
 PNG/JPEG metadata; the author must acknowledge findings before export.
 Export writes `<id>-<version>/<catalog path>/` plus `SUBMISSION.md`.
-Remaining (M5b): Copy Prompt, View JSON, Duplicate and Remix with AI in the
-browser, prompt display, content-repository CI and reporting, correction and
-delisting procedures, and the App Store community-content review.
+Remix and reporting implemented (M5b): listing details offer **Show Design
+Prompt** (verified `prompt.md` as untrusted plain text with Copy Prompt),
+**View JSON** (index entry and `component.json`/`layout.rotemplate`) and
+**Report a Problem…** (the content repository's issue form with only the
+listing ID and version; also on delisted installed items). Installed
+components add **Duplicate as Draft** and **Remix with AI…**, which copy the
+release into the drafts folder with a new `user.` ID and record the origin in
+`remixes.json`, so Prepare Submission declares `remixOf` with the original
+license and credits. The reference content repository adds a report form,
+[REVIEWING.md](marketplace/reference-catalog/REVIEWING.md) (review checklist,
+reports, corrections, delisting) and an updated pull request template; the
+App Store community-content notes are in
+[App Store readiness](app-store-readiness.md#community-content-guideline-12).
 
 Provide a submission wizard for components and templates. Generate the
 dependency inventory and synthetic thumbnails locally, show all public files

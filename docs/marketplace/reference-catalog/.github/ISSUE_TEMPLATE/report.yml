@@ -1,0 +1,43 @@
+name: Report a listing
+description: Report a rights, privacy, safety or quality problem with a Marketplace release.
+title: "Report: "
+labels: ["report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Maintainers review every report. Do not include private data, activity files,
+        GPS traces or personal contact details here; this issue is public.
+  - type: input
+    id: listing
+    attributes:
+      label: Listing ID
+      placeholder: community.creator.slug
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: reason
+    attributes:
+      label: Reason
+      options:
+        - Rights or attribution (copyright, trademark, missing credit)
+        - Privacy (personal details, location, faces, metadata)
+        - Harmful or offensive content
+        - Broken or inaccurate (renders wrongly, wrong data)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What is wrong and where (file, field, image). Rights holders, say which work is yours.
+    validations:
+      required: true

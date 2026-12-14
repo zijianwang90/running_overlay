@@ -66,6 +66,18 @@ diagnostics. Without MCP, the sheet copies a self-contained prompt and saves
 pasted JSON as a draft. See
 [ADR 0016](../adr/0016-ai-component-authoring-mcp.md).
 
+### Start from a Marketplace component
+
+For an installed Marketplace component, **Duplicate as Draft** in the
+Marketplace window copies its definition and images into the drafts folder
+with a new `user.` id, version 1.0.0 and a free name such as "Elapsed Card
+Copy"; the installed original is unchanged. **Remix with AI…** does the same,
+copies a starter prompt naming the draft and the original's attribution, and
+opens AI Component Studio. The origin is remembered locally, so **Prepare
+Submission…** later declares `remixOf` and keeps the original license and
+credits. **Show Design Prompt** shows the author's published prompt, if any,
+as untrusted plain text.
+
 ## First render
 
 From the repository root, build with `swift build`. Validation works without
