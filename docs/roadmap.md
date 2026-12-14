@@ -26,7 +26,10 @@ from same-id installed components. M5 is implemented: the app prepares
 validated, privacy-reviewed submission packages locally, duplicates and
 remixes installed components with attribution, shows published prompts and
 JSON, and links each listing to the content repository's report form, whose
-review and delisting procedures are documented. M6 is next.
+review and delisting procedures are documented. M6 has started: speed,
+vertical speed, course and sport signals with host formatting and per-listing
+missing-data hints (M6a); cycling cadence semantics and swim and multisport
+data follow.
 
 ## Native Editor Integration (2026-11-05)
 

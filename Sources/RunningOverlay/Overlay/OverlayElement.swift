@@ -141,6 +141,15 @@ enum OverlayUnitOption: String, CaseIterable, Identifiable, Codable {
     case temperatureCelsius
     case temperatureFahrenheit
     case gradePercent
+    case speedKilometersPerHour
+    case speedMilesPerHour
+    case speedKnots
+    case speedMetersPerSecond
+    case verticalSpeedMetersPerMinute
+    case verticalSpeedFeetPerMinute
+    case verticalSpeedMetersPerHour
+    case courseDegrees
+    case courseCardinal
 
     var id: String { rawValue }
 
@@ -178,6 +187,15 @@ enum OverlayUnitOption: String, CaseIterable, Identifiable, Codable {
         case .temperatureCelsius: "Celsius (°C)"
         case .temperatureFahrenheit: "Fahrenheit (°F)"
         case .gradePercent: "Percent (%)"
+        case .speedKilometersPerHour: "Metric (km/h)"
+        case .speedMilesPerHour: "Imperial (mph)"
+        case .speedKnots: "Knots (kn)"
+        case .speedMetersPerSecond: "Meters per second (m/s)"
+        case .verticalSpeedMetersPerMinute: "Meters per minute (m/min)"
+        case .verticalSpeedFeetPerMinute: "Feet per minute (ft/min)"
+        case .verticalSpeedMetersPerHour: "Meters per hour (m/h)"
+        case .courseDegrees: "Degrees (°)"
+        case .courseCardinal: "Compass (N, NE…)"
         }
     }
 

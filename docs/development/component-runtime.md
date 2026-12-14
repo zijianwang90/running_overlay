@@ -42,6 +42,11 @@ Each added element has its own identity, placement and parameter overrides.
 The timeline or export adapter supplies the sample time. Expressions do not
 convert media source time to activity time. `metric(...)` uses
 `OverlayValueFormatter` for display strings. Use numeric signals for math.
+`ActivityTimeline` derives `activity.speed` from the pace samples, and
+`activity.verticalSpeed` and `activity.course` over a centered 10-second
+window; `activity.sport` comes from the FIT session and sport messages
+(`ActivitySport`). `OverlayComponentSignalAvailability` reports which
+declared signals a loaded activity cannot supply, for Marketplace hints.
 A cached definition still needs fresh data at each sampled time.
 
 For a content-sized card, stack layout measures text at draw scale. The

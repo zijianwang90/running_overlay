@@ -31,6 +31,8 @@ struct FitFileParser {
     private var sessionElapsedTime: TimeInterval?
     private var sessionDistanceMeters: Double?
     private var sessionCalories: Double?
+    private var sessionSports: [String] = []
+    private var fileSport: String?
 
     private struct TimerEvent {
         enum EventType {
@@ -99,7 +101,8 @@ struct FitFileParser {
                 records: recordsWithCalories,
                 laps: workoutResult.laps,
                 annotatedSegments: annotatedSegments,
-                workoutStructure: workoutResult.analysis
+                workoutStructure: workoutResult.analysis,
+                sport: ActivitySport.combined(sessions: sessionSports, fileSport: fileSport)
             )
         }
 
@@ -112,7 +115,8 @@ struct FitFileParser {
                 records: [],
                 laps: [],
                 annotatedSegments: annotatedSegments,
-                workoutStructure: .normalAuto
+                workoutStructure: .normalAuto,
+                sport: ActivitySport.combined(sessions: sessionSports, fileSport: fileSport)
             )
         }
 
@@ -240,6 +244,13 @@ struct FitFileParser {
             }
         case 18:
             readSession(from: fieldValues, architecture: definition.architecture)
+            if let sport = Self.sport(from: fieldValues, sportField: 5, subSportField: 6) {
+                sessionSports.append(sport)
+            }
+        case 12:
+            if fileSport == nil {
+                fileSport = Self.sport(from: fieldValues, sportField: 0, subSportField: 1)
+            }
         case 19:
             if let lap = makeLap(from: fieldValues, architecture: definition.architecture) {
                 rawLaps.append(lap)
@@ -251,6 +262,12 @@ struct FitFileParser {
         default:
             break
         }
+    }
+
+    private static func sport(from fields: [UInt8: Data], sportField: UInt8, subSportField: UInt8) -> String? {
+        guard let sport = fields[sportField]?.first else { return nil }
+        let subSport = fields[subSportField]?.first.flatMap { $0 == 0xFF ? nil : $0 }
+        return ActivitySport.fromFIT(sport: sport, subSport: subSport)
     }
 
     private mutating func readSession(from fields: [UInt8: Data], architecture: FitArchitecture) {

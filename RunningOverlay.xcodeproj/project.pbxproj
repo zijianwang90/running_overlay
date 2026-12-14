@@ -34,6 +34,7 @@
 		1ED0D49BE1B4979286EC1EF0 /* OverlayComponentMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B279D03C8AC164311E854AB /* OverlayComponentMetrics.swift */; };
 		BFBAF31285D1A248046C3DDA /* OverlayComponentPlotData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF56EA396F2A472C08ED58CC /* OverlayComponentPlotData.swift */; };
 		F37BA8A8A6CDFAC7BF4DB956 /* OverlayComponentResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C35464BC659E14E10C78AA8 /* OverlayComponentResolver.swift */; };
+		3519D9D728BF43119205951F /* OverlayComponentSignalAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DFB6DEDD71D1E7448605CA5 /* OverlayComponentSignalAvailability.swift */; };
 		4B54D31658699D65BBCE2296 /* OverlayComponentStripLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33C48A8037638CAE9BE69F10 /* OverlayComponentStripLayout.swift */; };
 		14E3E31028624FF06DD1AC40 /* OverlayComponentValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F96DF36D10990A86E386AC7A /* OverlayComponentValue.swift */; };
 		7B5523326F207029961F2674 /* OverlayComponentWorkoutData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0789D2A48CD9784AFAC60800 /* OverlayComponentWorkoutData.swift */; };
@@ -53,6 +54,7 @@
 		623981FFA17B7BAEAB468D3A /* SkiaExportFrameRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC59F3227173D1C71117345 /* SkiaExportFrameRenderer.swift */; };
 		9768A45158F5897AD1F641BC /* SwiftUIOverlayVideoExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0841F5230ADE1B0FC520C1D5 /* SwiftUIOverlayVideoExporter.swift */; };
 		03FF01095C8FEC14A3542603 /* ActivityFileParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A98EAA2DCB2CECBF6FFDDD /* ActivityFileParser.swift */; };
+		B2293A58DBCD9D3C1792712E /* ActivitySport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A8EE96B22111F92AD2B213 /* ActivitySport.swift */; };
 		0895A8504615BC19C9B4867C /* ActivityTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3573FD932AB7D4977A78DFE3 /* ActivityTimeline.swift */; };
 		C6B1EC812F9197EEAC445825 /* FitFileParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1ED1F2A705794485A50E061 /* FitFileParser.swift */; };
 		DBDC85A6708ECCEDE641D46C /* GpxFileParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AB12E31F45EBB2CFAF9BF4F /* GpxFileParser.swift */; };
@@ -247,6 +249,7 @@
 		7B279D03C8AC164311E854AB /* OverlayComponentMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentMetrics.swift"; sourceTree = SOURCE_ROOT; };
 		AF56EA396F2A472C08ED58CC /* OverlayComponentPlotData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentPlotData.swift"; sourceTree = SOURCE_ROOT; };
 		5C35464BC659E14E10C78AA8 /* OverlayComponentResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentResolver.swift"; sourceTree = SOURCE_ROOT; };
+		4DFB6DEDD71D1E7448605CA5 /* OverlayComponentSignalAvailability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentSignalAvailability.swift"; sourceTree = SOURCE_ROOT; };
 		33C48A8037638CAE9BE69F10 /* OverlayComponentStripLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentStripLayout.swift"; sourceTree = SOURCE_ROOT; };
 		F96DF36D10990A86E386AC7A /* OverlayComponentValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentValue.swift"; sourceTree = SOURCE_ROOT; };
 		0789D2A48CD9784AFAC60800 /* OverlayComponentWorkoutData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Components/OverlayComponentWorkoutData.swift"; sourceTree = SOURCE_ROOT; };
@@ -266,6 +269,7 @@
 		8CC59F3227173D1C71117345 /* SkiaExportFrameRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Export/SkiaExportFrameRenderer.swift"; sourceTree = SOURCE_ROOT; };
 		0841F5230ADE1B0FC520C1D5 /* SwiftUIOverlayVideoExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/Export/SwiftUIOverlayVideoExporter.swift"; sourceTree = SOURCE_ROOT; };
 		18A98EAA2DCB2CECBF6FFDDD /* ActivityFileParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/FitData/ActivityFileParser.swift"; sourceTree = SOURCE_ROOT; };
+		F0A8EE96B22111F92AD2B213 /* ActivitySport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/FitData/ActivitySport.swift"; sourceTree = SOURCE_ROOT; };
 		3573FD932AB7D4977A78DFE3 /* ActivityTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/FitData/ActivityTimeline.swift"; sourceTree = SOURCE_ROOT; };
 		E1ED1F2A705794485A50E061 /* FitFileParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/FitData/FitFileParser.swift"; sourceTree = SOURCE_ROOT; };
 		1AB12E31F45EBB2CFAF9BF4F /* GpxFileParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sources/RunningOverlay/FitData/GpxFileParser.swift"; sourceTree = SOURCE_ROOT; };
@@ -462,6 +466,7 @@
 			7B279D03C8AC164311E854AB /* OverlayComponentMetrics.swift */,
 			AF56EA396F2A472C08ED58CC /* OverlayComponentPlotData.swift */,
 			5C35464BC659E14E10C78AA8 /* OverlayComponentResolver.swift */,
+			4DFB6DEDD71D1E7448605CA5 /* OverlayComponentSignalAvailability.swift */,
 			33C48A8037638CAE9BE69F10 /* OverlayComponentStripLayout.swift */,
 			F96DF36D10990A86E386AC7A /* OverlayComponentValue.swift */,
 			0789D2A48CD9784AFAC60800 /* OverlayComponentWorkoutData.swift */,
@@ -481,6 +486,7 @@
 			8CC59F3227173D1C71117345 /* SkiaExportFrameRenderer.swift */,
 			0841F5230ADE1B0FC520C1D5 /* SwiftUIOverlayVideoExporter.swift */,
 			18A98EAA2DCB2CECBF6FFDDD /* ActivityFileParser.swift */,
+			F0A8EE96B22111F92AD2B213 /* ActivitySport.swift */,
 			3573FD932AB7D4977A78DFE3 /* ActivityTimeline.swift */,
 			E1ED1F2A705794485A50E061 /* FitFileParser.swift */,
 			1AB12E31F45EBB2CFAF9BF4F /* GpxFileParser.swift */,
@@ -730,6 +736,7 @@
 			1ED0D49BE1B4979286EC1EF0 /* OverlayComponentMetrics.swift in Sources */,
 			BFBAF31285D1A248046C3DDA /* OverlayComponentPlotData.swift in Sources */,
 			F37BA8A8A6CDFAC7BF4DB956 /* OverlayComponentResolver.swift in Sources */,
+			3519D9D728BF43119205951F /* OverlayComponentSignalAvailability.swift in Sources */,
 			4B54D31658699D65BBCE2296 /* OverlayComponentStripLayout.swift in Sources */,
 			14E3E31028624FF06DD1AC40 /* OverlayComponentValue.swift in Sources */,
 			7B5523326F207029961F2674 /* OverlayComponentWorkoutData.swift in Sources */,
@@ -749,6 +756,7 @@
 			623981FFA17B7BAEAB468D3A /* SkiaExportFrameRenderer.swift in Sources */,
 			9768A45158F5897AD1F641BC /* SwiftUIOverlayVideoExporter.swift in Sources */,
 			03FF01095C8FEC14A3542603 /* ActivityFileParser.swift in Sources */,
+			B2293A58DBCD9D3C1792712E /* ActivitySport.swift in Sources */,
 			0895A8504615BC19C9B4867C /* ActivityTimeline.swift in Sources */,
 			C6B1EC812F9197EEAC445825 /* FitFileParser.swift in Sources */,
 			DBDC85A6708ECCEDE641D46C /* GpxFileParser.swift in Sources */,

@@ -416,7 +416,7 @@ struct OverlayComponentLoaderTests {
 
         let diagnostics = errors(from: document(nodes: """
             {
-              "type": "text", "text": "=metric(\\"speed\\").value",
+              "type": "text", "text": "=metric(\\"windAngle\\").value",
               "font": { "family": "system", "size": 12 }, "color": "#FFFFFF"
             },
             {
@@ -424,7 +424,7 @@ struct OverlayComponentLoaderTests {
               "font": { "family": "system", "size": 12 }, "color": "#FFFFFF"
             }
             """))
-        #expect(diagnostics.contains { $0.path == "$.nodes[0].text" && $0.message.contains("speed") })
+        #expect(diagnostics.contains { $0.path == "$.nodes[0].text" && $0.message.contains("windAngle") })
         #expect(diagnostics.contains { $0.path == "$.nodes[1].text" && $0.message.contains("paceImperial") })
     }
 
@@ -555,7 +555,10 @@ struct OverlayComponentLoaderTests {
 
     @Test func bundledNumericDefinitionLoadsWithAPresetPerMetric() throws {
         let presets = OverlayComponentLibraryItem.numericPresets
-        #expect(presets.count == OverlayMetric.allCases.count)
+        let numericMetrics = OverlayMetric.allCases.filter {
+            !OverlayComponentLibraryItem.metricsWithoutNumericPreset.contains($0)
+        }
+        #expect(presets.count == numericMetrics.count)
         #expect(Set(presets.map(\.id)).count == presets.count)
         let item = try #require(presets.first)
         let data = try #require(OverlayComponentLibrary.data(for: item))
@@ -566,7 +569,7 @@ struct OverlayComponentLoaderTests {
             Issue.record("expected metric enum")
             return
         }
-        #expect(Set(options.map(\.value)) == Set(OverlayMetric.allCases.map(\.rawValue)))
+        #expect(Set(options.map(\.value)) == Set(numericMetrics.map(\.rawValue)))
     }
 }
 

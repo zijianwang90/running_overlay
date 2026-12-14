@@ -202,11 +202,23 @@ Missing data resolves to `null`; it is never an error.
 | `activity.strideLength` | number? | meters |
 | `activity.verticalRatio` | number? | percent (oscillation ÷ stride) |
 | `activity.groundContactBalance` | number? | percent on the left foot |
+| `activity.speed` | number? | meters per second, from the same samples as `activity.pace`; 0 when stopped |
+| `activity.verticalSpeed` | number? | meters per second, positive when climbing, over a centered 10 s elevation window |
+| `activity.course` | number? | degrees clockwise from true north (0..<360) of GPS travel over a centered 10 s window; `null` without GPS or when moving less than 5 m in that window |
+| `activity.sport` | string? | host sport ID from the activity file (see below); `null` when the file does not say |
 | `clock.realTime` | number? | seconds since local midnight at the playhead |
 | `clock.date` | string? | ISO-8601 date at the playhead |
 | `host.canvasWidth` | number | project canvas width in pixels |
 | `host.canvasHeight` | number | project canvas height in pixels |
 | `host.scale` | number | `element.scale × canvasScale`; read it with `signal("host.scale")` and divide a pixel-faithful constant by it to express that constant in design units |
+
+`activity.sport` is one of `running`, `trail-running`, `walking`, `hiking`,
+`cycling`, `swimming`, `pool-swimming`, `open-water-swimming`, `multisport`
+(sessions of several sports, such as a triathlon), `rowing`, `paddling`,
+`sailing`, `cross-country-skiing`, `alpine-skiing` or `other`. Later hosts may
+add IDs; compare against the ones you support and treat others as `other`.
+GPX files carry no sport. `activity.speed` and `activity.verticalSpeed` are
+also series; `activity.course` is not, because headings wrap at 360°.
 
 ### 5.2 Records
 
@@ -305,6 +317,9 @@ native overlay always show the same text. Use `signal` for raw numbers and
 | `groundContactBalance` | `balancePercent` |
 | `temperature` | `temperatureCelsius`, `temperatureFahrenheit` |
 | `grade` | `gradePercent` |
+| `speed` | `speedKilometersPerHour`, `speedMilesPerHour`, `speedKnots`, `speedMetersPerSecond` |
+| `verticalSpeed` | `verticalSpeedMetersPerMinute`, `verticalSpeedFeetPerMinute`, `verticalSpeedMetersPerHour` |
+| `course` | `courseDegrees` (`000`–`359`, unit `°`), `courseCardinal` (`N`, `NE`, …, no unit) |
 
 - Each `unit` argument is a candidate; the first one the metric supports is
   used, otherwise the metric's default. Unit names are disjoint across metric
@@ -946,6 +961,11 @@ Validation errors MUST name the JSON pointer and a human-readable message.
 - Adding a base node, capability node, builtin, signal, record field or param
   type is a spec MINOR bump and requires documentation and tests.
 - Removing or changing semantics is a spec MAJOR bump.
+- While the contract is `0.x`, additive signals, record fields and metrics
+  are added to the current spec version and documented here, as with the
+  running dynamics and the speed, vertical speed, course and sport signals.
+  An older host rejects a component that binds a signal it does not know at
+  load, and Marketplace listings gate them with `minAppVersion`.
 - A project stores the component version it was authored with; the host MUST
   NOT silently upgrade an imported component inside a project.
 

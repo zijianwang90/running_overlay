@@ -57,6 +57,45 @@ struct FitFileParserTests {
         #expect(activity.records[1].genericFields["record.field_87"] == 223)
     }
 
+    @Test func readsSportFromSessionsAndTheSportMessage() throws {
+        var triathlon = FitFileParser(data: fitDataWithSports(sessions: [(5, 18), (3, 0xFF), (2, 7), (3, 0xFF), (1, 0)]))
+        #expect(try triathlon.parse().sport == "multisport")
+        var ride = FitFileParser(data: fitDataWithSports(sessions: [(2, 0)], sportMessage: (1, 0)))
+        #expect(try ride.parse().sport == "cycling")
+        var trail = FitFileParser(data: fitDataWithSports(sessions: [], sportMessage: (1, 3)))
+        #expect(try trail.parse().sport == "trail-running")
+        var unknown = FitFileParser(data: fitDataWithSports(sessions: []))
+        #expect(try unknown.parse().sport == nil)
+    }
+
+    /// Sessions carry only sport and sub-sport (fields 5 and 6); an optional
+    /// sport message (12) precedes them, then two records.
+    private func fitDataWithSports(sessions: [(UInt8, UInt8)], sportMessage: (UInt8, UInt8)? = nil) -> Data {
+        let startFit: UInt32 = 1_735_689_600 - 631_065_600
+        var data = Data()
+        if let sportMessage {
+            data.append(fitDefinition(local: 2, globalMessage: 12, fields: [(0, 1, 0x00), (1, 1, 0x00)]))
+            data.append(contentsOf: [2, sportMessage.0, sportMessage.1])
+        }
+        data.append(fitDefinition(local: 0, globalMessage: 18, fields: [(5, 1, 0x00), (6, 1, 0x00)]))
+        for session in sessions {
+            data.append(contentsOf: [0, session.0, session.1])
+        }
+        data.append(fitDefinition(local: 1, globalMessage: 20, fields: [(253, 4, 0x86), (5, 4, 0x86)]))
+        for seconds in [0, 10] {
+            data.append(1)
+            appendUInt32(startFit + UInt32(seconds), to: &data)
+            appendUInt32(UInt32(seconds * 100), to: &data)
+        }
+        var header = Data([14, 0x10])
+        appendUInt16(0, to: &header)
+        appendUInt32(UInt32(data.count), to: &header)
+        header.append(contentsOf: ".FIT".utf8)
+        header.append(contentsOf: [0, 0])
+        header.append(data)
+        return header
+    }
+
     @Test func parsesGoProStyleRunningVideoFilenames() throws {
         let date = try #require(FilenameDateParser.date(from: "PRO_VID_20260425_083915_00_001"))
         let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)

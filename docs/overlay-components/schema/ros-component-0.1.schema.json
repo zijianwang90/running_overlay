@@ -655,7 +655,9 @@
                   "activity.groundContactTime",
                   "activity.strideLength",
                   "activity.verticalRatio",
-                  "activity.groundContactBalance"
+                  "activity.groundContactBalance",
+                  "activity.speed",
+                  "activity.verticalSpeed"
                 ]
               }
             },
