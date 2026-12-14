@@ -163,7 +163,7 @@ struct OverlayComponentMetricTests {
         )))
         #expect(multi.record?["unit"] == .string("mi"))
         #expect(record["icon"] == .string("ruler"))
-        let unknown = try OverlayComponentExpression.parse("metric(\"speed\")")
+        let unknown = try OverlayComponentExpression.parse("metric(\"windAngle\")")
             .evaluate(in: OverlayComponentEvaluationContext(data: OverlayComponentActivityData(
                 activity: activity,
                 elapsedTime: 100,

@@ -38,6 +38,10 @@ struct OverlayComponentLibraryItem: Identifiable, Equatable, Sendable {
         Section(title: "Information", items: informationComponents)
     ]
     static let numericPresets = metricSections.flatMap(\.items)
+    /// Metrics without a Numeric preset. Published templates pin
+    /// `studio.numeric` 1.0.0 by digest, so its metric list cannot grow in
+    /// place; components read these through `metric(...)`.
+    static let metricsWithoutNumericPreset = ActivityMetricCatalog.componentOnlyMetrics
     static let all = numericPresets + visualSections.flatMap(\.items) + decor
 
     static let decor: [OverlayComponentLibraryItem] = [

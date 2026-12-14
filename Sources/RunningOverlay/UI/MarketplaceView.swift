@@ -554,6 +554,7 @@ private struct MarketplaceListingDetail: View {
             if !listing.dataRequirements.optional.isEmpty {
                 fact("Optional data", listing.dataRequirements.optional.joined(separator: ", "))
             }
+            activityFit(listing.dataRequirements)
             if let template = listing.template {
                 fact("Layout", "\(template.componentInstanceCount) component instance(s)\(template.aspectRatio.map { " · \($0)" } ?? "")")
             }
@@ -571,7 +572,36 @@ private struct MarketplaceListingDetail: View {
         }
     }
 
-    private func fact(_ label: String, _ value: String) -> some View {
+    /// How the current project's activity matches the listing's declared
+    /// data. Shown only when an activity is loaded; never blocks installing.
+    @ViewBuilder
+    private func activityFit(_ requirements: MarketplaceDataRequirements) -> some View {
+        if !project.activity.records.isEmpty {
+            let required = OverlayComponentSignalAvailability.missing(requirements.required, in: project.activity)
+            let optional = OverlayComponentSignalAvailability.missing(requirements.optional, in: project.activity)
+            if required.isEmpty && optional.isEmpty {
+                fact("This activity", "Has all declared data")
+            } else {
+                activityGaps(required: required, optional: optional)
+            }
+        }
+    }
+
+    private func activityGaps(required: [String], optional: [String]) -> some View {
+        VStack(alignment: .leading, spacing: EditorTheme.space1) {
+            if !required.isEmpty {
+                fact("Missing here", required.joined(separator: ", "), valueColor: EditorTheme.warningYellow)
+            }
+            if !optional.isEmpty {
+                fact("Optional, absent", optional.joined(separator: ", "))
+            }
+            Text("Based on the activity loaded in the project. Missing values show as “--” or are hidden.")
+                .font(EditorTheme.captionFont)
+                .foregroundStyle(EditorTheme.textMuted)
+        }
+    }
+
+    private func fact(_ label: String, _ value: String, valueColor: Color = EditorTheme.textSecondary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: EditorTheme.space2) {
             Text(label)
                 .font(EditorTheme.captionFont)
@@ -579,7 +609,7 @@ private struct MarketplaceListingDetail: View {
                 .frame(width: 100, alignment: .leading)
             Text(value)
                 .font(EditorTheme.captionFont)
-                .foregroundStyle(EditorTheme.textSecondary)
+                .foregroundStyle(valueColor)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

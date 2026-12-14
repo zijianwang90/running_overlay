@@ -27,6 +27,9 @@ enum OverlayMetric: String, CaseIterable, Identifiable, Codable, Sendable {
     case groundContactBalance
     case temperature
     case grade
+    case speed
+    case verticalSpeed
+    case course
 
     var id: String { rawValue }
 
@@ -53,6 +56,9 @@ enum OverlayMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .groundContactBalance: "GCT Balance"
         case .temperature: "Temperature"
         case .grade: "Grade"
+        case .speed: "Speed"
+        case .verticalSpeed: "Vertical Speed"
+        case .course: "Course"
         }
     }
 
@@ -77,6 +83,9 @@ enum OverlayMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .groundContactBalance: "scale.3d"
         case .temperature: "thermometer"
         case .grade: "arrow.up.right"
+        case .speed: "gauge.with.dots.needle.67percent"
+        case .verticalSpeed: "arrow.up.and.down.circle"
+        case .course: "location.north.line"
         }
     }
 
@@ -104,6 +113,9 @@ enum OverlayMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .groundContactBalance: "L/R"
         case .temperature: "°C / °F"
         case .grade: "slope %"
+        case .speed: "km/h / mph / kn"
+        case .verticalSpeed: "m/min"
+        case .course: "heading"
         }
     }
 
@@ -128,6 +140,9 @@ enum OverlayMetric: String, CaseIterable, Identifiable, Codable, Sendable {
         case .groundContactBalance: [.balancePercent]
         case .temperature: [.temperatureCelsius, .temperatureFahrenheit]
         case .grade: [.gradePercent]
+        case .speed: [.speedKilometersPerHour, .speedMilesPerHour, .speedKnots, .speedMetersPerSecond]
+        case .verticalSpeed: [.verticalSpeedMetersPerMinute, .verticalSpeedFeetPerMinute, .verticalSpeedMetersPerHour]
+        case .course: [.courseDegrees, .courseCardinal]
         }
     }
 
@@ -139,8 +154,11 @@ enum OverlayMetric: String, CaseIterable, Identifiable, Codable, Sendable {
 enum ActivityMetricCatalog {
     /// Metrics offered by slot pickers in multi-metric overlays (interval HUD,
     /// running gauge, route-map stats). Zone, date and elevation gain have no
-    /// slot presentation.
+    /// slot presentation. Speed, vertical speed and course are component-only
+    /// until native slots and the Numeric preset can version their lists.
     static let selectableMetrics: [OverlayMetric] = OverlayMetric.allCases.filter {
-        $0 != .heartRateZone && $0 != .date && $0 != .elevationGain
+        $0 != .heartRateZone && $0 != .date && $0 != .elevationGain && !componentOnlyMetrics.contains($0)
     }
+
+    static let componentOnlyMetrics: Set<OverlayMetric> = [.speed, .verticalSpeed, .course]
 }

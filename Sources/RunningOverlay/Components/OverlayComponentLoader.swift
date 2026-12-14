@@ -61,7 +61,8 @@ enum OverlayComponentSignalCatalog {
         "activity.power", "activity.grade", "activity.temperature",
         "activity.calories", "activity.lapPace", "activity.verticalOscillation",
         "activity.groundContactTime", "activity.strideLength", "activity.verticalRatio",
-        "activity.groundContactBalance", "clock.realTime", "clock.date",
+        "activity.groundContactBalance", "activity.speed", "activity.verticalSpeed",
+        "activity.course", "activity.sport", "clock.realTime", "clock.date",
         "host.canvasWidth", "host.canvasHeight", "host.scale"
     ]
 
@@ -79,7 +80,7 @@ enum OverlayComponentSignalCatalog {
         "activity.power", "activity.grade", "activity.temperature",
         "activity.calories", "activity.lapPace", "activity.verticalOscillation",
         "activity.groundContactTime", "activity.strideLength", "activity.verticalRatio",
-        "activity.groundContactBalance"
+        "activity.groundContactBalance", "activity.speed", "activity.verticalSpeed"
     ]
 
     static let listSignals: Set<String> = [

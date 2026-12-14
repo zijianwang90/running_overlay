@@ -344,7 +344,7 @@ struct MarketplaceCatalogTests {
     @Test func dataRequirementsCoverBoundSignals() throws {
         let root = try copyReference()
         try editJSON(manifest(root, Self.templatePath)) { object in
-            object["dataRequirements"] = ["required": ["activity.elapsed"], "optional": ["activity.speed", "clock.realTime"]]
+            object["dataRequirements"] = ["required": ["activity.elapsed"], "optional": ["activity.windAngle", "clock.realTime"]]
         }
         let result = build(root)
         let undeclared = result.diagnostics.filter { $0.code == "signal-undeclared" }.map(\.message)

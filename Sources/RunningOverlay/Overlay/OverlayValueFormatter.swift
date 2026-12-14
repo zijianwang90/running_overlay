@@ -14,6 +14,50 @@ enum OverlayValueFormatter {
             : components.value + " " + components.unit
     }
 
+    /// Speed from meters per second: km/h and mph with one decimal, knots
+    /// with one decimal, m/s with two.
+    static func formatSpeed(_ metersPerSecond: Double?, option: OverlayUnitOption) -> (value: String, unit: String) {
+        let unit: String
+        let factor: Double
+        let format: String
+        switch option {
+        case .speedMilesPerHour: (unit, factor, format) = ("mph", 3600 / 1609.344, "%.1f")
+        case .speedKnots: (unit, factor, format) = ("kn", 3600 / 1852, "%.1f")
+        case .speedMetersPerSecond: (unit, factor, format) = ("m/s", 1, "%.2f")
+        default: (unit, factor, format) = ("km/h", 3.6, "%.1f")
+        }
+        guard let metersPerSecond, metersPerSecond.isFinite else { return ("--", unit) }
+        return (String(format: format, max(metersPerSecond, 0) * factor), unit)
+    }
+
+    /// Signed vertical speed from meters per second.
+    static func formatVerticalSpeed(_ metersPerSecond: Double?, option: OverlayUnitOption) -> (value: String, unit: String) {
+        let unit: String
+        let factor: Double
+        switch option {
+        case .verticalSpeedFeetPerMinute: (unit, factor) = ("ft/min", 60 / 0.3048)
+        case .verticalSpeedMetersPerHour: (unit, factor) = ("m/h", 3600)
+        default: (unit, factor) = ("m/min", 60)
+        }
+        guard let metersPerSecond, metersPerSecond.isFinite else { return ("--", unit) }
+        let rounded = Int((metersPerSecond * factor).rounded())
+        return (rounded > 0 ? "+\(rounded)" : "\(rounded)", unit)
+    }
+
+    static let cardinalPoints = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+    /// Course as whole degrees (000–359) or an eight-point compass label.
+    static func formatCourse(_ degrees: Double?, option: OverlayUnitOption) -> (value: String, unit: String) {
+        let unit = option == .courseCardinal ? "" : "°"
+        guard let degrees, degrees.isFinite else { return ("--", unit) }
+        let normalized = (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        if option == .courseCardinal {
+            let index = Int((normalized / 45).rounded()) % cardinalPoints.count
+            return (cardinalPoints[index], unit)
+        }
+        return (String(format: "%03d", Int(normalized.rounded()) % 360), unit)
+    }
+
     static func formatDuration(_ elapsedTime: TimeInterval) -> String {
         formatDuration(elapsedTime, option: .durationHMS)
     }
@@ -198,6 +242,15 @@ enum OverlayValueFormatter {
             )
         case .temperature:
             return formatTemperature(activity.temperature(at: elapsedTime), option: unitOption, resolvedLabel: resolvedLabel)
+        case .speed:
+            let formatted = formatSpeed(activity.speed(at: elapsedTime), option: unitOption)
+            return OverlayValueComponents(label: resolvedLabel("Speed"), shortLabel: "SPD", value: formatted.value, unit: formatted.unit)
+        case .verticalSpeed:
+            let formatted = formatVerticalSpeed(activity.verticalSpeed(at: elapsedTime), option: unitOption)
+            return OverlayValueComponents(label: resolvedLabel("Vertical Speed"), shortLabel: "VS", value: formatted.value, unit: formatted.unit)
+        case .course:
+            let formatted = formatCourse(activity.course(at: elapsedTime), option: unitOption)
+            return OverlayValueComponents(label: resolvedLabel("Course"), shortLabel: "CRS", value: formatted.value, unit: formatted.unit)
         }
     }
 

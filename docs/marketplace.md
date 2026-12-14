@@ -364,6 +364,23 @@ Review App Store community-content requirements before public distribution.
 
 ## M6 — Broader activity data
 
+**Status** — M6a implemented: `activity.speed` (m/s, 0 when stopped),
+`activity.verticalSpeed` (m/s over a centered 10 s window), `activity.course`
+(degrees from true north, `null` without GPS or below 5 m of movement in the
+window) and `activity.sport` (host sport ID from the FIT session and sport
+messages; several session sports read as `multisport`), with `speed`,
+`verticalSpeed` and `course` metrics formatted by the host in km/h, mph,
+knots, m/s, m/min, ft/min, m/h, degrees or compass points. They extend
+`ros.component/0.1` and are gated by `minAppVersion`. With an activity
+loaded, a listing's details name required and optional signals the activity
+cannot supply; installing is never blocked. The new metrics are
+component-only: published templates pin bundled `studio.numeric` 1.0.0 by
+digest, so adding them to the Numeric preset or native slots needs a
+versioned bundled component first. Next: M6b (`activity.cadenceRPM`;
+`activity.cadence` becomes `null` for non-foot sports, changing existing
+cycling projects) and M6c (pool lengths, swim pace per 100 m, stroke rate,
+multisport transitions, wind direction).
+
 Today the [component runtime](development/component-runtime.md) offers
 distance, time, power, heart rate, elevation and route data among other
 signals. Pace is seconds per kilometer and cadence means steps per minute.

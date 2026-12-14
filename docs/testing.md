@@ -133,12 +133,19 @@ drafts folder (a loadable `.rocomponent` with a new `user.` id and its
 image), refuse to replace an existing draft, carry the recorded origin into
 a valid remix submission, and check the AI starter prompt and that the
 report URL holds only the public listing ID and version.
+`ActivityMotionSignalTests` derive speed, vertical speed and course from a
+synthetic eastbound climb (including a stop and a file without GPS), check
+their component signals, series, host formatting and loader acceptance,
+sport mapping and persistence, and the missing-data report used by the
+Marketplace. `FitFileParserTests` read sport from synthetic session and
+sport messages, including a five-session triathlon.
 
 ```sh
 ./scripts/test.sh MarketplaceCatalogTests
 ./scripts/test.sh MarketplaceBrowserTests
 ./scripts/test.sh MarketplaceSubmissionTests
 ./scripts/test.sh MarketplaceRemixTests
+./scripts/test.sh ActivityMotionSignalTests
 ./scripts/marketplace-catalog.sh check-reference
 ```
 

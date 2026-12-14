@@ -44,6 +44,10 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
             return activity.pace(at: time).map(OverlayComponentValue.number) ?? .null
         case "activity.avgPace":
             return activity.avgPace(at: time).map(OverlayComponentValue.number) ?? .null
+        case "activity.speed", "activity.verticalSpeed", "activity.course":
+            return motionSignal(path: path, at: time)
+        case "activity.sport":
+            return activity.sport.map(OverlayComponentValue.string) ?? .null
         case "activity.elevation":
             return activity.elevation(at: time).map(OverlayComponentValue.number) ?? .null
         case "activity.elevationGain":
@@ -189,9 +193,24 @@ struct OverlayComponentActivityData: OverlayComponentDataProviding {
             return activity.temperature(at: clamped).map(OverlayComponentValue.number) ?? .null
         case "activity.calories":
             return activity.calories(at: clamped).map(OverlayComponentValue.number) ?? .null
+        case "activity.speed", "activity.verticalSpeed":
+            return motionSignal(path: path, at: clamped)
         default:
             return runningSignal(path: path, at: clamped)
         }
+    }
+
+    /// Speed (m/s), vertical speed (m/s, positive climbing) and course
+    /// (degrees from true north, null when stationary or without GPS).
+    private func motionSignal(path: String, at time: TimeInterval) -> OverlayComponentValue {
+        let value: Double?
+        switch path {
+        case "activity.speed": value = activity.speed(at: time)
+        case "activity.verticalSpeed": value = activity.verticalSpeed(at: time)
+        case "activity.course": value = activity.course(at: time)
+        default: value = nil
+        }
+        return value.map(OverlayComponentValue.number) ?? .null
     }
 
     /// Lap pace and running dynamics in their FIT units: seconds per

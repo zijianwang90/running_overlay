@@ -107,6 +107,9 @@ struct ActivityTimeline: Equatable, Codable {
     var laps: [LapRecord]
     var annotatedSegments: [ActivityAnnotatedSegment] = []
     var workoutStructure: WorkoutStructureAnalysis = .normalAuto
+    /// Host sport ID from the activity file (`ActivitySport`), or nil when
+    /// the file does not say. Kept as a string so newer IDs still decode.
+    var sport: String?
     private var elevationGainSamples: [ElevationGainSample] = []
 
     init(
@@ -116,7 +119,8 @@ struct ActivityTimeline: Equatable, Codable {
         records: [ActivityRecord],
         laps: [LapRecord],
         annotatedSegments: [ActivityAnnotatedSegment] = [],
-        workoutStructure: WorkoutStructureAnalysis = .normalAuto
+        workoutStructure: WorkoutStructureAnalysis = .normalAuto,
+        sport: String? = nil
     ) {
         self.startDate = startDate
         self.duration = duration
@@ -125,6 +129,7 @@ struct ActivityTimeline: Equatable, Codable {
         self.laps = laps
         self.annotatedSegments = annotatedSegments
         self.workoutStructure = workoutStructure
+        self.sport = sport
         self.elevationGainSamples = Self.buildElevationGainSamples(from: records)
     }
 
@@ -136,6 +141,7 @@ struct ActivityTimeline: Equatable, Codable {
         case laps
         case annotatedSegments
         case workoutStructure
+        case sport
     }
 
     init(from decoder: Decoder) throws {
@@ -147,6 +153,7 @@ struct ActivityTimeline: Equatable, Codable {
         laps = try container.decode([LapRecord].self, forKey: .laps)
         annotatedSegments = try container.decodeIfPresent([ActivityAnnotatedSegment].self, forKey: .annotatedSegments) ?? []
         workoutStructure = try container.decodeIfPresent(WorkoutStructureAnalysis.self, forKey: .workoutStructure) ?? .normalAuto
+        sport = try container.decodeIfPresent(String.self, forKey: .sport)
         elevationGainSamples = Self.buildElevationGainSamples(from: records)
     }
 
@@ -234,6 +241,69 @@ struct ActivityTimeline: Equatable, Codable {
 
     func pace(at elapsedTime: TimeInterval) -> Double? {
         interpolatedValue(at: elapsedTime, keyPath: \.paceSecondsPerKilometer)
+    }
+
+    /// Speed in meters per second, interpolated in the speed domain so a stop
+    /// (pace 0 in the file) reads as 0 rather than an infinite pace.
+    func speed(at elapsedTime: TimeInterval) -> Double? {
+        interpolatedValue(at: elapsedTime, keyPath: \.speedMetersPerSecond)
+    }
+
+    /// Half-width of the centered window for vertical speed and course.
+    static let derivativeHalfWindow: TimeInterval = 5
+    /// Below this movement across the course window the course is undefined.
+    static let minimumCourseDistanceMeters = 5.0
+
+    /// Elevation change in meters per second (positive when climbing), over a
+    /// centered 10-second window clamped to the activity.
+    func verticalSpeed(at elapsedTime: TimeInterval) -> Double? {
+        let window = derivativeWindow(at: elapsedTime)
+        guard window.end > window.start,
+              let lower = elevation(at: window.start),
+              let upper = elevation(at: window.end) else { return nil }
+        return (upper - lower) / (window.end - window.start)
+    }
+
+    /// Direction of travel over ground in degrees clockwise from true north
+    /// (0..<360), over a centered 10-second window. Nil without GPS or when
+    /// the activity moved less than 5 m in that window.
+    func course(at elapsedTime: TimeInterval) -> Double? {
+        let window = derivativeWindow(at: elapsedTime)
+        guard window.end > window.start,
+              let from = routePoint(at: window.start),
+              let to = routePoint(at: window.end),
+              Self.groundDistance(from: from, to: to) >= Self.minimumCourseDistanceMeters else { return nil }
+        return Self.bearing(from: from, to: to)
+    }
+
+    private func derivativeWindow(at elapsedTime: TimeInterval) -> (start: TimeInterval, end: TimeInterval) {
+        let time = clampedElapsedTime(elapsedTime)
+        return (
+            clampedElapsedTime(time - Self.derivativeHalfWindow),
+            clampedElapsedTime(time + Self.derivativeHalfWindow)
+        )
+    }
+
+    static func groundDistance(from: RoutePoint, to: RoutePoint) -> Double {
+        let radius = 6_371_000.0
+        let lat1 = from.latitude * .pi / 180
+        let lat2 = to.latitude * .pi / 180
+        let deltaLat = lat2 - lat1
+        let deltaLon = (to.longitude - from.longitude) * .pi / 180
+        let haversine = sin(deltaLat / 2) * sin(deltaLat / 2)
+            + cos(lat1) * cos(lat2) * sin(deltaLon / 2) * sin(deltaLon / 2)
+        return 2 * radius * atan2(sqrt(haversine), sqrt(max(1 - haversine, 0)))
+    }
+
+    static func bearing(from: RoutePoint, to: RoutePoint) -> Double {
+        let lat1 = from.latitude * .pi / 180
+        let lat2 = to.latitude * .pi / 180
+        let deltaLon = (to.longitude - from.longitude) * .pi / 180
+        let east = sin(deltaLon) * cos(lat2)
+        let north = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(deltaLon)
+        let degrees = atan2(east, north) * 180 / .pi
+        let normalized = degrees.truncatingRemainder(dividingBy: 360)
+        return normalized < 0 ? normalized + 360 : normalized
     }
 
     /// Cumulative session average: elapsed / (distance km). Matches watch Avg Pace.
@@ -755,6 +825,11 @@ extension ActivityRecord {
     /// records without a coordinate instead of materializing every point.
     var hasRouteCoordinate: Bool {
         latitude != nil && longitude != nil
+    }
+
+    /// Speed derived from the stored pace; a pace of 0 marks a stop.
+    var speedMetersPerSecond: Double? {
+        paceSecondsPerKilometer.map { $0 > 0 ? 1000 / $0 : 0 }
     }
 }
 
